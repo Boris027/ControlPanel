@@ -1,0 +1,57 @@
+.hero-title { font-size: 28px; font-weight: 800; letter-spacing: -0.4px; }
+.hero-sub { opacity: .65; }
+
+.stat-card {
+  background: alpha(currentColor, .055);
+  border-radius: 16px;
+  padding: 14px 18px;
+}
+.stat-value { font-size: 22px; font-weight: 800; font-feature-settings: "tnum"; }
+.stat-caption { font-size: 12px; opacity: .6; font-weight: 600; }
+
+listview.programs { background: transparent; padding: 6px 0 18px 0; }
+listview.programs > row {
+  border-radius: 16px;
+  margin: 2px 12px;
+  padding: 0;
+  transition: background 120ms ease;
+}
+listview.programs > row:hover { background: alpha(currentColor, .055); }
+listview.programs > row:active { background: alpha(currentColor, .09); }
+
+.program-row { padding: 10px 14px; }
+.icon-tile {
+  background: alpha(currentColor, .05);
+  border-radius: 14px;
+  padding: 8px;
+}
+.icon-tile.generic { color: alpha(currentColor, .55); }
+.row-title { font-weight: 700; }
+.row-sub { opacity: .6; font-size: 0.86rem; }
+.size-label { font-weight: 600; font-feature-settings: "tnum"; opacity: .85; }
+
+.chip {
+  border-radius: 999px;
+  padding: 2px 11px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.chip-flatpak  { background: alpha(#3584e4, .22); }
+.chip-rpm      { background: alpha(#e5484d, .22); }
+.chip-snap     { background: alpha(#ff7800, .24); }
+.chip-appimage { background: alpha(#26a269, .26); }
+.chip-package  { background: alpha(currentColor, .10); }
+
+button.uninstall-btn { opacity: .55; }
+
+button.uninstall-btn:hover {
+  background: alpha(@destructive_bg_color, .18);
+  color: @destructive_color;
+}
+.program-row:hover button.uninstall-btn { opacity: 1; }
+
+.sidebar-count { opacity: .55; font-size: 0.8rem; font-feature-settings: "tnum"; }
+.navigation-sidebar > row { border-radius: 10px; }
+
+.chip-unused { background: alpha(#f5c211, .30); }
+button.destructive-text { color: @destructive_color; }

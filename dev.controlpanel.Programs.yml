@@ -1,0 +1,27 @@
+app-id: dev.controlpanel.Programs
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: controlpanel
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # Needed so the app can run flatpak / dnf / snap on the HOST (via flatpak-spawn --host).
+  # Without it a sandboxed app cannot uninstall anything outside its own sandbox.
+  - --talk-name=org.freedesktop.Flatpak
+modules:
+  - name: controlpanel
+    buildsystem: simple
+    build-commands:
+      - install -Dm644 src/main.py src/window.py src/backend.py src/i18n.py src/scanner.py src/locator.py src/style.css -t /app/share/controlpanel/
+      - install -Dm644 po/*.po -t /app/share/controlpanel/po/
+      - install -Dm755 controlpanel.sh /app/bin/controlpanel
+      - install -Dm644 dev.controlpanel.Programs.desktop -t /app/share/applications/
+      - install -Dm644 dev.controlpanel.Programs.metainfo.xml -t /app/share/metainfo/
+      - install -Dm644 dev.controlpanel.Programs.svg -t /app/share/icons/hicolor/scalable/apps/
+    sources:
+      - type: dir
+        path: .
+        skip: [build-dir, .flatpak-builder, repo, dist, .git]

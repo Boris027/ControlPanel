@@ -1,0 +1,76 @@
+import os
+import sys
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import i18n  # noqa: E402
+from i18n import _  # noqa: E402
+
+APP_ID = "dev.controlpanel.Programs"
+VERSION = "1.1.0"
+
+
+class ControlPanelApp(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        settings = i18n.load_settings()
+        i18n.set_language(settings.get("language", "system"))
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        css = Gtk.CssProvider()
+        css.load_from_path(os.path.join(HERE, "style.css"))
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css,
+                                                  Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.apply_color_scheme(i18n.load_settings().get("color_scheme", "default"))
+        about = Gio.SimpleAction.new("about", None)
+        about.connect("activate", self._about)
+        self.add_action(about)
+        quit_ = Gio.SimpleAction.new("quit", None)
+        quit_.connect("activate", lambda *_a: self.quit())
+        self.add_action(quit_)
+        self.set_accels_for_action("app.quit", ["<Primary>q"])
+
+    def do_activate(self):
+        from window import ControlPanelWindow
+        win = self.props.active_window or ControlPanelWindow(self)
+        win.present()
+
+    def apply_color_scheme(self, value):
+        scheme = {"light": Adw.ColorScheme.FORCE_LIGHT, "dark": Adw.ColorScheme.FORCE_DARK}.get(
+            value, Adw.ColorScheme.DEFAULT)
+        Adw.StyleManager.get_default().set_color_scheme(scheme)
+
+    def switch_language(self, code):
+        """Re-create the window so every label is rebuilt in the new language."""
+        from window import ControlPanelWindow
+        i18n.set_language(code)
+        old = self.props.active_window
+        new = ControlPanelWindow(self)
+        new.present()
+        if old:
+            old.destroy()
+        return GLib.SOURCE_REMOVE
+
+    def _about(self, *_a):
+        dlg = Adw.AboutDialog(
+            application_name=_("Control Panel"), application_icon=APP_ID, version=VERSION,
+            comments=_("See and uninstall every program on your system: "
+                       "Flatpak, RPM, Snap and AppImage, in one place."),
+            developer_name=_("Control Panel contributors"), license_type=Gtk.License.MIT_X11)
+        dlg.present(self.props.active_window)
+
+
+def main():
+    return ControlPanelApp().run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

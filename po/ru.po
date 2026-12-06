@@ -1,0 +1,448 @@
+# Control Panel – ru translation.
+msgid ""
+msgstr ""
+"Project-Id-Version: controlpanel\n"
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: src/main.py:64
+msgid "Control Panel"
+msgstr "Панель управления"
+
+#: src/main.py:65
+msgid "See and uninstall every program on your system: Flatpak, RPM, Snap and AppImage, in one place."
+msgstr "Просматривайте и удаляйте все программы в системе: Flatpak, RPM, Snap и AppImage в одном месте."
+
+#: src/main.py:67
+msgid "Control Panel contributors"
+msgstr "Участники проекта «Панель управления»"
+
+#: src/window.py:28
+msgid "Libraries and runtimes that nothing installed needs anymore (what dnf autoremove and flatpak uninstall --unused would clean up). Safe to remove."
+msgstr "Библиотеки и среды выполнения, которые больше не нужны ни одной установленной программе (то, что очистили бы dnf autoremove и flatpak uninstall --unused). Их можно безопасно удалить."
+
+#: src/window.py:30
+msgid "Every RPM package on the system, libraries included. Be careful in here."
+msgstr "Все RPM-пакеты системы, включая библиотеки. Будьте осторожны."
+
+#: src/window.py:18
+msgid "All programs"
+msgstr "Все программы"
+
+#: src/window.py:20
+msgid "RPM apps"
+msgstr "Приложения RPM"
+
+#: src/window.py:23
+msgid "Unused dependencies"
+msgstr "Неиспользуемые зависимости"
+
+#: src/window.py:24
+msgid "System packages"
+msgstr "Системные пакеты"
+
+#: src/window.py:257
+msgid "Remove Unused Flatpak Runtimes"
+msgstr "Удалить неиспользуемые среды Flatpak"
+
+#: src/window.py:260
+msgid "Preferences"
+msgstr "Настройки"
+
+#: src/window.py:261
+msgid "Keyboard Shortcuts"
+msgstr "Сочетания клавиш"
+
+#: src/window.py:262
+msgid "About Control Panel"
+msgstr "О программе «Панель управления»"
+
+#: src/window.py:314
+msgid "Programs"
+msgstr "Программы"
+
+#: src/window.py:315
+msgid "Disk space used"
+msgstr "Занято на диске"
+
+#: src/window.py:316
+msgid "Biggest"
+msgstr "Самая большая"
+
+#: src/window.py:666
+msgid "Show Details"
+msgstr "Показать сведения"
+
+#: src/window.py:667
+msgid "Open Install Location"
+msgstr "Открыть папку установки"
+
+#: src/window.py:670
+msgid "Copy Package Name"
+msgstr "Копировать имя пакета"
+
+#: src/window.py:673
+msgid "Uninstall…"
+msgstr "Удалить…"
+
+#: src/window.py:713
+msgid "Cancel"
+msgstr "Отмена"
+
+#: src/window.py:714
+msgid "Uninstall"
+msgstr "Удалить"
+
+#: src/window.py:886
+msgid "Remove Unused"
+msgstr "Удалить неиспользуемые"
+
+#: src/window.py:960
+msgid "Close"
+msgstr "Закрыть"
+
+#: src/window.py:93
+msgid "Package"
+msgstr "Пакет"
+
+#: src/window.py:178
+msgid "Protected system package"
+msgstr "Защищённый системный пакет"
+
+#: src/window.py:265
+msgid "Main menu"
+msgstr "Главное меню"
+
+#: src/window.py:278
+msgid "Select several (Ctrl+S)"
+msgstr "Выбрать несколько (Ctrl+S)"
+
+#: src/window.py:281
+msgid "Search (Ctrl+F)"
+msgstr "Поиск (Ctrl+F)"
+
+#: src/window.py:285
+msgid "Name"
+msgstr "Имя"
+
+#: src/window.py:285
+msgid "Size (largest first)"
+msgstr "Размер (сначала большие)"
+
+#: src/window.py:286
+msgid "Install date (newest first)"
+msgstr "Дата установки (сначала новые)"
+
+#: src/window.py:286
+msgid "Source"
+msgstr "Источник"
+
+#: src/window.py:289
+msgid "Sort by"
+msgstr "Сортировать по"
+
+#: src/window.py:291
+msgid "Rescan (Ctrl+R)"
+msgstr "Сканировать заново (Ctrl+R)"
+
+#: src/window.py:297
+msgid "Search by name or package…"
+msgstr "Поиск по имени или пакету…"
+
+#: src/window.py:322
+msgid "Remove All Unused…"
+msgstr "Удалить все неиспользуемые…"
+
+#: src/window.py:345
+msgid "Scanning your system…"
+msgstr "Сканирование системы…"
+
+#: src/window.py:346
+msgid "Looking for Flatpak, RPM, Snap and AppImage programs"
+msgstr "Поиск программ Flatpak, RPM, Snap и AppImage"
+
+#: src/window.py:349
+msgid "Nothing found"
+msgstr "Ничего не найдено"
+
+#: src/window.py:350
+msgid "Couldn’t scan the system"
+msgstr "Не удалось просканировать систему"
+
+#: src/window.py:368
+msgid "Select All"
+msgstr "Выбрать все"
+
+#: src/window.py:371
+msgid "Clear"
+msgstr "Сбросить"
+
+#: src/window.py:376
+msgid "Uninstall Selected"
+msgstr "Удалить выбранные"
+
+#: src/window.py:588
+msgid "Version"
+msgstr "Версия"
+
+#: src/window.py:589
+msgid "Size"
+msgstr "Размер"
+
+#: src/window.py:589
+msgid "Installed"
+msgstr "Установлено"
+
+#: src/window.py:599
+msgid "Locations"
+msgstr "Расположение"
+
+#: src/window.py:600
+msgid "Looking for files…"
+msgstr "Поиск файлов…"
+
+#: src/window.py:669
+msgid "Open Data Folder"
+msgstr "Открыть папку с данными"
+
+#: src/window.py:709
+msgid "AppImage files are deleted permanently."
+msgstr "Файлы AppImage удаляются безвозвратно."
+
+#: src/window.py:711
+msgid "You’ll be asked for your password to remove system packages."
+msgstr "Для удаления системных пакетов потребуется пароль."
+
+#: src/window.py:712
+msgid "This removes the program from your system."
+msgstr "Программа будет удалена из системы."
+
+#: src/window.py:838
+msgid "Starting…"
+msgstr "Запуск…"
+
+#: src/window.py:882
+msgid "Remove unused runtimes?"
+msgstr "Удалить неиспользуемые среды?"
+
+#: src/window.py:883
+msgid "Deletes Flatpak runtimes and extensions that no installed app needs anymore. This is safe and usually frees several gigabytes."
+msgstr "Удаляет среды выполнения и расширения Flatpak, которые больше не нужны ни одному приложению. Это безопасно и обычно освобождает несколько гигабайт."
+
+#: src/window.py:911
+msgid "General"
+msgstr "Общие"
+
+#: src/window.py:913
+msgid "Language"
+msgstr "Язык"
+
+#: src/window.py:914
+msgid "Choose the language of this app. It changes immediately."
+msgstr "Выберите язык приложения. Изменение применяется сразу."
+
+#: src/window.py:924
+msgid "Appearance"
+msgstr "Внешний вид"
+
+#: src/window.py:926
+msgid "Color scheme"
+msgstr "Цветовая схема"
+
+#: src/window.py:91
+msgid "Runtime"
+msgstr "Среда"
+
+#: src/window.py:91
+msgid "Dependency"
+msgstr "Зависимость"
+
+#: src/window.py:254
+msgid "Programs & Features"
+msgstr "Программы и компоненты"
+
+#: src/window.py:524
+msgid "No results"
+msgstr "Ничего не найдено"
+
+#: src/window.py:526
+msgid "Try a different search."
+msgstr "Попробуйте другой запрос."
+
+#: src/window.py:546
+msgid "{n} selected"
+msgstr "Выбрано: {n}"
+
+#: src/window.py:591
+msgid "Installation"
+msgstr "Установка"
+
+#: src/window.py:591
+msgid "Remote"
+msgstr "Репозиторий"
+
+#: src/window.py:593
+msgid "Files"
+msgstr "Файлы"
+
+#: src/window.py:626
+msgid "Installed in"
+msgstr "Установлено в"
+
+#: src/window.py:626
+msgid "Your data"
+msgstr "Ваши данные"
+
+#: src/window.py:735
+msgid "Also delete app data and settings"
+msgstr "Также удалить данные и настройки приложения"
+
+#: src/window.py:735
+msgid "Looking for leftover data…"
+msgstr "Поиск оставшихся данных…"
+
+#: src/window.py:779
+msgid "Checking what else would be removed…"
+msgstr "Проверка того, что ещё будет удалено…"
+
+#: src/window.py:852
+msgid "Deleting leftover data…"
+msgstr "Удаление оставшихся данных…"
+
+#: src/window.py:866
+msgid "Some programs couldn’t be uninstalled"
+msgstr "Не удалось удалить некоторые программы"
+
+#: src/window.py:899
+msgid "Unused runtimes removed"
+msgstr "Неиспользуемые среды удалены"
+
+#: src/window.py:899
+msgid "Couldn’t remove unused runtimes"
+msgstr "Не удалось удалить неиспользуемые среды"
+
+#: src/window.py:917
+msgid "Same as the system"
+msgstr "Как в системе"
+
+#: src/window.py:179
+msgid "Uninstall {name}"
+msgstr "Удалить {name}"
+
+#: src/window.py:524
+msgid "All tidy!"
+msgstr "Всё чисто!"
+
+#: src/window.py:525
+msgid "Nothing installed here"
+msgstr "Здесь ничего не установлено"
+
+#: src/window.py:527
+msgid "No unused dependencies were found."
+msgstr "Неиспользуемых зависимостей не найдено."
+
+#: src/window.py:528
+msgid "No programs of this kind were found."
+msgstr "Программ такого типа не найдено."
+
+#: src/window.py:770
+msgid "No leftover data found"
+msgstr "Оставшихся данных не найдено"
+
+#: src/window.py:797
+msgid "Couldn’t check dependencies; dnf will refuse unsafe removals."
+msgstr "Не удалось проверить зависимости; dnf откажется от небезопасного удаления."
+
+#: src/window.py:868
+msgid "The command failed without output (the password prompt may have been cancelled)."
+msgstr "Команда завершилась с ошибкой без сообщения (возможно, запрос пароля был отменён)."
+
+#: src/window.py:903
+msgid "Removing unused runtimes…"
+msgstr "Удаление неиспользуемых сред…"
+
+#: src/window.py:927
+msgid "Light"
+msgstr "Светлая"
+
+#: src/window.py:927
+msgid "Dark"
+msgstr "Тёмная"
+
+#: src/window.py:957
+msgid "Search"
+msgstr "Поиск"
+
+#: src/window.py:957
+msgid "Select several programs"
+msgstr "Выбрать несколько программ"
+
+#: src/window.py:958
+msgid "Rescan"
+msgstr "Сканировать заново"
+
+#: src/window.py:958
+msgid "Quit"
+msgstr "Выход"
+
+#: src/window.py:635
+msgid "Open in file manager"
+msgstr "Открыть в файловом менеджере"
+
+#: src/window.py:705
+msgid "Uninstall {name}?"
+msgstr "Удалить {name}?"
+
+#: src/window.py:706
+msgid "Uninstall {n} programs?"
+msgstr "Удалить программ: {n}?"
+
+#: src/window.py:799
+msgid "Nothing else depends on this."
+msgstr "Больше ничто от этого не зависит."
+
+#: src/window.py:847
+msgid "Removing {label}…"
+msgstr "Удаление: {label}…"
+
+#: src/window.py:642
+msgid "No install folder or user data found"
+msgstr "Папка установки и данные пользователя не найдены"
+
+#: src/window.py:671
+msgid "Copied"
+msgstr "Скопировано"
+
+#: src/window.py:689
+msgid "No install folder found"
+msgstr "Папка установки не найдена"
+
+#: src/window.py:690
+msgid "No data folder found for this program"
+msgstr "Для этой программы папка с данными не найдена"
+
+#: src/window.py:764
+msgid "{count} folder · {size} — turn on to choose what to delete"
+msgstr "Папок: {count} · {size} — включите, чтобы выбрать, что удалить"
+
+#: src/window.py:764
+msgid "{count} folders · {size} — turn on to choose what to delete"
+msgstr "Папок: {count} · {size} — включите, чтобы выбрать, что удалить"
+
+#: src/window.py:863
+msgid "Uninstalled {n} program"
+msgstr "Удалена программа: {n}"
+
+#: src/window.py:863
+msgid "Uninstalled {n} programs"
+msgstr "Удалено программ: {n}"
+
+#: src/window.py:805
+msgid "{n} package(s) depend on it and will also be removed:"
+msgstr "Пакетов, зависящих от этого и подлежащих удалению: {n}:"
+
+#: src/window.py:808
+msgid "{n} dependency(ies) no longer needed:"
+msgstr "Зависимостей, которые больше не нужны: {n}:"
+

@@ -1,0 +1,21 @@
+[Desktop Entry]
+Name=Control Panel
+Name[es]=Panel de control
+Name[fr]=Panneau de configuration
+Name[de]=Systemsteuerung
+Name[it]=Pannello di controllo
+Name[pt_BR]=Painel de controle
+Name[ru]=Панель управления
+Comment=Uninstall Flatpak, RPM, Snap and AppImage programs in one place
+Comment[es]=Desinstala programas Flatpak, RPM, Snap y AppImage en un solo lugar
+Comment[fr]=Désinstallez les programmes Flatpak, RPM, Snap et AppImage au même endroit
+Comment[de]=Flatpak-, RPM-, Snap- und AppImage-Programme an einem Ort deinstallieren
+Comment[it]=Disinstalla programmi Flatpak, RPM, Snap e AppImage in un unico posto
+Comment[pt_BR]=Desinstale programas Flatpak, RPM, Snap e AppImage em um só lugar
+Comment[ru]=Удаление программ Flatpak, RPM, Snap и AppImage в одном месте
+Exec=controlpanel
+Icon=dev.controlpanel.Programs
+Terminal=false
+Type=Application
+Categories=GNOME;GTK;System;Settings;
+Keywords=uninstall;remove;programs;apps;flatpak;rpm;software;
