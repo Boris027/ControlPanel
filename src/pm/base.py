@@ -1,0 +1,483 @@
+"""Shared helpers and the Manager base class every package-manager plugin extends.
+
+This package is used in two places: by the UI (labels, uninstall commands) and, sent as source
+through `python3 -`, by the host-side scanner/locator (detection, listing, file locations).
+Keep it dependency-free (standard library only).
+"""
+import base64
+import glob
+import itertools
+import os
+import re
+import shutil
+import subprocess
+
+HOME = os.path.normpath(os.path.expanduser("~"))
+# UTF-8 but untranslated output. LANGUAGE must go: gettext lets it override C.UTF-8.
+ENV = dict(os.environ, LC_ALL="C.UTF-8", LANGUAGE="")
+MAX_ICON = 160 * 1024
+SIZE_UNITS = {"bytes": 1, "B": 1, "kB": 1000, "KB": 1000, "MB": 1000**2, "GB": 1000**3, "TB": 1000**4,
+              "KiB": 1024, "MiB": 1024**2, "GiB": 1024**3, "TiB": 1024**4}
+
+# User-level package managers install into places a GUI session's PATH often lacks.
+EXTRA_PATH = [
+    f"{HOME}/.local/bin", f"{HOME}/.cargo/bin", f"{HOME}/.nix-profile/bin",
+    "/nix/var/nix/profiles/default/bin", "/run/current-system/sw/bin", "/run/wrappers/bin",
+    "/home/linuxbrew/.linuxbrew/bin", "/home/linuxbrew/.linuxbrew/sbin", f"{HOME}/.linuxbrew/bin",
+    f"{HOME}/.guix-profile/bin", f"{HOME}/.config/guix/current/bin", "/var/guix/profiles/per-user/root/current-guix/bin",
+    f"{HOME}/.volta/bin", f"{HOME}/.local/share/pnpm", "/snap/bin", "/usr/local/bin", "/usr/local/sbin",
+    "/usr/sbin", "/sbin", "/bin", "/usr/games",
+]
+EXTRA_PATH += sorted(glob.glob(f"{HOME}/.nvm/versions/node/*/bin"),
+                     key=lambda p: [int(n) for n in re.findall(r"\d+", p.split("/node/")[1])])[-1:]
+ROOT_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+SEARCH_PATH = os.pathsep.join(dict.fromkeys(os.environ.get("PATH", "/usr/bin:/bin").split(os.pathsep) + EXTRA_PATH))
+ENV["PATH"] = SEARCH_PATH
+
+
+def N_(text):
+    """Marks a string for translation (extracted into the .pot file); translated by the UI."""
+    return text
+
+
+def which(*names):
+    """Absolute path of the first of `names` found on the extended PATH, else None."""
+    for n in names:
+        p = shutil.which(n, path=SEARCH_PATH)
+        if p:
+            return p
+    return None
+
+
+def run(cmd, timeout=120):
+    """Run a command, return stdout ('' on any failure). It gets no stdin, so it can never wait for an answer."""
+    try:
+        return subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", env=ENV,
+                              timeout=timeout, stdin=subprocess.DEVNULL).stdout
+    except Exception:
+        return ""
+
+
+def query(cmd, ok=(0,), timeout=600):
+    """Like run(), but a failure raises: "couldn't find out" must not look like "nothing found"."""
+    proc = subprocess.run(cmd, capture_output=True, encoding="utf-8", errors="replace", env=ENV, timeout=timeout,
+                          stdin=subprocess.DEVNULL)
+    if proc.returncode not in ok:
+        raise RuntimeError((proc.stderr.strip() or proc.stdout.strip())[-1500:]
+                           or f"{cmd[0]} failed (exit code {proc.returncode})")
+    return proc.stdout
+
+
+def parse_size(text):
+    parts = text.replace(",", ".").split()
+    if len(parts) != 2:
+        return 0
+    try:
+        return int(float(parts[0]) * SIZE_UNITS.get(parts[1], 1))
+    except ValueError:
+        return 0
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def mtime(path):
+    try:
+        return os.stat(path).st_mtime
+    except OSError:
+        return 0
+
+
+# Folders many programs share: never offered or deleted as "the data of" a program with the same name.
+_SHARED = {"config", "local", "cache", "var", "ssh", "gnupg", "mozilla", "pki", "steam", "flatpak", "containers",
+           "applications", "icons", "fonts", "themes", "keyrings", "systemd", "autostart", "dconf", "trash", "mime",
+           "gtk-3.0", "gtk-4.0", "cargo", "rustup", "nvm", "volta", "nix-profile", "nix-defexpr", "guix-profile",
+           "linuxbrew", "kube", "aws", "docker", "password-store"}
+
+
+def is_safe_data_path(path):
+    """Only ever touch clearly app-specific folders inside the home directory (and no symlinks to elsewhere)."""
+    norm = os.path.normpath(path)
+    if not norm.startswith(HOME + os.sep):
+        return False
+    rel = norm[len(HOME) + 1:]
+    # Compare below $HOME only: on image-based systems /home itself is a symlink to /var/home.
+    if os.path.realpath(norm) != os.path.join(os.path.realpath(HOME), rel):
+        return False
+    parts = rel.split(os.sep)
+    if parts[0] == "snap":
+        return len(parts) == 2
+    if parts[0] == ".var":
+        return len(parts) == 3 and parts[1] == "app"
+    if parts[-1].lower().lstrip(".") in _SHARED:
+        return False
+    if parts[0] in (".config", ".cache"):
+        return len(parts) == 2
+    if parts[0] == ".local":
+        return len(parts) == 3 and parts[1] in ("share", "state")
+    return len(parts) == 1 and parts[0].startswith(".")
+
+
+def writable(path):
+    """True if we could write into `path` (or its nearest existing parent)."""
+    while path and not os.path.exists(path):
+        path = os.path.dirname(path)
+    return bool(path) and os.access(path, os.W_OK)
+
+
+def ostree_booted():
+    return os.path.exists("/run/ostree-booted")
+
+
+# --------------------------------------------------------------------- icons
+ICON_DIRS = [f"{HOME}/.local/share/icons", f"{HOME}/.local/share/flatpak/exports/share/icons",
+             "/var/lib/flatpak/exports/share/icons", "/usr/share/icons"]
+SIZES = ["scalable", "256x256", "128x128", "512x512", "96x96", "64x64", "48x48", "192x192", "72x72", "32x32"]
+THEMES = ["hicolor", "Adwaita", "breeze", "Papirus"]
+_icon_cache = {}
+
+
+def read_icon(path):
+    try:
+        if os.path.getsize(path) > MAX_ICON:
+            return None
+        ext = os.path.splitext(path)[1].lower().lstrip(".")
+        if ext not in ("png", "svg"):
+            return None
+        with open(path, "rb") as f:
+            return {"ext": ext, "data": base64.b64encode(f.read()).decode()}
+    except OSError:
+        return None
+
+
+def find_icon(name):
+    if not name:
+        return None
+    if name in _icon_cache:
+        return _icon_cache[name]
+    result = None
+    if os.path.isabs(name):
+        result = read_icon(name) if os.path.exists(name) else None
+    else:
+        base = os.path.splitext(name)[0] if name.endswith((".png", ".svg")) else name
+        paths = itertools.chain(
+            (f"{d}/{t}/{s}/apps/{base}.{e}" for s in SIZES for d in ICON_DIRS for t in THEMES for e in ("svg", "png")),
+            (f"/usr/share/pixmaps/{base}.{e}" for e in ("png", "svg")))
+        for p in paths:
+            if os.path.exists(p):
+                result = read_icon(p)
+                if result:
+                    break
+    _icon_cache[name] = result
+    return result
+
+
+def parse_desktop(path):
+    entry = {}
+    in_main = False
+    for line in read_text(path).splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            in_main = line == "[Desktop Entry]"
+        elif in_main and "=" in line and not line.startswith("#"):
+            k, v = line.split("=", 1)
+            entry.setdefault(k.strip(), v.strip())  # first (unlocalised) wins
+    return entry
+
+
+def visible_app(entry):
+    return entry.get("Type", "Application") == "Application" and entry.get("NoDisplay") != "true"
+
+
+def desktop_apps(paths):
+    """{desktop path: parsed entry} for launchers that would show up in a menu."""
+    out = {}
+    for p in paths:
+        e = parse_desktop(p)
+        if visible_app(e):
+            out[p] = e
+    return out
+
+
+def with_arch(name, arch):
+    """"librtmp (i686)" for a package of another architecture than the system's: both are often installed."""
+    same = {"amd64": "x86_64", "arm64": "aarch64"}.get(arch, arch)
+    return name if same in ("", "noarch", "all", "(none)", os.uname().machine) else f"{name} ({arch})"
+
+
+def to_int(value):
+    try:
+        return int(float(value or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def item(source, pkg, name, *, summary="", version="", size=0, date=0, icon=None, kind="app",
+         protected=False, extra=None, key=None):
+    """Build one inventory record (the JSON the UI receives)."""
+    return {"source": source, "key": key or f"{source}:{pkg}", "pkg": pkg, "name": name, "summary": summary,
+            "version": version, "size": to_int(size), "date": to_int(date), "icon": icon, "kind": kind,
+            "protected": protected, "extra": extra or {}}
+
+
+def update(source, pkg, name, new, old="", **fields):
+    """One available update. `size` is the download size. The UI adds the icon and real name of the program."""
+    extra = dict(fields.pop("extra", None) or {}, old=old)
+    return item(source, pkg, name, version=new, kind="update", key=f"update:{source}:{pkg}", extra=extra, **fields)
+
+
+def mark_unused(it):
+    """Copy of a record for the "Unused dependencies" section."""
+    return dict(it, kind="unused", key="unused:" + it["key"])
+
+
+def apply_launchers(it, entry):
+    """Give a package record the real name/icon/comment of its launcher and mark it an app."""
+    if entry:
+        it["name"] = entry.get("Name", it["name"])
+        it["summary"] = entry.get("Comment") or it["summary"]
+        it["icon"] = find_icon(entry.get("Icon"))
+        it["kind"] = "app"
+    else:
+        it["kind"] = "package"
+    return it
+
+
+# ------------------------------------------------------------------ locator
+SKIP_SHARE = {"doc", "man", "locale", "icons", "applications", "licenses", "bash-completion", "zsh",
+              "metainfo", "appdata", "info", "help", "pixmaps", "mime", "glib-2.0", "fonts", "themes", "dbus-1",
+              "polkit-1", "kconf_update", "config.kcfg", "kio", "kxmlgui5", "kxmlgui6", "knotifications5",
+              "knotifications6", "knsrcfiles", "kservices5", "kservices6", "qlogging-categories5",
+              "qlogging-categories6", "plasma", "vala", "gir-1.0", "pkgconfig", "fish", "thumbnailers", "systemd"}
+# Folders in /usr/lib(64) that many packages put files into.
+SKIP_LIB = {"qt5", "qt6", "systemd", "pkgconfig", "cmake", "girepository-1.0", "udev", "sysusers.d", "tmpfiles.d",
+            "modules", "firmware", "gio", "gtk-3.0", "gtk-4.0", "debug", ".build-id"}
+
+
+def size_of(path):
+    try:
+        if os.path.isfile(path) or os.path.islink(path):
+            return os.lstat(path).st_size
+        total = 0
+        for root, _dirs, files in os.walk(path, followlinks=False):
+            for f in files:
+                try:
+                    total += os.lstat(os.path.join(root, f)).st_size
+                except OSError:
+                    pass
+        return total
+    except OSError:
+        return 0
+
+
+def name_variants(*names):
+    out = set()
+    for n in names:
+        if not n:
+            continue
+        n = n.lower().strip()
+        out.update({n, n.replace(" ", "-"), n.replace(" ", ""), n.replace(" ", "_"), n.replace("-", "")})
+        if n.endswith(".appimage"):
+            out.add(n[:-9])
+    return {v for v in out if len(v) > 2}
+
+
+def home_data(variants):
+    """App-specific folders in $HOME whose name exactly matches one of `variants` (conservative)."""
+    found = []
+    for parent in (".config", ".local/share", ".local/state", ".cache"):
+        base = os.path.join(HOME, parent)
+        try:
+            found += [os.path.join(base, e) for e in os.listdir(base) if e.lower() in variants]
+        except OSError:
+            pass
+    try:
+        found += [os.path.join(HOME, e) for e in os.listdir(HOME)
+                  if e.startswith(".") and e[1:].lower() in variants]
+    except OSError:
+        pass
+    return [p for p in found if is_safe_data_path(p)]
+
+
+def dirs_from_filelist(files, name):
+    """Pick the 1-3 folders (under /opt, /usr/lib*, /usr/share…) that most likely hold a package."""
+    dirs, bins = {}, []
+    for f in files:
+        m = re.match(r"(/opt/[^/]+|/usr/lib(?:64)?/[^/]+|/usr/libexec/[^/]+|/usr/share/([^/]+))(/|$)", f)
+        if m:
+            if m.group(2) and m.group(2) in SKIP_SHARE:
+                continue
+            top = m.group(1)
+            if top.startswith("/usr/lib") and (top.rsplit("/", 1)[1] in SKIP_LIB or top.rsplit("/", 1)[1].endswith((".so", ".a"))):
+                continue
+            dirs[top] = dirs.get(top, 0) + 1
+        elif f.startswith(("/usr/bin/", "/usr/sbin/")):
+            bins.append(f)
+    ranked = [d for d, _ in sorted(dirs.items(), key=lambda kv: -kv[1])
+              if os.path.isdir(d) and not d.rsplit("/", 1)[1].startswith(".")]
+    base = name.lower()
+    named = [d for d in ranked if base.startswith(d.rsplit("/", 1)[1].lower()[:4])
+             or d.rsplit("/", 1)[1].lower().startswith(base[:4])]
+    ranked = (named or ranked)[:3]
+    if not ranked and bins:
+        ranked = [bins[0]]
+    return ranked
+
+
+# ------------------------------------------------------------------ Manager
+class Manager:
+    """One package manager. Subclass, fill in the class attributes, implement scan() and remove_cmd or steps().
+
+    Host-side (run by scanner/locator/updates): detect(), scan(), scan_unused(), check_updates(), restart_pending(),
+    install_paths(), data_paths().
+    UI-side (pure, must not look at the file system): steps(), install_steps(), update_steps(), needs_root*(),
+    preview_*, labels.
+    `system` is the dict from distro_info(); scan() may add facts to it that the UI-side methods need later.
+    """
+    id = ""
+    label = ""
+    icon = "cp-package-symbolic"
+    system = False         # the distribution's own package database (a "System packages" section lists it)
+    app_detect = False     # scan() marks items with a launcher as kind "app", others as "package"
+    cat_title = None       # sidebar title override
+    blurb = ""             # shown above the list
+    note = ""              # shown in the uninstall confirmation
+    root = False           # removal needs administrator rights
+    requires = ()          # executables of which at least one must exist (default detect())
+    preview_supported = False
+
+    # -- detection / inventory (host) --------------------------------------------------
+    def detect(self, system):
+        return bool(which(*self.requires)) if self.requires else False
+
+    def scan(self, system):
+        return []
+
+    def scan_unused(self, items, system):
+        """Records from `items` (this manager's own) that nothing needs any more; see mark_unused()."""
+        return []
+
+    # -- removal (pure) ------------------------------------------------------------------
+    remove_cmd = ()        # default command; package names are appended
+
+    def needs_root(self, items):
+        return self.root
+
+    def steps(self, items, data_paths=None):
+        """Removal commands (no privilege escalation) as [(argv, items_it_removes)]."""
+        return [(list(self.remove_cmd) + self.names(items), items)]
+
+    def refused(self, output):
+        """True if the removal command exited successfully but says it removed nothing."""
+        return False
+
+    def pkg_name(self, it):
+        """Name as the package manager prints it (used to recognise targets in a preview)."""
+        return it.pkg
+
+    def preview_argv(self, items):
+        return None
+
+    def parse_preview(self, text):
+        """-> [(name, role)] with role in target / dependent / unused."""
+        return []
+
+    # -- updates -------------------------------------------------------------------------
+    updates = False        # check_updates() is implemented
+    updates_os = False     # …and the operating system itself is updated with it
+    refresh_cmd = None     # needs root: downloads the package lists, where check_updates() can't do it by itself
+    update_cmd = ()        # updates the packages whose names are appended
+    update_all_cmd = ()    # updates everything
+    update_note = ""       # shown in the confirmation
+    ok_codes = (0,)        # exit codes of the update command that mean success
+
+    def check_updates(self, system, fresh):
+        """(host) Available updates, as update() records. Raises if it can't tell."""
+        return []
+
+    def restart_pending(self):
+        """(host) True if an update is installed but waits for a restart."""
+        return False
+
+    def can_pick(self, system):
+        """(pure) False where single packages must not be updated without all the others."""
+        return bool(self.update_cmd)
+
+    def update_steps(self, items, everything, system):
+        """(pure) Update commands (no privilege escalation) as [(argv, items_it_updates)]."""
+        if everything or not self.can_pick(system):
+            return [(list(self.update_all_cmd), items)]
+        return [(list(self.update_cmd) + self.names(items), items)]
+
+    def needs_restart(self, items, output):
+        """(pure) Did this update change something that is only used after a restart?"""
+        return any(re.match(r"(kernel|linux\d|linux-image|linux-(lts|zen|hardened|cachyos)|linux$|systemd|glibc|libc6"
+                            r"|dbus|akmod-nvidia|nvidia)", i.pkg.split("/")[-1]) for i in items)
+
+    # -- installing (pure): used by "Import programs" ------------------------------------
+    install_cmd = None     # default install command; package names are appended
+    # What an installable name looks like. Import files are untrusted input and these names end up in commands
+    # run as root: no leading "-" (an option), no "/" (a local file), no trailing "-" (apt: "remove this").
+    name_re = r"[A-Za-z0-9_]([A-Za-z0-9_.+:~@-]*[A-Za-z0-9_.+~])?"
+
+    def install_name(self, e):
+        return str(e.extra.get("package") or e.pkg)
+
+    def can_install(self, e):
+        """Can this manifest entry be reinstalled without help?"""
+        return (self.install_cmd is not None and not e.extra.get("local")
+                and re.fullmatch(self.name_re, self.install_name(e)) is not None)
+
+    def needs_root_install(self, entries, system):
+        return self.root
+
+    def install_steps(self, entries, system):
+        """Commands (no privilege escalation) that reinstall `entries`: [(command, names, entries)]."""
+        return [(list(self.install_cmd), [self.install_name(e) for e in entries], entries)]
+
+    # -- locations (host) ----------------------------------------------------------------
+    def install_paths(self, it):
+        return []
+
+    def data_paths(self, it):
+        if it.get("kind") == "app":
+            return home_data(name_variants(it.get("extra", {}).get("package"), it.get("pkg"), it.get("name")))
+        return []
+
+    # -- helpers --------------------------------------------------------------------------
+    @staticmethod
+    def names(items):
+        return [i.pkg for i in items]
+
+
+def distro_info():
+    """Describe the running distribution from os-release."""
+    data = {}
+    for path in ("/etc/os-release", "/usr/lib/os-release"):
+        txt = read_text(path)
+        if txt:
+            for line in txt.splitlines():
+                if "=" in line and not line.startswith("#"):
+                    k, v = line.split("=", 1)
+                    data[k] = v.strip().strip('"').strip("'")
+            break
+    did = data.get("ID", "linux").lower()
+    like = data.get("ID_LIKE", "").lower().split()
+    ids = [did] + like
+    families = [("debian", ("debian", "ubuntu")), ("rpm", ("fedora", "rhel", "centos")),
+                ("arch", ("arch",)), ("suse", ("suse", "opensuse", "sles")), ("alpine", ("alpine",)),
+                ("void", ("void",)), ("gentoo", ("gentoo",)), ("solus", ("solus",)), ("nix", ("nixos",)),
+                ("slackware", ("slackware",)), ("guix", ("guix",))]
+    family = next((fam for fam, members in families if any(i in members for i in ids)), "unknown")
+    pretty = data.get("PRETTY_NAME") or data.get("NAME", "Linux")
+    if data.get("VERSION_ID") and not re.search(r"\d", pretty):
+        pretty += " " + data["VERSION_ID"]
+    return {"id": did, "like": like, "name": data.get("NAME", "Linux"), "pretty": pretty,
+            "version": data.get("VERSION_ID", ""), "variant": data.get("VARIANT_ID", ""),
+            "family": family, "immutable": ostree_booted() or did == "nixos",
+            "root": os.geteuid() == 0, "pkexec": which("pkexec"), "path": SEARCH_PATH}

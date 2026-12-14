@@ -7,7 +7,7 @@ Currently: `es`, `fr`, `de`, `it`, `pt_BR`, `ru` (English is the source language
 ## Improve an existing translation
 
 Edit `po/<lang>.po`: change the `msgstr "…"` line. Keep placeholders such as `{name}`, `{n}`, `{count}`,
-`{size}`, `{label}` exactly as they are.
+`{size}`, `{label}`, `{names}` exactly as they are.
 
 ## Add a new language
 
@@ -36,4 +36,4 @@ entries to every `.po`, and reports how many strings each language has translate
 - Strings with `(s)` or `(ies)` such as *"{n} package(s) depend on it…"* are deliberately plural-neutral.
 - The two *"{count} folder(s)"* and *"Uninstalled {n} program(s)"* strings are separate singular/plural
   entries: translate both (languages with more plural forms can reuse the same wording).
-- The tool/product names Flatpak, RPM, Snap, AppImage, dnf stay as they are.
+- Names of tools and products (Flatpak, Homebrew, Portage, `nix profile`…) and "Tap" (a Homebrew term) stay as they are.

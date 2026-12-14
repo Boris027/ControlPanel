@@ -1,0 +1,145 @@
+"""Pacman (Arch, Manjaro, EndeavourOS, CachyOS, SteamOS…) and the AUR."""
+import glob
+import os
+import re
+import threading
+
+from .base import (Manager, N_, apply_launchers, dirs_from_filelist, desktop_apps, item, mark_unused, mtime, parse_size, query, read_text,
+                   run, update, which)
+
+LOCAL = "/var/lib/pacman/local"
+AUR_HELPERS = ("yay", "paru", "pikaur", "trizen", "aura")
+DESKTOP_RE = re.compile(r"^usr/share/applications/[^/\n]+\.desktop$", re.M)
+_cache = {}
+_lock = threading.Lock()
+
+
+def _pkg_of(d):
+    """Folder in the local database -> package name ("gtk4-1:4.14-1" -> "gtk4")."""
+    parts = d.rsplit("-", 2)
+    return parts[0] if len(parts) == 3 else d
+
+
+def _pacman_db():
+    """Every installed package (parsed once from `pacman -Qi`), flagged foreign when it came from the AUR."""
+    with _lock:
+        if "db" not in _cache:
+            _cache["db"] = _read_pacman_db()
+        return _cache["db"]
+
+
+def _read_pacman_db():
+    owners, dates = {}, {}
+    for d in os.listdir(LOCAL):
+        name = _pkg_of(d)
+        dates[name] = mtime(f"{LOCAL}/{d}")
+        text = read_text(f"{LOCAL}/{d}/files")
+        if "usr/share/applications/" in text:
+            owners[name] = ["/" + p for p in DESKTOP_RE.findall(text)]
+    apps = desktop_apps(sorted({p for ps in owners.values() for p in ps}))
+    foreign = set(run(["pacman", "-Qmq"]).split())
+    protected = set(run(["pacman", "-Qgq", "base"]).split()) | {
+        "pacman", "glibc", "bash", "systemd", "sudo", "coreutils", "filesystem", "linux", "linux-lts", "linux-zen",
+        "linux-hardened", "linux-firmware", "grub", "base", "gcc-libs", "util-linux", "polkit", "flatpak",
+        "linux-cachyos", "linux-neptune"}
+    base = read_text(f"/usr/lib/modules/{os.uname().release}/pkgbase").strip()
+    if base:
+        protected.add(base)
+    items = []
+    for block in run(["pacman", "-Qi"]).split("\n\n"):
+        f = {}
+        for line in block.splitlines():
+            if " : " in line:
+                k, v = line.split(" : ", 1)
+                f[k.strip()] = v.strip()
+        name = f.get("Name")
+        if not name:
+            continue
+        entry = next((apps[p] for p in owners.get(name, []) if p in apps), None)
+        it = item("pacman", name, name, summary=f.get("Description", ""), version=f.get("Version", ""),
+                  size=parse_size(f.get("Installed Size", "")), date=dates.get(name, 0),
+                  protected=name in protected, extra={"package": name, "reason": f.get("Install Reason", ""),
+                                                      "foreign": name in foreign})
+        items.append(apply_launchers(it, entry))
+    return items
+
+
+def _parse_updates(text):
+    """"name 1.0-1 -> 1.1-1" lines (checkupdates, yay -Qua…) -> [(name, old, new)], without the ignored ones."""
+    return re.findall(r"^(\S+) (\S+) -> (\S+)$", text, re.M)
+
+
+class Pacman(Manager):
+    id = "pacman"
+    label = "Pacman"
+    icon = "cp-package-symbolic"
+    system = True
+    app_detect = True
+    root = True
+    preview_supported = True
+    remove_cmd = ("pacman", "-Rs", "--noconfirm")
+    install_cmd = ("pacman", "-S", "--needed", "--noconfirm")
+
+    def detect(self, system):
+        return bool(which("pacman")) and bool(glob.glob(f"{LOCAL}/*/desc"))
+
+    def can_install(self, e):
+        return super().can_install(e) and not e.extra.get("foreign")  # foreign = not in the repositories
+
+    def scan(self, system):
+        system["aur_helper"] = os.path.basename(which(*AUR_HELPERS) or "")
+        aur_separate = bool(which(*AUR_HELPERS))
+        return [dict(i) for i in _pacman_db() if not (aur_separate and i["extra"]["foreign"])]
+
+    updates = updates_os = True
+    update_all_cmd = ("pacman", "-Syu", "--noconfirm")
+
+    def check_updates(self, system, fresh):
+        # checkupdates works on a copy of the package lists. "pacman -Sy" alone would lead to a partial upgrade.
+        if not which("checkupdates"):
+            raise RuntimeError("Checking for updates needs the package pacman-contrib: sudo pacman -S pacman-contrib")
+        return [update("pacman", name, name, new, old)
+                for name, old, new in _parse_updates(query(["checkupdates"], ok=(0, 2)))]  # 2: none
+
+    def scan_unused(self, items, system):
+        orphans = set(run(["pacman", "-Qdtq"]).split())
+        return [mark_unused(i) for i in items if i["pkg"] in orphans and not i["protected"]]
+
+    def preview_argv(self, items):
+        return ["pacman", "-Rsp", "--print-format", "%n"] + self.names(items)
+
+    def parse_preview(self, text):
+        # -Rs removes only dependencies nothing else needs; anything beyond the targets is "unused".
+        return [(l.strip(), "unused") for l in text.splitlines() if l.strip() and " " not in l.strip()]
+
+    def install_paths(self, it):
+        files = [l.split(" ", 1)[1] for l in run(["pacman", "-Ql", it["pkg"]], timeout=30).splitlines() if " " in l]
+        return dirs_from_filelist(files, it["pkg"])
+
+
+class Aur(Pacman):
+    id = "aur"
+    label = "AUR"
+    cat_title = N_("AUR packages")
+    system = False
+    app_detect = False
+    blurb = N_("Packages built from the Arch User Repository (installed with yay, paru…). They are removed with pacman.")
+
+    def detect(self, system):
+        return Pacman.detect(self, system) and bool(which(*AUR_HELPERS))
+
+    updates_os = False
+
+    def check_updates(self, system, fresh):
+        helper = which("yay", "paru", "pikaur", "trizen")
+        if not helper:
+            return []
+        command = f"{os.path.basename(helper)} -Sua"
+        # protected: listed, but can't be chosen. The helper has to show the build script and ask for the password.
+        return [update("aur", name, name, new, old, protected=True, extra={"command": command})
+                for name, old, new in _parse_updates(query([helper, "-Qua"], ok=(0, 1)))]  # 1: none
+
+    install_cmd = None  # AUR helpers need a terminal (they call sudo themselves)
+
+    def scan(self, system):
+        return [dict(i, source="aur", key=f"aur:{i['pkg']}") for i in _pacman_db() if i["extra"]["foreign"]]

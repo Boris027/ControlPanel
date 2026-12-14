@@ -14,7 +14,7 @@ import i18n  # noqa: E402
 from i18n import _  # noqa: E402
 
 APP_ID = "dev.controlpanel.Programs"
-VERSION = "1.1.0"
+VERSION = "1.2.0"
 
 
 class ControlPanelApp(Adw.Application):
@@ -29,14 +29,22 @@ class ControlPanelApp(Adw.Application):
         css.load_from_path(os.path.join(HERE, "style.css"))
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css,
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(os.path.join(HERE, "icons"))
         self.apply_color_scheme(i18n.load_settings().get("color_scheme", "default"))
         about = Gio.SimpleAction.new("about", None)
         about.connect("activate", self._about)
         self.add_action(about)
         quit_ = Gio.SimpleAction.new("quit", None)
-        quit_.connect("activate", lambda *_a: self.quit())
+        quit_.connect("activate", self._quit)
         self.add_action(quit_)
         self.set_accels_for_action("app.quit", ["<Primary>q"])
+
+    def _quit(self, *_a):
+        for win in self.get_windows():
+            if getattr(win, "updating", False):
+                win.warn_updating()
+                return
+        self.quit()
 
     def do_activate(self):
         from window import ControlPanelWindow
@@ -53,7 +61,7 @@ class ControlPanelApp(Adw.Application):
         from window import ControlPanelWindow
         i18n.set_language(code)
         old = self.props.active_window
-        new = ControlPanelWindow(self)
+        new = ControlPanelWindow(self, replaces=old)
         new.present()
         if old:
             old.destroy()
@@ -62,8 +70,8 @@ class ControlPanelApp(Adw.Application):
     def _about(self, *_a):
         dlg = Adw.AboutDialog(
             application_name=_("Control Panel"), application_icon=APP_ID, version=VERSION,
-            comments=_("See and uninstall every program on your system: "
-                       "Flatpak, RPM, Snap and AppImage, in one place."),
+            comments=_("See, uninstall, export and import every program on your system, "
+                       "whichever package manager it came from."),
             developer_name=_("Control Panel contributors"), license_type=Gtk.License.MIT_X11)
         dlg.present(self.props.active_window)
 

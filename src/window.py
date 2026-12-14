@@ -1,4 +1,5 @@
 import base64
+import locale
 import threading
 
 import gi
@@ -9,26 +10,39 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk  # noqa: E402
 
 import backend  # noqa: E402
-from i18n import LANGUAGES, N_, _, current_language, ngettext, save_settings, load_settings  # noqa: E402
+import exchange  # noqa: E402
+import updates_ui  # noqa: E402
+import sysinfo_window  # noqa: E402
+from pm import registry  # noqa: E402
+from pm.base import Manager  # noqa: E402
+from updates_ui import is_updates  # noqa: E402
+from i18n import LANGUAGES, N_, _, ngettext, save_settings, load_settings  # noqa: E402
 
-SOURCE_LABEL = {"flatpak": "Flatpak", "rpm": "RPM", "snap": "Snap", "appimage": "AppImage"}
-
-# (id, title, icon, predicate)
-CATEGORIES = [
-    ("apps", N_("All programs"), "view-app-grid-symbolic", lambda p: p.kind == "app"),
-    ("flatpak", "Flatpak", "system-software-install-symbolic", lambda p: p.source == "flatpak" and p.kind == "app"),
-    ("rpm", N_("RPM apps"), "application-x-executable-symbolic", lambda p: p.source == "rpm" and p.kind == "app"),
-    ("snap", "Snap", "package-x-generic-symbolic", lambda p: p.source == "snap"),
-    ("appimage", "AppImage", "application-x-appimage-symbolic", lambda p: p.source == "appimage"),
-    ("unused", N_("Unused dependencies"), "edit-clear-all-symbolic", lambda p: p.kind == "unused"),
-    ("packages", N_("System packages"), "preferences-system-symbolic",
-     lambda p: p.source == "rpm" and p.kind in ("app", "package")),
-]
 CATEGORY_BLURB = {
-    "unused": N_("Libraries and runtimes that nothing installed needs anymore (what dnf autoremove and "
+    "unused": N_("Libraries and runtimes that nothing installed needs anymore (what autoremove and "
                  "flatpak uninstall --unused would clean up). Safe to remove."),
-    "packages": N_("Every RPM package on the system, libraries included. Be careful in here."),
+    "packages": N_("Every package of your distribution, libraries included. Be careful in here."),
 }
+
+
+def build_categories():
+    """Sidebar sections as (id, title, icon, predicate): only for package managers found on this system."""
+    managers = [registry.BY_ID[i] for i in backend.AVAILABLE if i in registry.BY_ID]
+    cats = [("apps", _("All programs"), "view-app-grid-symbolic", lambda p: p.kind == "app")]
+    for m in managers:
+        if m.system and m.app_detect:
+            title = _(m.cat_title) if m.cat_title else _("{name} apps").format(name=m.label)
+            cats.append((m.id, title, m.icon, lambda p, i=m.id: p.source == i and p.kind == "app"))
+        else:
+            cats.append((m.id, _(m.cat_title) if m.cat_title else m.label, m.icon,
+                         lambda p, i=m.id: p.source == i and p.kind in ("app", "package")))
+    if any(type(m).scan_unused is not Manager.scan_unused for m in managers):
+        cats.append(("unused", _("Unused dependencies"), "edit-clear-all-symbolic", lambda p: p.kind == "unused"))
+    system_ids = {m.id for m in managers if m.system and m.app_detect}
+    if system_ids:
+        cats.append(("packages", _("System packages"), "preferences-system-symbolic",
+                     lambda p: p.source in system_ids and p.kind in ("app", "package")))
+    return cats
 
 
 def fmt_size(n):
@@ -74,10 +88,25 @@ class Program(GObject.Object):
         self._icon = d.get("icon")
         self._texture = None
         self._texture_loaded = False
+        self.installed = None  # updates only: the Program it belongs to
+        self._prepare()
+
+    def _prepare(self):
         self.search_text = f"{self.name} {self.pkg} {self.summary}".lower()
+        self.sort_name = self.name.casefold()
+
+    def link(self, program):
+        """Give an update the name, icon and current version of the installed program."""
+        self.installed = program
+        self.name = program.name
+        self.summary = program.summary or self.summary
+        self.extra["old"] = self.extra.get("old") or program.version
+        self._prepare()
 
     @property
     def texture(self):
+        if self.installed:
+            return self.installed.texture
         if not self._texture_loaded:
             self._texture_loaded = True
             if self._icon:
@@ -89,9 +118,10 @@ class Program(GObject.Object):
     def chip(self):
         if self.kind == "unused":
             return "unused", (_("Runtime") if self.source == "flatpak" else _("Dependency"))
-        if self.source == "rpm" and self.kind == "package":
+        m = registry.BY_ID[self.source]
+        if m.system and self.kind == "package":
             return "package", _("Package")
-        return self.source, SOURCE_LABEL[self.source]
+        return self.source, m.label
 
 
 class ProgramRow(Gtk.Box):
@@ -138,7 +168,7 @@ class ProgramRow(Gtk.Box):
         self.trash.add_css_class("flat")
         self.trash.add_css_class("circular")
         self.trash.add_css_class("uninstall-btn")
-        self.trash.connect("clicked", lambda *_: self.item and self.win.confirm_uninstall([self.item]))
+        self.trash.connect("clicked", self._on_button)
         self.append(self.trash)
 
         click = Gtk.GestureClick(button=Gdk.BUTTON_SECONDARY)
@@ -148,24 +178,35 @@ class ProgramRow(Gtk.Box):
         press.connect("pressed", lambda g, x, y: self._menu(x, y))
         self.add_controller(press)
 
+    def _on_button(self, *_):
+        if self.item and self.item.kind == "update":
+            self.win.confirm_update([self.item])
+        elif self.item:
+            self.win.confirm_uninstall([self.item])
+
     def _menu(self, x, y):
-        if self.item:
-            self.win.show_context_menu(self, self.item, x, y)
+        item = self.item and (self.item.installed if self.item.kind == "update" else self.item)
+        if item:
+            self.win.show_context_menu(self, item, x, y)
 
     def bind(self, item):
         self.item = item
         self.title.set_label(item.name)
+        is_update = item.kind == "update"
         sub = item.summary or item.pkg
-        if item.version and item.kind == "app":
+        if is_update:
+            versions = "  →  ".join(dict.fromkeys(v for v in (item.extra.get("old"), item.version) if v))
+            sub = f"{versions}  ·  {sub}" if versions else sub
+        elif item.version and item.kind == "app":
             sub = f"{item.version}  ·  {sub}" if sub else item.version
-        self.sub.set_label(sub.splitlines()[0] if sub else "")
+        self.sub.set_label(sub.strip().split("\n", 1)[0])
         tex = item.texture
         if tex:
             self.icon.set_from_paintable(tex)
             self.tile.remove_css_class("generic")
         else:
-            self.icon.set_from_icon_name("application-x-executable-symbolic" if item.kind == "app"
-                                         else "package-x-generic-symbolic")
+            self.icon.set_from_icon_name("application-x-executable-symbolic" if (item.installed or item).kind == "app"
+                                         else "cp-package-symbolic")
             self.tile.add_css_class("generic")
         for c in list(self.chip.get_css_classes()):
             if c.startswith("chip-"):
@@ -175,8 +216,14 @@ class ProgramRow(Gtk.Box):
         self.chip.set_label(label)
         self.size.set_label(fmt_size(item.size))
         self.trash.set_sensitive(not item.protected)
-        self.trash.set_tooltip_text(_("Protected system package") if item.protected
-                                    else _("Uninstall {name}").format(name=item.name))
+        self.trash.set_icon_name("cp-update-symbolic" if is_update else "user-trash-symbolic")
+        (self.trash.remove_css_class if is_update else self.trash.add_css_class)("uninstall-btn")
+        if is_update:
+            self.trash.set_tooltip_text(_("Update it in a terminal: {command}").format(command=item.extra["command"])
+                                        if item.protected else _("Update {name}").format(name=item.name))
+        else:
+            self.trash.set_tooltip_text(_("Protected system package") if item.protected
+                                        else _("Uninstall {name}").format(name=item.name))
         self.update_mode()
         self._binding = True
         self.check.set_active(item.selected)
@@ -203,28 +250,48 @@ class ProgramRow(Gtk.Box):
         self._binding = False
 
 
+def shrinking_button(text, *classes):
+    """A button whose text (button.text) may be cut off: some languages need more room than a narrow window has."""
+    label = Gtk.Label(label=text, ellipsize=3)
+    btn = Gtk.Button(child=label, tooltip_text=text, valign=Gtk.Align.CENTER)
+    btn.text = label
+    for c in classes:
+        btn.add_css_class(c)
+    return btn
+
+
 class StatCard(Gtk.Box):
     def __init__(self, caption):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True)
         self.add_css_class("stat-card")
         self.value = Gtk.Label(xalign=0, ellipsize=3)
         self.value.add_css_class("stat-value")
-        cap = Gtk.Label(label=caption, xalign=0)
+        cap = Gtk.Label(label=caption, xalign=0, ellipsize=3)
         cap.add_css_class("stat-caption")
+        self.caption = cap
         self.append(self.value)
         self.append(cap)
 
 
-class ControlPanelWindow(Adw.ApplicationWindow):
-    def __init__(self, app):
-        super().__init__(application=app, title=_("Control Panel"), default_width=1060, default_height=700)
+class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
+    def __init__(self, app, replaces=None):
+        """`replaces`: a window in another language whose scan results are taken over instead of scanning again."""
+        super().__init__(application=app, title=_("Control Panel"), default_width=1060, default_height=700,
+                         width_request=400, height_request=360)
         self.select_mode = False
         self.sort_key = "name"
         self.category = "apps"
+        self.categories = []
         self.sel_count = 0
         self.rows = set()
         self.programs = []
-        self._texture_busy = False
+        self.system = None
+        self._selected_handlers = []
+        self._scanning = False
+        self._scan_again = False
+        self._predicate = lambda p: False  # what _match() tests; kept ready because it runs for every program
+        self._words = []
+        self._init_updates()
 
         self.store = Gio.ListStore.new(Program)
         self.filter = Gtk.CustomFilter.new(self._match)
@@ -235,7 +302,15 @@ class ControlPanelWindow(Adw.ApplicationWindow):
 
         self._build_ui()
         self._build_actions()
-        self.load()
+        if replaces and replaces.system and not replaces._scanning:
+            for p, handler in replaces._selected_handlers:
+                p.disconnect(handler)
+                p.selected = False
+            self._take_over_updates(replaces)
+            self._show(replaces.system, replaces.programs)
+            self._check_if_unknown()
+        else:
+            self.load()
 
     # ------------------------------------------------------------------ UI
     def _build_ui(self):
@@ -246,17 +321,21 @@ class ControlPanelWindow(Adw.ApplicationWindow):
 
         bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 780sp"))
         bp.add_setter(self.split, "collapsed", True)
-        self.add_breakpoint(bp)
 
         # ---- sidebar
         side_view = Adw.ToolbarView()
         side_header = Adw.HeaderBar()
-        side_header.set_title_widget(Adw.WindowTitle(title=_("Control Panel"), subtitle=_("Programs & Features")))
+        self.side_title = Adw.WindowTitle(title=_("Control Panel"), subtitle=_("Programs & Features"))
+        side_header.set_title_widget(self.side_title)
         menu = Gio.Menu()
-        sec = Gio.Menu()
-        sec.append(_("Remove Unused Flatpak Runtimes"), "win.clean-flatpak")
-        menu.append_section(None, sec)
+        self.tools_menu = Gio.Menu()  # filled after the scan: only tools that exist on this system
+        menu.append_section(None, self.tools_menu)
+        sec_x = Gio.Menu()
+        sec_x.append(_("Export Programs…"), "win.export")
+        sec_x.append(_("Import Programs…"), "win.import")
+        menu.append_section(None, sec_x)
         sec2 = Gio.Menu()
+        sec2.append(_("System Information"), "win.system-info")
         sec2.append(_("Preferences"), "win.preferences")
         sec2.append(_("Keyboard Shortcuts"), "win.shortcuts")
         sec2.append(_("About Control Panel"), "app.about")
@@ -268,6 +347,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         self.cat_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         self.cat_list.add_css_class("navigation-sidebar")
         self.cat_list.connect("row-selected", self._on_category_selected)
+        self.cat_list.set_header_func(self._sidebar_header)
         side_scroll = Gtk.ScrolledWindow(child=self.cat_list, hscrollbar_policy=Gtk.PolicyType.NEVER)
         side_view.set_content(side_scroll)
         self.split.set_sidebar(Adw.NavigationPage.new(side_view, _("Control Panel")))
@@ -275,7 +355,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         # ---- content
         view = Adw.ToolbarView()
         header = Adw.HeaderBar()
-        self.select_btn = Gtk.ToggleButton(icon_name="selection-mode-symbolic", tooltip_text=_("Select several (Ctrl+S)"))
+        self.select_btn = Gtk.ToggleButton(icon_name="cp-select-symbolic", tooltip_text=_("Select several (Ctrl+S)"))
         self.select_btn.connect("toggled", lambda b: self.set_select_mode(b.get_active()))
         header.pack_start(self.select_btn)
         self.search_btn = Gtk.ToggleButton(icon_name="system-search-symbolic", tooltip_text=_("Search (Ctrl+F)"))
@@ -295,18 +375,19 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         view.add_top_bar(header)
 
         self.search_entry = Gtk.SearchEntry(placeholder_text=_("Search by name or package…"), hexpand=True)
-        self.search_entry.connect("search-changed", lambda *_: self.filter.changed(Gtk.FilterChange.DIFFERENT))
+        self.search_entry.connect("search-changed", self._on_search)
         sb = Gtk.SearchBar(child=self.search_entry, key_capture_widget=self)
         sb.connect_entry(self.search_entry)
         self.search_btn.bind_property("active", sb, "search-mode-enabled", GObject.BindingFlags.BIDIRECTIONAL)
         self.search_bar = sb
         view.add_top_bar(sb)
+        view.add_top_bar(self._build_restart_banner())
 
         # stats hero
         hero = Adw.Clamp(maximum_size=940, tightening_threshold=700)
         hero_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=8, margin_bottom=8,
                            margin_start=12, margin_end=12)
-        self.hero_title = Gtk.Label(xalign=0)
+        self.hero_title = Gtk.Label(xalign=0, wrap=True)
         self.hero_title.add_css_class("hero-title")
         self.hero_blurb = Gtk.Label(xalign=0, wrap=True, visible=False)
         self.hero_blurb.add_css_class("hero-sub")
@@ -325,6 +406,9 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         self.clean_btn.connect("clicked", lambda *_: self.confirm_uninstall(
             [self.filtered.get_item(i) for i in range(self.filtered.get_n_items())]))
         title_row.append(self.clean_btn)
+        self._build_update_buttons(title_row)
+        bp.add_setter(title_row, "orientation", Gtk.Orientation.VERTICAL)
+        self.add_breakpoint(bp)
         hero_box.append(title_row)
         hero_box.append(self.hero_blurb)
         hero_box.append(stats)
@@ -343,7 +427,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         scroll = Gtk.ScrolledWindow(child=clamp, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
 
         self.loading = Adw.StatusPage(title=_("Scanning your system…"),
-                                      description=_("Looking for Flatpak, RPM, Snap and AppImage programs"))
+                                      description=_("Detecting your distribution and its package managers"))
         spinner = Adw.Spinner(width_request=48, height_request=48)
         self.loading.set_child(spinner)
         self.empty = Adw.StatusPage(icon_name="edit-find-symbolic", title=_("Nothing found"))
@@ -354,6 +438,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         self.stack.add_named(scroll, "list")
         self.stack.add_named(self.empty, "empty")
         self.stack.add_named(self.error, "error")
+        self._build_update_pages()
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         body.append(hero)
@@ -361,24 +446,24 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         view.set_content(body)
 
         # selection action bar
-        self.action_bar = Gtk.ActionBar(revealed=False)
-        self.sel_label = Gtk.Label(label=_("{n} selected").format(n=0))
+        bar = Gtk.Box(spacing=6)
+        bar.add_css_class("toolbar")
+        self.action_bar = Gtk.Revealer(child=bar, transition_type=Gtk.RevealerTransitionType.SLIDE_UP)
+        self.sel_label = Gtk.Label(label=_("{n} selected").format(n=0), ellipsize=3)
         self.sel_label.add_css_class("heading")
-        self.action_bar.pack_start(self.sel_label)
-        all_btn = Gtk.Button(label=_("Select All"))
-        all_btn.add_css_class("flat")
+        self.sel_label.set_margin_start(6)
+        bar.append(self.sel_label)
+        all_btn = shrinking_button(_("Select All"), "flat")
         all_btn.connect("clicked", lambda *_: self._select_all(True))
-        none_btn = Gtk.Button(label=_("Clear"))
-        none_btn.add_css_class("flat")
+        none_btn = shrinking_button(_("Clear"), "flat")
         none_btn.connect("clicked", lambda *_: self._select_all(False))
-        self.action_bar.pack_start(all_btn)
-        self.action_bar.pack_start(none_btn)
-        self.batch_btn = Gtk.Button(label=_("Uninstall Selected"), sensitive=False)
-        self.batch_btn.add_css_class("destructive-action")
-        self.batch_btn.add_css_class("pill")
-        self.batch_btn.connect("clicked", lambda *_: self.confirm_uninstall(
-            [p for p in self.programs if p.selected]))
-        self.action_bar.pack_end(self.batch_btn)
+        bar.append(all_btn)
+        bar.append(none_btn)
+        bar.append(Gtk.Box(hexpand=True))
+        self.batch_btn = shrinking_button(_("Uninstall Selected"), "destructive-action", "pill")
+        self.batch_btn.set_sensitive(False)
+        self.batch_btn.connect("clicked", self._on_batch)
+        bar.append(self.batch_btn)
         view.add_bottom_bar(self.action_bar)
 
         self.split.set_content(Adw.NavigationPage.new(view, _("Programs")))
@@ -401,7 +486,10 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         add("refresh", lambda *_: self.load())
         self.sort_action = add("sort", self._on_sort, "s", GLib.Variant.new_string("name"))
         add("clean-flatpak", lambda *_: self.clean_flatpak())
+        add("export", lambda *_: exchange.open_export(self))
+        add("import", lambda *_: exchange.open_import(self))
         add("shortcuts", lambda *_: self._show_shortcuts())
+        add("system-info", lambda *_: sysinfo_window.open_window(self))
         add("preferences", lambda *_: self.show_preferences())
         add("search", lambda *_: self.search_btn.set_active(not self.search_btn.get_active()))
         add("select", lambda *_: self.select_btn.set_active(not self.select_btn.get_active()))
@@ -410,9 +498,15 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         app.set_accels_for_action("win.search", ["<Primary>f"])
         app.set_accels_for_action("win.select", ["<Primary>s"])
         app.set_accels_for_action("win.preferences", ["<Primary>comma"])
+        app.set_accels_for_action("win.system-info", ["<Primary>i"])
 
     # ------------------------------------------------------------- loading
     def load(self):
+        """Scan the system in the background. Asking again during a scan runs exactly one more afterwards."""
+        if self._scanning:
+            self._scan_again = True
+            return
+        self._scanning = True
         self.stack.set_visible_child_name("loading")
         self.set_select_mode(False)
 
@@ -426,78 +520,97 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         threading.Thread(target=worker, daemon=True).start()
 
     def _loaded(self, data, err):
+        self._scanning = False
+        if self._scan_again:
+            self._scan_again = False
+            self.load()
+            return False
         if err is not None:
-            self.error.set_description(err[:600])
+            self.error.set_description(GLib.markup_escape_text(err[-600:]))
             self.stack.set_visible_child_name("error")
             return False
-        self.programs = [Program(d) for d in data]
-        self.sel_count = 0
-        for p in self.programs:
-            p.connect("notify::selected", self._on_program_selected)
-        self.store.splice(0, self.store.get_n_items(), self.programs)
-        self._rebuild_sidebar()
+        for mid in data["errors"]:
+            self.toasts.add_toast(Adw.Toast(title=_("Couldn’t read {name} packages").format(
+                name=registry.BY_ID[mid].label)))
+        self._show(data["system"], [Program(d) for d in data["items"]])
+        self.check_updates()
         return False
+
+    def _show(self, system, programs):
+        self.system = system
+        self.programs = programs
+        self.side_title.set_subtitle(system["pretty"])
+        self._refresh_updates_row()
+        self.tools_menu.remove_all()
+        if "flatpak" in backend.AVAILABLE:
+            self.tools_menu.append(_("Remove Unused Flatpak Runtimes"), "win.clean-flatpak")
+        self.categories = build_categories() + self._update_categories()
+        self.sel_count = 0
+        self._selected_handlers = [h for h in self._selected_handlers if h[0].kind == "update"] + [
+            (p, p.connect("notify::selected", self._on_program_selected)) for p in programs]
+        self.store.remove_all()
+        self._rebuild_sidebar()  # before filling the list, so it is filtered only once
+        self._link_updates()
+        self.store.splice(0, 0, programs + self.updates)
+        self._update_view()
 
     def _rebuild_sidebar(self):
         while (row := self.cat_list.get_row_at_index(0)) is not None:
             self.cat_list.remove(row)
         target = None
-        for cid, title, icon, pred in CATEGORIES:
-            count = sum(1 for p in self.programs if pred(p))
-            if count == 0 and cid not in ("apps", "flatpak", "rpm", "unused"):
-                continue
+        for cid, title, icon, pred in self.categories:
+            count = sum(1 for p in (self.updates if is_updates(cid) else self.programs) if pred(p))
             row = Gtk.ListBoxRow()
             row.cat_id = cid
             box = Gtk.Box(spacing=12, margin_top=4, margin_bottom=4)
             box.append(Gtk.Image(icon_name=icon))
-            lbl = Gtk.Label(label=_(title), xalign=0, hexpand=True)
+            lbl = Gtk.Label(label=title, xalign=0, hexpand=True)
             box.append(lbl)
             cnt = Gtk.Label(label=str(count))
             cnt.add_css_class("sidebar-count")
             box.append(cnt)
             row.set_child(box)
             self.cat_list.append(row)
-            if cid == self.category:
-                target = row
+            if cid == self.category or (cid == "updates" and is_updates(self.category)):
+                target = row  # the second case: nothing left to update for that package manager
         self.cat_list.select_row(target or self.cat_list.get_row_at_index(0))
-        self.filter.changed(Gtk.FilterChange.DIFFERENT)
-        self._update_view()
 
     def _on_category_selected(self, _lb, row):
         if row is None:
             return
+        if is_updates(row.cat_id) != is_updates(self.category) and self.select_mode:
+            self.set_select_mode(False)  # programs to remove and programs to update don't mix
         self.category = row.cat_id
-        title = _(next(c[1] for c in CATEGORIES if c[0] == self.category))
+        _cid, title, _icon, self._predicate = next(c for c in self.categories if c[0] == self.category)
         self.content_title.set_title(title)
         self.hero_title.set_label(title)
-        blurb = _(CATEGORY_BLURB.get(self.category, ""))
+        blurb = CATEGORY_BLURB.get(self.category) or getattr(registry.BY_ID.get(self.category), "blurb", "")
+        blurb = self._updates_blurb() if is_updates(self.category) else _(blurb) if blurb else ""
         self.hero_blurb.set_label(blurb)
         self.hero_blurb.set_visible(bool(blurb))
         self.clean_btn.set_visible(self.category == "unused")
+        self._set_updates_mode(is_updates(self.category))
         self.filter.changed(Gtk.FilterChange.DIFFERENT)
-        self.split.set_show_content(True)
+        self._update_view()
+        if not self._quiet:
+            self.split.set_show_content(True)
 
     # -------------------------------------------------- filter/sort/summary
+    def _on_search(self, entry):
+        self._words = entry.get_text().lower().split()
+        self.filter.changed(Gtk.FilterChange.DIFFERENT)
+
     def _match(self, p, *_):
-        pred = next(c[3] for c in CATEGORIES if c[0] == self.category)
-        if not pred(p):
-            return False
-        q = self.search_entry.get_text().strip().lower()
-        return not q or all(w in p.search_text for w in q.split())
+        return self._predicate(p) and all(w in p.search_text for w in self._words)
 
     def _compare(self, a, b, *_):
-        def cmp(x, y):
-            return (x > y) - (x < y)
-        k = self.sort_key
-        if k == "size":
-            r = cmp(b.size, a.size)
-        elif k == "date":
-            r = cmp(b.date, a.date)
-        elif k == "source":
-            r = cmp(a.source, b.source)
-        else:
-            r = 0
-        return r or cmp(a.name.casefold(), b.name.casefold())
+        if self.sort_key == "size" and a.size != b.size:
+            return 1 if a.size < b.size else -1
+        if self.sort_key == "date" and a.date != b.date:
+            return 1 if a.date < b.date else -1
+        if self.sort_key == "source" and a.source != b.source:
+            return 1 if a.source > b.source else -1
+        return (a.sort_name > b.sort_name) - (a.sort_name < b.sort_name)
 
     def _on_sort(self, action, param):
         action.set_state(param)
@@ -512,14 +625,16 @@ class ControlPanelWindow(Adw.ApplicationWindow):
             total += p.size
             if big is None or p.size > big.size:
                 big = p
-        self.stat_count.value.set_label(f"{n:,}")
+        self.stat_count.value.set_label(locale.format_string("%d", n, grouping=True))
+        if is_updates(self.category):
+            self._update_updates_view(n, total)
+            return
         self.stat_size.value.set_label(fmt_size(total))
         self.stat_big.value.set_label(big.name if big and big.size else "—")
-        if self.stack.get_visible_child_name() in ("loading", "error"):
-            if not self.programs:
-                return
+        if self._scanning or self.system is None:
+            return  # keep showing the spinner (or the error)
         if n == 0:
-            searching = bool(self.search_entry.get_text().strip())
+            searching = bool(self._words)
             unused = self.category == "unused" and not searching
             self.empty.set_title(_("No results") if searching else _("All tidy!") if unused
                                  else _("Nothing installed here"))
@@ -537,7 +652,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
             self.select_btn.set_active(on)
         if not on:
             self._select_all(False)
-        self.action_bar.set_revealed(on)
+        self.action_bar.set_reveal_child(on)
         for row in list(self.rows):
             row.update_mode()
 
@@ -550,7 +665,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         if on:
             targets = [self.filtered.get_item(i) for i in range(self.filtered.get_n_items())]
         else:
-            targets = [p for p in self.programs if p.selected]
+            targets = [p for p in self.programs + self.updates if p.selected]
         for p in targets:
             if not p.protected and p.selected != on:
                 p.selected = on
@@ -561,7 +676,9 @@ class ControlPanelWindow(Adw.ApplicationWindow):
             if not item.protected:
                 item.selected = not item.selected
         else:
-            self.show_details(item)
+            item = item.installed if item.kind == "update" else item
+            if item:
+                self.show_details(item)
 
     # -------------------------------------------------------------- details
     def show_details(self, p):
@@ -575,7 +692,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
             img.set_from_paintable(p.texture)
         else:
             img.set_from_icon_name("application-x-executable-symbolic" if p.kind == "app"
-                                   else "package-x-generic-symbolic")
+                                   else "cp-package-symbolic")
         name = Gtk.Label(label=p.name, wrap=True, justify=Gtk.Justification.CENTER)
         name.add_css_class("title-1")
         page.append(img)
@@ -591,6 +708,11 @@ class ControlPanelWindow(Adw.ApplicationWindow):
             rows += [(_("Installation"), p.extra.get("installation", "")), (_("Remote"), p.extra.get("origin", ""))]
         if p.source == "appimage":
             rows.append((_("Files"), "\n".join(p.extra.get("files", []))))
+        for key, label in (("image", _("Image")), ("status", _("Status")), ("tap", _("Tap")),
+                           ("bins", _("Programs")), ("path", _("Folder"))):
+            val = p.extra.get(key)
+            if val:
+                rows.append((label, ", ".join(val) if isinstance(val, list) else str(val)))
         for title, val in rows:
             r = Adw.ActionRow(title=title, subtitle=GLib.markup_escape_text(val or "—"), subtitle_selectable=True)
             r.add_css_class("property")
@@ -701,13 +823,11 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         if not items:
             return
         n = len(items)
-        sources = {i.source for i in items}
         dlg = Adw.AlertDialog(heading=_("Uninstall {name}?").format(name=items[0].name) if n == 1
                            else _("Uninstall {n} programs?").format(n=n))
-        notes = []
-        if "appimage" in sources:
-            notes.append(_("AppImage files are deleted permanently."))
-        if "rpm" in sources:
+        notes = [_(registry.BY_ID[s].note) for s in dict.fromkeys(i.source for i in items)
+                 if registry.BY_ID[s].note]
+        if backend.needs_root(items):
             notes.append(_("You’ll be asked for your password to remove system packages."))
         dlg.set_body(" ".join(notes) or _("This removes the program from your system."))
         dlg.add_response("cancel", _("Cancel"))
@@ -748,8 +868,6 @@ class ControlPanelWindow(Adw.ApplicationWindow):
                 total, count = 0, 0
                 for it in locate_items:
                     for e in res.get(it.key, {}).get("data", []):
-                        if it.source != "flatpak" and not backend.is_safe_data_path(e["path"]):
-                            continue
                         row = Adw.ActionRow(title=GLib.markup_escape_text(e["path"].replace(GLib.get_home_dir(), "~")),
                                             subtitle=GLib.markup_escape_text(
                                                 (it.name + " · " if n > 1 else "") + fmt_size(e["size"])))
@@ -772,8 +890,8 @@ class ControlPanelWindow(Adw.ApplicationWindow):
 
             threading.Thread(target=locate_worker, daemon=True).start()
 
-        rpm_items = [i for i in items if i.source == "rpm"]
-        if rpm_items:
+        preview_items = [i for i in items if registry.BY_ID[i.source].preview_supported]
+        if preview_items:
             status = Gtk.Box(spacing=10)
             spin = Adw.Spinner(width_request=18, height_request=18)
             status_lbl = Gtk.Label(label=_("Checking what else would be removed…"), xalign=0, wrap=True, hexpand=True)
@@ -784,17 +902,22 @@ class ControlPanelWindow(Adw.ApplicationWindow):
 
             def worker():
                 try:
-                    res = backend.preview_rpm_removal([i.pkg for i in rpm_items])
+                    res = backend.preview_removal(preview_items)
                 except Exception:  # noqa: BLE001
                     res = None
                 GLib.idle_add(show_preview, res)
 
-            def show_preview(res):
+            def show_preview(extra):
                 status.remove(spin)
-                chosen = {i.pkg.rsplit(".", 1)[0] for i in rpm_items}
-                extra = [(nm, role) for nm, role in (res or []) if nm not in chosen and role != "target"]
-                if res is None:
-                    status_lbl.set_label(_("Couldn’t check dependencies; dnf will refuse unsafe removals."))
+                locked = {p.extra.get("package", p.pkg) for p in self.programs if p.protected}
+                vital = [nm for nm, r in extra or [] if nm.split(":")[0] in locked]
+                if vital:
+                    status_lbl.set_label(_("This would also remove protected system packages: {names}").format(
+                        names=", ".join(vital[:10])))
+                    status_lbl.add_css_class("error")
+                    return False  # "Uninstall" stays disabled
+                if extra is None:
+                    status_lbl.set_label(_("Couldn’t check what else would be removed."))
                 elif not extra:
                     status_lbl.set_label(_("Nothing else depends on this."))
                 else:
@@ -844,9 +967,9 @@ class ControlPanelWindow(Adw.ApplicationWindow):
         def worker():
             results = []
             for s in steps:
-                GLib.idle_add(label.set_label, _("Removing {label}…").format(label=s.label))
+                GLib.idle_add(label.set_label, _("Removing {label}…").format(label=exchange.short(s.label)))
                 results.append(backend.run_step(s))
-            gone = [i for r in results if r.ok for i in r.step.items]
+            gone = [i for r in results for i in r.done]
             data_step = backend.build_data_step(gone, data_paths) if data_paths else None
             if data_step:
                 GLib.idle_add(label.set_label, _("Deleting leftover data…"))
@@ -857,24 +980,16 @@ class ControlPanelWindow(Adw.ApplicationWindow):
 
     def _finish_uninstall(self, dlg, results):
         dlg.force_close()
-        removed = sum(len(r.step.items) for r in results if r.ok)
+        removed = sum(len(r.done) for r in results)
         failed = [r for r in results if not r.ok]
         if removed:
             self.toasts.add_toast(Adw.Toast(title=ngettext("Uninstalled {n} program", "Uninstalled {n} programs",
                                                          removed).format(n=removed)))
         if failed:
-            err = Adw.AlertDialog(heading=_("Some programs couldn’t be uninstalled"),
-                                  body="\n".join(f"• {r.step.label}" for r in failed))
-            text = "\n\n".join(r.output or _("The command failed without output "
-                                         "(the password prompt may have been cancelled).") for r in failed)
-            view = Gtk.TextView(editable=False, monospace=True, wrap_mode=Gtk.WrapMode.WORD_CHAR,
-                                top_margin=8, bottom_margin=8, left_margin=8, right_margin=8)
-            view.get_buffer().set_text(text[-4000:])
-            sc = Gtk.ScrolledWindow(child=view, min_content_height=120, max_content_height=220)
-            sc.add_css_class("card")
-            err.set_extra_child(sc)
-            err.add_response("ok", _("Close"))
-            err.present(self)
+            exchange.show_problems(
+                self, _("Some programs couldn’t be uninstalled"), "\n".join(f"• {r.step.label}" for r in failed)[:600],
+                "\n\n".join(r.output or _("The command failed without output "
+                                         "(the password prompt may have been cancelled).") for r in failed))
         self.load()
         return False
 
@@ -898,6 +1013,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
             def done(res):
                 msg = _("Unused runtimes removed") if res.ok else _("Couldn’t remove unused runtimes")
                 self.toasts.add_toast(Adw.Toast(title=msg))
+                self.load()
                 return False
 
             self.toasts.add_toast(Adw.Toast(title=_("Removing unused runtimes…")))
@@ -909,6 +1025,17 @@ class ControlPanelWindow(Adw.ApplicationWindow):
     def show_preferences(self):
         dlg = Adw.PreferencesDialog(title=_("Preferences"))
         page = Adw.PreferencesPage(title=_("General"), icon_name="preferences-system-symbolic")
+
+        info_group = Adw.PreferencesGroup()
+        info_row = Adw.ActionRow(title=_("System Information"), activatable=True,
+                                 subtitle=_("Processor, graphics, memory, motherboard, storage and drivers"))
+        info_row.add_prefix(Gtk.Image(icon_name="computer-symbolic"))
+        info_row.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+        info_row.connect("activated", lambda *_: (dlg.close(), sysinfo_window.open_window(self)))
+        info_group.add(info_row)
+        page.add(info_group)
+
+        page.add(self._updates_preferences())
 
         lang_group = Adw.PreferencesGroup(title=_("Language"),
                                           description=_("Choose the language of this app. "
@@ -955,7 +1082,7 @@ class ControlPanelWindow(Adw.ApplicationWindow):
 
     def _show_shortcuts(self):
         body = "\n".join([f"Ctrl+F   {_('Search')}", f"Ctrl+S   {_('Select several programs')}",
-                          f"Ctrl+R / F5   {_('Rescan')}", f"Ctrl+,   {_('Preferences')}", f"Ctrl+Q   {_('Quit')}"])
+                          f"Ctrl+R / F5   {_('Rescan')}", f"Ctrl+I   {_('System Information')}", f"Ctrl+,   {_('Preferences')}", f"Ctrl+Q   {_('Quit')}"])
         dlg = Adw.AlertDialog(heading=_("Keyboard Shortcuts"), body=body)
         dlg.add_response("ok", _("Close"))
         dlg.present(self)

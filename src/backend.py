@@ -1,8 +1,14 @@
 """Talks to the host system: scanning, previewing and uninstalling programs."""
+import glob
 import json
 import os
+import shlex
 import subprocess
 from dataclasses import dataclass, field
+
+from live import NVIDIA_QUERY, parse_nvidia
+from pm import registry
+from pm.base import EXTRA_PATH, is_safe_data_path  # noqa: F401 (re-exported)
 
 SANDBOXED = os.path.exists("/.flatpak-info")
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -13,29 +19,87 @@ def host(argv):
     return ["flatpak-spawn", "--host", *argv] if SANDBOXED else list(argv)
 
 
-def _run(argv, timeout=None):
-    return subprocess.run(host(argv), capture_output=True, text=True, timeout=timeout,
-                          env=dict(os.environ, LC_ALL="C.UTF-8"))
+# Filled in by scan(): the detected distribution (see pm.base.distro_info) and package managers.
+SYSTEM = {"root": False, "pkexec": None}
+AVAILABLE = []
+
+
+def _run(argv, timeout=None, input=None):
+    """Run a command on the host with a predictable environment.
+
+    The variables are set by a shell on the host because flatpak-spawn doesn't forward ours: PATH also covers
+    per-user tools (cargo, brew, nix…), and output is untranslated so that it can be parsed. Without `input` the
+    command gets no stdin, so it fails instead of waiting for an answer nobody can give.
+    """
+    stdin = {"input": input} if input is not None else {"stdin": subprocess.DEVNULL}
+    return subprocess.run(_wrapped(argv), capture_output=True, encoding="utf-8", errors="replace",
+                          timeout=timeout, **stdin)
+
+
+def _wrapped(argv):
+    path = SYSTEM.get("path") or ":".join(EXTRA_PATH)
+    wrapper = ["sh", "-c", 'PATH="$PATH:$1" LC_ALL=C.UTF-8 LANGUAGE=; export PATH LC_ALL LANGUAGE; shift; exec "$@"',
+               "sh", path]
+    return host(wrapper + list(argv))
+
+
+_loader_cache = {}
+
+
+def _bundle(entry, payload=None):
+    """One self-contained script: the `pm` package + an entry script, run with `python3 -` on the host."""
+    if entry not in _loader_cache:  # the sources never change while the app runs
+        _loader_cache[entry] = _read_bundle(entry)
+    code = _loader_cache[entry]
+    inject = f"PAYLOAD_JSON = {json.dumps(payload)!r}\n" if payload is not None else ""
+    return code[0] + "\n" + inject + code[1]
+
+
+def _read_bundle(entry):
+    sources = {}
+    for path in sorted(glob.glob(os.path.join(_HERE, "pm", "*.py"))):
+        mod = os.path.basename(path)[:-3]
+        if mod != "__init__":
+            with open(path, encoding="utf-8") as f:
+                sources[mod] = f.read()
+    order = ["base"] + [m for m in sources if m not in ("base", "registry")] + ["registry"]
+    with open(os.path.join(_HERE, entry), encoding="utf-8") as f:
+        main = f.read()
+    return _LOADER.format(sources=json.dumps(sources), order=json.dumps(order)), main
+
+
+_LOADER = """\
+import json as _json, sys as _sys, types as _types
+_src = _json.loads({sources!r})
+_pkg = _types.ModuleType("pm"); _pkg.__path__ = []; _sys.modules["pm"] = _pkg
+for _n in {order}:
+    _m = _types.ModuleType("pm." + _n); _m.__package__ = "pm"; _sys.modules["pm." + _n] = _m
+    setattr(_pkg, _n, _m)
+    exec(compile(_src[_n], "pm/" + _n + ".py", "exec"), _m.__dict__)
+"""
 
 
 # ------------------------------------------------------------------ scanning
 def scan():
-    """Return the list of installed program dicts (see scanner.py)."""
-    with open(os.path.join(_HERE, "scanner.py"), encoding="utf-8") as f:
-        code = f.read()
-    proc = _run(["python3", "-c", code], timeout=300)
-    if proc.returncode != 0 and not proc.stdout:
+    """Detect the system and its package managers and list what is installed.
+
+    Returns {"items", "system", "managers", "errors"} (see scanner.py) and fills in SYSTEM / AVAILABLE.
+    """
+    proc = _run(["python3", "-"], timeout=600, input=_bundle("scanner.py"))
+    if proc.returncode != 0 or not proc.stdout:
         raise RuntimeError(proc.stderr.strip() or "The system scan failed.")
-    return json.loads(proc.stdout)
+    data = json.loads(proc.stdout)
+    SYSTEM.clear()
+    SYSTEM.update(data["system"])
+    AVAILABLE[:] = data["managers"]
+    return data
 
 
 def locate(items):
     """Where each program is installed and which user data it left. Returns {key: {install, data}}."""
-    with open(os.path.join(_HERE, "locator.py"), encoding="utf-8") as f:
-        code = f.read()
-    payload = json.dumps([{"key": i.key, "source": i.source, "pkg": i.pkg, "name": i.name,
-                           "kind": i.kind, "extra": i.extra} for i in items])
-    proc = _run(["python3", "-c", code, payload], timeout=120)
+    payload = [{"key": i.key, "source": i.source, "pkg": i.pkg, "name": i.name,
+                           "kind": i.kind, "extra": i.extra} for i in items]
+    proc = _run(["python3", "-"], timeout=120, input=_bundle("locator.py", payload))
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr.strip() or "Couldn't locate files.")
     return json.loads(proc.stdout)
@@ -47,47 +111,103 @@ def open_path(path, is_dir=True):
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-_HOME = os.path.expanduser("~")
-_HOME_DOT_BLOCKED = {".config", ".local", ".cache", ".var", ".ssh", ".gnupg", ".mozilla", ".pki", ".steam"}
+# -------------------------------------------------------- system information
+def system_info(session):
+    """Hardware, drivers and system facts (see sysinfo.py). `session`: live.current_session()."""
+    proc = _run(["python3", "-"], timeout=90, input=_bundle("sysinfo.py", session))
+    if proc.returncode != 0 or not proc.stdout:
+        raise RuntimeError(proc.stderr.strip() or "Couldn't read the system information.")
+    return json.loads(proc.stdout)
 
 
-def is_safe_data_path(path):
-    """Only ever delete clearly app-specific folders inside the home directory."""
-    real = os.path.realpath(path)
-    if real != os.path.normpath(path):
-        return False
-    if not real.startswith(_HOME + os.sep):
-        return False
-    parts = real[len(_HOME) + 1:].split(os.sep)
-    if parts[0] in (".config", ".cache", "snap"):
-        return len(parts) == 2
-    if parts[0] == ".var":
-        return len(parts) == 3 and parts[1] == "app"
-    if parts[0] == ".local":
-        return len(parts) == 3 and parts[1] in ("share", "state")
-    return len(parts) == 1 and parts[0].startswith(".") and parts[0] not in _HOME_DOT_BLOCKED
+def nvidia_readings():
+    """Current load, temperature and memory of NVIDIA cards: {PCI slot: dict}."""
+    return parse_nvidia(_run(NVIDIA_QUERY, timeout=10).stdout)
+
+
+# ------------------------------------------------------------------- updates
+def update_managers():
+    """The package managers on this system whose updates we can show."""
+    own_updater = ("pacman", "aur") if SYSTEM.get("id") == "steamos" else ()  # its system image isn't pacman's
+    return [registry.BY_ID[i] for i in AVAILABLE if registry.BY_ID[i].updates and i not in own_updater]
+
+
+def can_update_os():
+    """Is this an operating system we know how to update? The Updates section is only offered if so."""
+    return any(m.updates_os for m in update_managers())
+
+
+def build_refresh_steps():
+    """Commands that download new package lists, for managers where only the administrator may do that."""
+    return [Step(m.label, _elevate(list(m.refresh_cmd), True)) for m in update_managers() if m.refresh_cmd]
+
+
+def check_updates(fresh):
+    """{"updates": records, "errors": {manager: text}, "restart": bool} (see updates.py)."""
+    payload = {"managers": [m.id for m in update_managers()], "system": SYSTEM, "fresh": fresh}
+    proc = _run(["python3", "-"], timeout=1800, input=_bundle("updates.py", payload))
+    if proc.returncode != 0 or not proc.stdout:
+        raise RuntimeError(proc.stderr.strip() or "The update check failed.")
+    return json.loads(proc.stdout)
+
+
+def complete_selection(items, updates):
+    """The updates that will really be installed: where single packages can't be picked, all of that manager."""
+    whole = {i.source for i in items if not _manager(i.source).can_pick(SYSTEM)}
+    chosen = {i.key for i in items}
+    return [u for u in updates if not u.protected and (u.key in chosen or u.source in whole)]
+
+
+def build_update_steps(items, updates):
+    """Commands that install `items`, which are some or all of the available `updates`."""
+    steps = []
+    for m in registry.MANAGERS:
+        group = [i for i in items if i.source == m.id]
+        if group:
+            everything = len(group) == sum(1 for u in updates if u.source == m.id and not u.protected)
+            for argv, done in m.update_steps(group, everything, SYSTEM):
+                steps.append(Step(m.label, _elevate(argv, m.needs_root(done)), done, update=True, ok_codes=m.ok_codes))
+    return steps
+
+
+def needs_restart(result):
+    """Does this finished update only take full effect after a restart?"""
+    return result.ok and _manager(result.step.items[0].source).needs_restart(result.step.items, result.output)
 
 
 # ------------------------------------------------------------------- preview
-def preview_rpm_removal(packages):
-    """Ask dnf what a removal would take with it (no root needed, nothing is changed).
+def _manager(source):
+    return registry.BY_ID[source]
 
-    Returns a list of (package_name, role) where role is 'target', 'dependent' or 'unused'.
+
+def _norm(name):
+    return name.split(":")[0]
+
+
+def preview_removal(items):
+    """Ask the package managers what else a removal would take along (nothing is changed).
+
+    Returns [(package_name, role)] for packages beyond the chosen ones (role 'dependent' or 'unused'),
+    or None if a preview could not be produced.
     """
-    proc = _run(["dnf", "remove", "--assumeno", *packages], timeout=120)
-    roles = {"Removing:": "target", "Removing dependent packages:": "dependent",
-             "Removing unused dependencies:": "unused"}
-    result, role = [], None
-    for line in (proc.stdout + "\n" + proc.stderr).splitlines():
-        stripped = line.strip()
-        if stripped in roles:
-            role = roles[stripped]
-        elif line.startswith(" ") and role and stripped:
-            result.append((stripped.split()[0], role))
-        elif not line.startswith(" "):
-            if stripped not in roles:
-                role = None
-    return result
+    extras, ok = [], True
+    for source in dict.fromkeys(i.source for i in items):
+        m = _manager(source)
+        group = [i for i in items if i.source == source]
+        argv = m.preview_argv(group) if m.preview_supported else None
+        if not argv:
+            continue
+        try:
+            proc = _run(argv, timeout=120)
+        except Exception:
+            ok = False
+            continue
+        chosen = {_norm(m.pkg_name(i)) for i in group}
+        parsed = m.parse_preview(proc.stdout + "\n" + proc.stderr)
+        if not parsed and proc.returncode != 0:
+            ok = False
+        extras += [(n, r) for n, r in parsed if r != "target" and _norm(n) not in chosen]
+    return extras if ok else None
 
 
 # ----------------------------------------------------------------- uninstall
@@ -96,6 +216,9 @@ class Step:
     label: str
     argv: list
     items: list = field(default_factory=list)
+    names: list = field(default_factory=list)  # install steps: the package name of each item
+    update: bool = False
+    ok_codes: tuple = (0,)
 
 
 @dataclass
@@ -103,38 +226,32 @@ class StepResult:
     step: Step
     ok: bool
     output: str
+    done: list  # the items that were really removed / installed
+
+
+def _elevate(argv, root):
+    return ["pkexec", *argv] if root and not SYSTEM.get("root") else argv
+
+
+def needs_root(items):
+    """True if removing these will ask for the administrator password."""
+    if SYSTEM.get("root"):
+        return False
+    return any(_manager(s).needs_root([i for i in items if i.source == s]) for s in {i.source for i in items})
 
 
 def build_steps(items, data_paths=None):
-    """Group the chosen programs into the fewest commands (= fewest password prompts).
+    """Group the chosen programs into the fewest commands (one password prompt per command that needs root).
 
     data_paths maps program key -> user-data folders to delete along with it.
     """
-    data_paths = data_paths or {}
     steps = []
-    fp = {}
-    for it in items:
-        if it.source == "flatpak":
-            fp.setdefault(it.extra["installation"], []).append(it)
-    for inst, group in fp.items():
-        flag = "--user" if inst == "user" else "--system" if inst == "system" else f"--installation={inst}"
-        argv = ["flatpak", "uninstall", "-y", "--noninteractive", flag]
-        if any(data_paths.get(g.key) for g in group if not g.extra.get("runtime")):
-            argv.append("--delete-data")
-        argv += [g.pkg for g in group]
-        steps.append(Step(", ".join(g.name for g in group), argv, group))
-
-    rpm = [i for i in items if i.source == "rpm"]
-    if rpm:
-        steps.append(Step(", ".join(i.name for i in rpm),
-                          ["pkexec", "dnf", "remove", "-y", *[i.pkg for i in rpm]], rpm))
-    snaps = [i for i in items if i.source == "snap"]
-    if snaps:
-        steps.append(Step(", ".join(i.name for i in snaps),
-                          ["pkexec", "snap", "remove", "--purge", *[i.pkg for i in snaps]], snaps))
-    for it in items:
-        if it.source == "appimage":
-            steps.append(Step(it.name, ["rm", "-f", "--", *it.extra["files"]], [it]))
+    for m in registry.MANAGERS:
+        group = [i for i in items if i.source == m.id]
+        if not group:
+            continue
+        for argv, done in m.steps(group, data_paths or {}):
+            steps.append(Step(", ".join(i.name for i in done), _elevate(argv, m.needs_root(done)), done))
     return steps
 
 
@@ -150,15 +267,136 @@ def build_data_step(items, data_paths):
     return Step("leftover data", ["rm", "-rf", "--", *dict.fromkeys(paths)], [])
 
 
-def run_step(step):
+def _stream(argv, on_line):
+    """Like _run(), but hands over the output while the command is still running."""
+    with subprocess.Popen(_wrapped(argv), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          encoding="utf-8", errors="replace", bufsize=1) as proc:
+        lines = []
+        for line in proc.stdout:  # progress bars end in "\r", which counts as a new line here
+            line = line.rstrip()
+            if line:
+                lines.append(line)
+                on_line(line)
+                del lines[:-5000]
+    return subprocess.CompletedProcess(argv, proc.returncode, "\n".join(lines), "")
+
+
+def run_step(step, on_line=None):
+    if step.argv[0] == "pkexec" and not SYSTEM.get("pkexec"):
+        return StepResult(step, False, "Administrator rights are needed but pkexec (polkit) is not installed. "
+                                       "Use a terminal instead.", [])
     try:
-        proc = _run(step.argv)
-        out = (proc.stdout + "\n" + proc.stderr).strip()
-        return StepResult(step, proc.returncode == 0, out)
+        proc = _stream(step.argv, on_line) if on_line else _run(step.argv)
     except Exception as exc:
-        return StepResult(step, False, str(exc))
+        return StepResult(step, False, str(exc), [])
+    out = (proc.stdout + "\n" + proc.stderr).strip()
+    ok = proc.returncode in step.ok_codes
+    if ok and not step.names and not step.update and step.items and _manager(step.items[0].source).refused(out):
+        ok = False
+    done = step.items if ok else []
+    if not ok and step.names:  # an install that fell back to one by one reports which names failed
+        failed = {line[len(_FAILED):] for line in out.splitlines() if line.startswith(_FAILED)}
+        if failed:
+            done = [i for i, name in zip(step.items, step.names) if name not in failed]
+    return StepResult(step, ok, out, done)
 
 
 def remove_unused_flatpak_runtimes():
     return run_step(Step("Unused Flatpak runtimes",
                          ["flatpak", "uninstall", "--unused", "-y", "--noninteractive"]))
+
+
+# ------------------------------------------------------------- export / import
+def _transfer(payload, timeout):
+    proc = _run(["python3", "-"], timeout=timeout, input=_bundle("transfer.py", payload))
+    if not proc.stdout.strip():
+        raise RuntimeError(proc.stderr.strip() or "The operation failed.")
+    data = json.loads(proc.stdout)
+    if isinstance(data, dict) and data.get("error"):
+        raise RuntimeError(data["error"])
+    return data
+
+
+def exportable(p):
+    """Worth listing in an export file? (Some can only be reinstalled by hand, but their data can be saved.)"""
+    return not p.protected and p.kind in ("app", "package")
+
+
+def export_bundle(items, with_data, path):
+    items = [{"source": i.source, "pkg": i.pkg, "name": i.name, "version": i.version, "kind": i.kind,
+              "summary": i.summary, "extra": i.extra} for i in items]
+    return _transfer({"mode": "export", "items": items, "with_data": with_data, "path": path}, None)
+
+
+def inspect_bundle(path):
+    """The manifest of an export file, with `entries` as Entry objects."""
+    manifest = _transfer({"mode": "inspect", "path": path}, 300)
+    manifest["entries"] = [Entry(n, e["source"], e["pkg"], e["name"], e["version"], e["extra"], e["data"],
+                                 e["data_size"], e["files"]) for n, e in enumerate(manifest["entries"])]
+    return manifest
+
+
+def restore_bundle(path, data, files):
+    """Put back the data folders / program files of the entries with these numbers."""
+    return _transfer({"mode": "restore", "path": path, "data": data, "files": files}, None)
+
+
+@dataclass
+class Entry:
+    """One program in an export file. Has the attributes of a Program that install_steps() needs."""
+    index: int
+    source: str
+    pkg: str
+    name: str
+    version: str
+    extra: dict
+    data: list
+    data_size: int
+    files: list
+    status: str = ""
+
+
+def set_import_status(entries, programs):
+    """Set entry.status: 'installed', 'file' (AppImage inside the export), 'install', 'manual' or 'unavailable'."""
+    have = set()
+    for p in programs:
+        if p.kind != "unused":
+            have.add((p.source, p.pkg))
+            if p.extra.get("package"):
+                have.add((p.source, p.extra["package"]))
+    for e in entries:
+        m = registry.BY_ID.get(e.source)
+        if (e.source, e.pkg) in have or (e.extra.get("package") and (e.source, str(e.extra["package"])) in have):
+            e.status = "installed"
+        elif e.source == "appimage" and e.files:
+            e.status = "file"
+        elif m is None or e.source not in AVAILABLE:
+            e.status = "unavailable"
+        else:
+            e.status = "install" if m.can_install(e) else "manual"
+
+
+_FAILED = "@@FAILED "
+
+
+def _install_argv(cmd, names):
+    """Install everything in one transaction; if that fails (one unknown name is enough), try one by one."""
+    if len(names) == 1:
+        return [*cmd, *names]
+    c = shlex.join(cmd)
+    script = (f'{c} "$@" && exit 0\nrc=0\n'
+              f'for p in "$@"; do {c} "$p" || {{ echo; echo "{_FAILED}$p"; rc=1; }}; done\nexit $rc')
+    return ["sh", "-c", script, "sh", *names]
+
+
+def build_install_steps(entries):
+    """Commands that install the entries with status 'install', grouped per manager."""
+    steps = []
+    for m in registry.MANAGERS:
+        group = [e for e in entries if e.source == m.id and e.status == "install"]
+        if not group:
+            continue
+        for cmd, names, done in m.install_steps(group, SYSTEM):
+            argv = _elevate(_install_argv(cmd, names), m.needs_root_install(done, SYSTEM))
+            steps.append(Step(", ".join(e.name for e in done), argv, done, names))
+    return steps

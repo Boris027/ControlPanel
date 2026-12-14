@@ -1,5 +1,45 @@
 # Changelog
 
+## 1.2.0 – 2026-12-14
+### Added
+- **Updates** section (switch it on in Preferences): available updates of the system and programs, update all or
+  selected ones. Works with DNF, Nobara's updater, rpm-ostree (Bazzite…), APT, Pacman, Zypper, APK, XBPS, Portage, eopkg,
+  Flatpak, Snap, Homebrew and NPM; AUR updates are listed. The sidebar then separates *Installed* and *Updates*.
+  The option is only available if the detected operating system can be updated this way.
+- **System Information** window (Ctrl+I, main menu or Preferences): operating system, processor, graphics, memory,
+  motherboard, displays, storage, network, battery and drivers, with live load and temperatures and a copy button.
+- **Export / Import programs** (main menu): save the programs you pick into one `.cpbackup` file, optionally with
+  their app data and settings; import it on this or another machine to reinstall them with the package managers
+  available there and restore the data. AppImage files travel inside the file; AUR and Slackware packages are not
+  reinstalled automatically.
+- **Universal package management.** The distribution is detected from `/etc/os-release` and every package manager
+  is detected independently (system and per-user); only the ones present get a section.
+- New managers: APT/DPKG, Pacman, AUR (yay/paru/…), Zypper, rpm-ostree, Nix, Guix, Homebrew, APK, XBPS, Portage,
+  eopkg, Slackware tools, pipx, uv, Cargo, NPM and Distrobox (existing: Flatpak, RPM/DNF, Snap, AppImage).
+- Dependency preview before removal now also works for Zypper, APT, Pacman and APK; unused-dependency lists for
+  APT, Pacman, Zypper, XBPS and Homebrew.
+- Modular `src/pm/` package: one class per package manager, registered in `pm/registry.py`.
+### Changed
+- Faster scans: RPM launcher ownership is queried in batches instead of one process per file, icon lookup is lazy,
+  managers are scanned in parallel and the host scripts are built once.
+- The window subtitle shows the detected distribution; the "Remove Unused Flatpak Runtimes" menu entry only
+  appears when Flatpak exists.
+- Image-based Fedora (Bazzite, Silverblue…) lists rpm-ostree layered packages instead of the read-only base image.
+- Switching the language no longer scans the system again.
+- Removal is blocked when the preview shows that a protected system package would go too.
+- All languages cover the new features.
+### Fixed
+- The window and its dialogs fit on narrow screens in every language; the selection bar no longer overlaps.
+- 32-bit packages next to their 64-bit version are marked, for example "librtmp (i686)".
+- "Installed in" no longer points to folders that many programs share.
+- Icons that some desktop themes lack (KDE's Breeze, for example) now ship with the app.
+- **Uninstalling several Flatpaks and deleting the data of one deleted the data of all of them.** (Also in 1.1.0.)
+- Removing a Snap always discarded its data, even without "Also delete app data"; removing several at once used an
+  option `snap` accepts for a single one only. (Also in 1.1.0.)
+- In the Flatpak, the dependency preview could come out empty on non-English systems. (Also in 1.1.0.)
+- Leftover data can be deleted again on systems where `/home` is a symlink (Bazzite, Silverblue). (Also in 1.1.0.)
+- Folders shared by many programs (`~/.config/systemd`, `~/.local/share/flatpak`…) are no longer offered as "data".
+
 ## 1.1.0 – 2026-12-06
 ### Added
 - **Preferences** dialog (Ctrl+,): language and color scheme.

@@ -2,8 +2,8 @@
 
 ## The window
 
-- **Sidebar**: *All programs*, *Flatpak*, *RPM apps*, *Snap*, *AppImage*, *Unused dependencies*, *System packages*.
-  The number is how many items are in each. Snap/AppImage only appear if you have any.
+- **Sidebar**: *All programs*, one section per package manager found on your system (APT, Pacman, RPM, Flatpak, Snap, AppImage, Homebrew, Nix, Cargo, NPM, Distrobox…), *Unused dependencies* and *System packages*. Managers that aren't installed are not shown.
+  The number is how many items are in each. AppImage only appears if you have any.
 - **Top cards**: how many programs are shown, how much disk space they use, and the biggest one.
 - **List**: icon, name, version and description, where it came from (colored badge), size, and a trash button.
 
@@ -26,9 +26,11 @@
   listed with their sizes, and you can untick any of them.
   Detection is conservative: only folders whose name matches the program are offered, so some data
   (for example Brave's `~/.config/BraveSoftware`) may not be found and will need manual removal.
-- **RPM dependency preview**: shows which other packages dnf would remove along with this one. If it lists
-  packages you need, press *Cancel*.
-- **Password**: removing RPM or Snap packages asks for your administrator password (through polkit).
+- **Dependency preview** (RPM, Zypper, APT, Pacman, APK): shows which other packages would be removed along with this one. If it lists
+  packages you need, press *Cancel*. If it would take a protected system package along, *Uninstall* stays disabled.
+  Other package managers have no preview.
+- **Snap**: if you don't choose to delete the data, snapd keeps a snapshot of it for a while (`snap saved`).
+- **Password**: removing system packages (RPM, APT, Pacman, Snap…) asks for your administrator password (through polkit), once per package manager.
 
 ### Protected packages
 
@@ -45,14 +47,86 @@ RPM packages spread files across the system, so "install location" shows the pac
 
 ## Unused dependencies
 
-- **RPM**: packages dnf considers *unneeded* (installed only as a dependency of something you removed).
+- **System packages**: dependencies nothing needs any more (RPM, Zypper, APT, Pacman/AUR, XBPS, Homebrew).
 - **Flatpak**: runtimes and extensions that no installed app uses.
 
 Select what you want, or press **Remove All Unused…**. The main menu also has *Remove Unused Flatpak Runtimes*
 which runs `flatpak uninstall --unused`.
 
+## Export and import
+
+Use this to move your programs to a new computer, or to get them back after reinstalling your system.
+
+**Export** (main menu → *Export Programs…*)
+1. Optional: select some programs in the list first (Ctrl+S). Otherwise every app is offered.
+2. Untick what you don't want. Switch on *Include app data and settings* to also save each program's settings,
+   saved games, logins, etc. The file gets bigger; `~/.cache` and Flatpak cache folders are left out. Close the programs first,
+   so their data is complete.
+3. Choose where to save the `.cpbackup` file.
+
+**Import** (main menu → *Import Programs…*)
+1. Open a `.cpbackup` file. Every program is listed with its status:
+   *Will be installed*, *Already installed* (skipped, though its data can still be restored) or greyed out when
+   its package manager doesn't exist on this machine (e.g. an APT package imported on Fedora).
+2. Pick what to bring over, choose whether to restore the data, press *Import*.
+
+Good to know:
+- Programs are reinstalled with the package manager they came from, so the *same kind* of system works best.
+  Flatpak, Homebrew, Nix, pipx, uv, Cargo and NPM programs work on any distribution that has those tools.
+- You get the current version of each program, not the exact version you had.
+- If some programs can't be installed, the others still are, and you get a list of the ones that failed. Their
+  saved data stays in the file, so you can import again later.
+- **Reinstall by hand:** AUR and Slackware packages, and anything that was installed from a local folder, a Git
+  address or another non-standard place. They are in the list as a reminder, and their data can be restored.
+- Cargo programs are compiled, which can take a while.
+- AppImage files are stored inside the export and restored to `~/Applications`. An existing, different file with the
+  same name is kept.
+- Restoring data replaces files with the same name inside each program's own folder and touches nothing else.
+  Close the programs first.
+- **Keep the file private** if it includes data: it can contain logins and other personal settings. It is created so
+  that only your user can read it, but it is not encrypted. Only import files you trust: it decides what gets
+  installed and which settings your programs start with.
+
+## Updates
+
+Off by default. Switch on **Preferences → Show the Updates section**. If the switch is greyed out, the app can't update
+your operating system (for example NixOS, Guix System, Slackware or SteamOS): use its own tools. The sidebar is then divided into *Installed*
+(everything as before) and *Updates*: *All updates*, plus one entry per package manager that has some.
+
+- The app looks for updates after each scan, without a password. **Check for Updates** looks again right now. With APT,
+  Zypper, APK, Portage and eopkg only the administrator can download new package lists, so the button asks for your
+  password; until then you see what the system already knew.
+- **Update All** installs everything in the section you are looking at. To update a single program, use the button in
+  its row; for several, use selection mode (Ctrl+S).
+- Some systems must be updated as a whole (Arch, Bazzite, openSUSE Tumbleweed…). Choosing one package there includes
+  all the others, and the confirmation tells you.
+- While installing, *Show details* shows the package manager's output. The window can't be closed until it's done.
+- **Restart your computer** appears at the top when updates only take effect after a restart. The app never restarts
+  by itself. On Nobara, core packages are prepared first and installed during that restart.
+- On Debian-based systems, configuration files you edited are kept as they are.
+- **AUR** packages are listed but greyed out: update them in a terminal, where you can review their build scripts.
+
+Save your work and close important programs before a big system update.
+
+## System information (Ctrl+I)
+
+Also in the main menu and at the top of *Preferences*. It shows:
+
+- **At the top**: your distribution, computer model and how long it has been running.
+- **Live readings**, every two seconds: processor and memory, plus graphics if the driver reports it (AMD and
+  NVIDIA). The *System disk* tile is updated when you press refresh.
+- **Cards**: operating system, processor, graphics, memory (with each module), motherboard, displays, storage,
+  network and, on laptops, the battery.
+- **Drivers**: the driver each device uses and its version. *Included in the kernel* means it is updated together
+  with the kernel. *No driver in use* on a graphics or network device usually means something needs installing.
+
+The copy button puts everything on the clipboard as text, handy when asking for help. The computer name is left out,
+and serial numbers, MAC and IP addresses are never read. Anything your hardware doesn't report is simply not shown.
+
 ## Preferences (Ctrl+,)
 
+- **System Information**: opens the window described above.
+- **Show the Updates section**: see [Updates](#updates).
 - **Language**: *Same as the system* or any bundled language. The change is immediate.
   (Sizes and dates still follow your system locale.)
 - **Color scheme**: system, light or dark.
@@ -67,6 +141,7 @@ Settings are stored in `~/.var/app/dev.controlpanel.Programs/config/controlpanel
 | Ctrl+F | Search |
 | Ctrl+S | Select several programs |
 | Ctrl+R / F5 | Rescan |
+| Ctrl+I | System information |
 | Ctrl+, | Preferences |
 | Ctrl+Q | Quit |
 
@@ -77,4 +152,32 @@ Settings are stored in `~/.var/app/dev.controlpanel.Programs/config/controlpanel
   `org.freedesktop.Flatpak=talk`.
 - **Changes don't show after editing the source**: if the Flatpak is installed and running, you are
   looking at the installed copy. Rebuild it (see BUILDING.md) or close it and use `./run-dev.sh`.
-- **Password prompt never appears**: you need a polkit authentication agent (every normal desktop has one).
+- **Password prompt never appears**: you need a polkit authentication agent (every normal desktop has one),
+  and `pkexec` must be installed. Without it, root actions fail with a clear message; run them in a terminal.
+- **A package manager is missing from the sidebar**: the app only shows what it can find. User-level tools are
+  searched in `~/.cargo/bin`, `~/.local/bin`, Linuxbrew, `~/.nix-profile`, Guix, Volta and nvm. If yours lives
+  elsewhere, add it to your login `PATH`.
+- **"Couldn't read X packages" toast**: that one manager failed (for example a locked package database); the
+  others still work. Close other package tools (Software, `apt`, `dnf`) and press F5.
+- **Bazzite / Silverblue / other image-based systems**: only packages you layered with rpm-ostree are listed;
+  apps from Flatpak, Homebrew and Distrobox appear in their own sections. Layered changes need a reboot.
+- **NixOS**: only your own profile can be changed; packages in `configuration.nix` are declarative.
+
+- **"Couldn't check for updates"**: check your connection, and that no other package tool is running. On Arch-based
+  systems install `pacman-contrib`.
+- **Memory modules are missing from System Information**: they come from `udevadm` (systemd 248 or newer). Without it
+  only the total is shown.
+
+## FAQ
+
+**Is it safe?** Removals use your package manager's own command, system-critical packages are locked, and deleting
+leftover data is limited to clearly app-specific folders in your home directory after you confirm.
+
+**Does it use the network?** The app itself sends nothing. The package managers it runs do what they always do:
+importing and updating download programs, looking for updates contacts their servers, and some (such as `dnf`) may refresh their package lists while scanning.
+
+**Why is a program's data not offered for deletion?** Folders are matched by exact name, and folders that several
+programs share (such as `~/.config/systemd` or `~/.local/share/flatpak`) are never offered.
+
+**Why does the Flatpak need host access?** A sandboxed app cannot see or remove programs outside its sandbox.
+See the README for exactly which commands it runs.

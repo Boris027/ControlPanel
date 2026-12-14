@@ -40,6 +40,16 @@ listview.programs > row:active { background: alpha(currentColor, .09); }
 .chip-rpm      { background: alpha(#e5484d, .22); }
 .chip-snap     { background: alpha(#ff7800, .24); }
 .chip-appimage { background: alpha(#26a269, .26); }
+.chip-apt, .chip-dpkg { background: alpha(#d70a53, .22); }
+.chip-pacman   { background: alpha(#1793d1, .24); }
+.chip-aur      { background: alpha(#1793d1, .40); }
+.chip-zypper   { background: alpha(#73ba25, .26); }
+.chip-rpm-ostree { background: alpha(#a51d2d, .26); }
+.chip-nix, .chip-guix { background: alpha(#7ebae4, .30); }
+.chip-brew     { background: alpha(#fbb040, .30); }
+.chip-apk, .chip-xbps, .chip-portage, .chip-eopkg, .chip-slackware { background: alpha(#9141ac, .22); }
+.chip-pipx, .chip-uv, .chip-cargo, .chip-npm { background: alpha(#00b8d4, .22); }
+.chip-distrobox { background: alpha(#e66100, .24); }
 .chip-package  { background: alpha(currentColor, .10); }
 
 button.uninstall-btn { opacity: .55; }
@@ -55,3 +65,48 @@ button.uninstall-btn:hover {
 
 .chip-unused { background: alpha(#f5c211, .30); }
 button.destructive-text { color: @destructive_color; }
+
+/* ---- System information */
+.info-hero {
+  padding: 24px 26px;
+  border-radius: 22px;
+  background: linear-gradient(120deg, alpha(@accent_bg_color, .34), alpha(@accent_bg_color, .08));
+}
+.info-model { font-size: 1.05rem; font-weight: 600; opacity: .85; }
+.info-card {
+  background: @card_bg_color;
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 0 0 1px alpha(currentColor, .06), 0 2px 8px alpha(black, .06);
+}
+.info-tile { border-radius: 12px; padding: 10px; color: white; }
+.info-caption { font-size: .78rem; font-weight: 700; opacity: .6; }
+.info-title { font-size: 1.12rem; font-weight: 800; }
+.info-key { font-size: .9rem; opacity: .65; }
+.info-value { font-size: .9rem; font-weight: 500; }
+.meter { padding: 16px 18px; }
+.meter-value { font-size: 1.9rem; font-weight: 800; font-feature-settings: "tnum"; letter-spacing: -.5px; }
+.info-flow, .info-flow > flowboxchild { padding: 0; background: none; }
+
+.tile-blue   { background: linear-gradient(135deg, #62a0ea, #1c71d8); }
+.tile-orange { background: linear-gradient(135deg, #ffa348, #e66100); }
+.tile-green  { background: linear-gradient(135deg, #57e389, #26a269); }
+.tile-purple { background: linear-gradient(135deg, #c061cb, #813d9c); }
+.tile-teal   { background: linear-gradient(135deg, #5bc8af, #0f8a78); }
+.tile-pink   { background: linear-gradient(135deg, #f78fb3, #c0396b); }
+.tile-red    { background: linear-gradient(135deg, #f66151, #c01c28); }
+.text-orange { color: #e66100; }
+.text-purple { color: #a855b5; }
+.text-green  { color: #2ba56b; }
+.text-red    { color: #e0443a; }
+
+.info-bar > trough { min-width: 40px; min-height: 8px; border-radius: 99px; background: alpha(currentColor, .1); border: none; }
+.info-bar > trough > progress { min-height: 8px; border-radius: 99px; border: none; background: @accent_bg_color; }
+.bar-orange > trough > progress { background: linear-gradient(90deg, #ffa348, #e66100); }
+.bar-purple > trough > progress { background: linear-gradient(90deg, #c061cb, #813d9c); }
+.bar-green  > trough > progress { background: linear-gradient(90deg, #57e389, #26a269); }
+.bar-red    > trough > progress { background: linear-gradient(90deg, #f66151, #c01c28); }
+.info-bar.full > trough > progress { background: @error_bg_color; }
+
+/* ---- Updates */
+.sidebar-heading { font-size: .78rem; font-weight: 700; opacity: .55; padding: 14px 12px 6px; }

@@ -2,13 +2,16 @@
 <component type="desktop-application">
   <id>dev.controlpanel.Programs</id>
   <name>Control Panel</name>
-  <summary>Uninstall any program: Flatpak, RPM, Snap, AppImage</summary>
+  <summary>Manage and uninstall programs from every package manager</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
   <description>
     <p>A Windows-style "Programs and Features" for Linux. See everything installed on your system, sort by size, search, and uninstall one or many programs at once, whatever way they were installed.</p>
     <ul>
-      <li>Flatpak, RPM (dnf), Snap and AppImage in one list</li>
+      <li>Detects your distribution and its package managers: APT, DNF/RPM, Pacman, AUR, Zypper, rpm-ostree, Flatpak, Snap, AppImage, Nix, Homebrew, Cargo, NPM and more</li>
+      <li>Export your programs (with or without their data) and import them on another machine</li>
+      <li>Optional Updates section for your system and programs</li>
+      <li>System information: hardware, drivers, live load and temperatures</li>
       <li>Right-click to open a program's install folder or data folder</li>
       <li>Optionally delete a program's leftover data and settings when uninstalling</li>
       <li>Finds unused dependencies and runtimes you can safely remove</li>
@@ -17,12 +20,15 @@
   </description>
   <launchable type="desktop-id">dev.controlpanel.Programs.desktop</launchable>
   <releases>
+    <release version="1.2.0" date="2026-12-14">
+      <description><p>Support for many more distributions and package managers, export and import of programs, a System Information window and an optional Updates section.</p></description>
+    </release>
     <release version="1.1.0" date="2026-12-06">
       <description><p>Language and appearance settings, right-click menu, data cleanup option, unused dependencies section.</p></description>
     </release>
     <release version="1.0.0" date="2026-12-06"/>
   </releases>
   <content_rating type="oars-1.1"/>
-  <requires><display_length compare="ge">360</display_length></requires>
+  <requires><display_length compare="ge">400</display_length></requires>
   <supports><control>pointing</control><control>keyboard</control><control>touch</control></supports>
 </component>
