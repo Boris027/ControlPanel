@@ -1,5 +1,6 @@
 import os
 import sys
+import threading
 
 import gi
 
@@ -8,17 +9,20 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+UI = os.path.join(HERE, "ui")
+sys.path[:0] = [HERE, UI]
 
 import i18n  # noqa: E402
+import launcher  # noqa: E402
 from i18n import _  # noqa: E402
+from launcher import APP_ID  # noqa: E402
 
-APP_ID = "dev.controlpanel.Programs"
-VERSION = "1.2.0"
+VERSION = "1.5.0"
 
 
 class ControlPanelApp(Adw.Application):
-    def __init__(self):
+    def __init__(self, open_at=None):
+        self.open_at = open_at  # sidebar section to start with
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         settings = i18n.load_settings()
         i18n.set_language(settings.get("language", "system"))
@@ -26,10 +30,10 @@ class ControlPanelApp(Adw.Application):
     def do_startup(self):
         Adw.Application.do_startup(self)
         css = Gtk.CssProvider()
-        css.load_from_path(os.path.join(HERE, "style.css"))
+        css.load_from_path(os.path.join(UI, "style.css"))
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css,
                                                   Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(os.path.join(HERE, "icons"))
+        Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(os.path.join(UI, "icons"))
         self.apply_color_scheme(i18n.load_settings().get("color_scheme", "default"))
         about = Gio.SimpleAction.new("about", None)
         about.connect("activate", self._about)
@@ -37,7 +41,13 @@ class ControlPanelApp(Adw.Application):
         quit_ = Gio.SimpleAction.new("quit", None)
         quit_.connect("activate", self._quit)
         self.add_action(quit_)
+        for name, section in (("show", None), ("show-updates", "updates")):  # used by the background service
+            act = Gio.SimpleAction.new(name, None)
+            act.connect("activate", lambda _a, _p, section=section: self._show(section))
+            self.add_action(act)
         self.set_accels_for_action("app.quit", ["<Primary>q"])
+        if i18n.load_settings().get("tray"):  # it may have been closed with "Quit", or never started
+            threading.Thread(target=launcher.set_background, args=(True,), daemon=True).start()
 
     def _quit(self, *_a):
         for win in self.get_windows():
@@ -48,8 +58,13 @@ class ControlPanelApp(Adw.Application):
 
     def do_activate(self):
         from window import ControlPanelWindow
-        win = self.props.active_window or ControlPanelWindow(self)
+        win = self.props.active_window or ControlPanelWindow(self, open_at=self.open_at)
         win.present()
+
+    def _show(self, section):
+        self.activate()
+        if section:
+            self.props.active_window.open_section(section)
 
     def apply_color_scheme(self, value):
         scheme = {"light": Adw.ColorScheme.FORCE_LIGHT, "dark": Adw.ColorScheme.FORCE_DARK}.get(
@@ -77,7 +92,9 @@ class ControlPanelApp(Adw.Application):
 
 
 def main():
-    return ControlPanelApp().run(sys.argv)
+    # "--updates": started by a click on the notification about updates
+    args = [a for a in sys.argv if a != "--updates"]
+    return ControlPanelApp("updates" if len(args) < len(sys.argv) else None).run(args)
 
 
 if __name__ == "__main__":

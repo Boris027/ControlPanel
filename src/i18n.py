@@ -115,13 +115,13 @@ def ngettext(one, other, n):
 
 
 # ------------------------------------------------------------------ settings
-def _settings_path():
+def settings_path():
     return os.path.join(GLib.get_user_config_dir(), "controlpanel", "settings.json")
 
 
 def load_settings():
     try:
-        with open(_settings_path(), encoding="utf-8") as f:
+        with open(settings_path(), encoding="utf-8") as f:
             data = json.load(f)
             return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
@@ -129,7 +129,8 @@ def load_settings():
 
 
 def save_settings(data):
-    path = _settings_path()
+    path = settings_path()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path + ".new", "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2)
+    os.replace(path + ".new", path)  # at once: the background service reads it too

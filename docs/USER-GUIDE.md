@@ -39,11 +39,22 @@ cannot be removed here.
 
 ## Right-click menu
 
-*Show Details* · *Open Install Location* · *Open Data Folder* · *Copy Package Name* · *Uninstall…*
+*Show Details* · *Open Install Location* · *Open Data Folder* · *Copy Package Name* · *Reset App…* (Flatpak) · *Uninstall…*
 
 Details also lists every install and data folder with its size and a button to open it in your file manager.
 RPM packages spread files across the system, so "install location" shows the package's main folder
 (for example `/opt/brave.com` or `/usr/share/inkscape`) or, failing that, the program's executable.
+
+## Resetting a Flatpak
+
+Right-click a Flatpak → **Reset App…** (also at the bottom of its details). This deletes its folder `~/.var/app/<id>`: settings, logins,
+caches and anything else the program saved there. The program stays installed and opens like the first time. Useful when it misbehaves.
+
+- You see the folder and its size before anything is deleted. **It can't be undone.** To keep a copy, use
+  [Export](#export-and-import) with *Include app data and settings* first.
+- Close the program completely first, including its tray icon; otherwise the button stays disabled.
+- Your documents and files elsewhere are not touched. A few programs also keep settings outside that folder, and permissions you changed
+  (for example with Flatseal) stay as they are.
 
 ## Unused dependencies
 
@@ -90,10 +101,12 @@ Good to know:
 ## Updates
 
 Off by default. Switch on **Preferences → Show the Updates section**. If the switch is greyed out, the app can't update
-your operating system (for example NixOS, Guix System, Slackware or SteamOS): use its own tools. The sidebar is then divided into *Installed*
-(everything as before) and *Updates*: *All updates*, plus one entry per package manager that has some.
+your operating system (for example NixOS, Guix System, Slackware or SteamOS): use its own tools. The sidebar then also
+has the part *Updates*: *All updates*, plus one entry per package manager that has some.
 
-- The app looks for updates after each scan, without a password. **Check for Updates** looks again right now. With APT,
+- **Look for updates** (below the switch): once a day, once a week, once a month, or only when you ask. This needs no password. It
+  happens when you open the window, or by itself with the [tray icon](#tray-icon).
+- **Check for Updates** looks again right now. With APT,
   Zypper, APK, Portage and eopkg only the administrator can download new package lists, so the button asks for your
   password; until then you see what the system already knew.
 - **Update All** installs everything in the section you are looking at. To update a single program, use the button in
@@ -107,6 +120,56 @@ your operating system (for example NixOS, Guix System, Slackware or SteamOS): us
 - **AUR** packages are listed but greyed out: update them in a terminal, where you can review their build scripts.
 
 Save your work and close important programs before a big system update.
+
+## Tray icon
+
+Off by default. Switch on **Preferences → Show an icon in the system tray**. A small helper then keeps running when the window is closed,
+and starts when you log in. Click the icon to open the window; its menu has:
+
+- **Check for Updates** and **Update Everything** (if the Updates section is on). Updating starts right away, without another
+  question, and asks for your password if your system needs it. You are notified when it is finished.
+- **Quit**: closes the helper and the window. It returns when you log in or open Control Panel again; to get rid of it, switch it off in
+  Preferences. While updates are being installed you can't quit.
+
+A green arrow on the icon means that updates are available. You are also notified when a scheduled check finds some.
+
+KDE Plasma, Cinnamon, XFCE, Budgie, MATE and LXQt show tray icons. GNOME needs the extension *AppIndicator and KStatusNotifierItem
+Support*, which Ubuntu includes.
+
+Switch the icon off before you uninstall Control Panel. Otherwise `~/.config/autostart/dev.controlpanel.Programs.Service.desktop`
+stays behind; it does nothing any more and can be deleted.
+
+## Install programs
+
+Off by default. Switch on **Preferences → Show the Install section**; below the switch you see which sources your system
+has. *Install programs* then appears in the sidebar.
+
+**Discover**: without a search you see the most installed, trending, new and recently updated programs. *See all* or the buttons at the top
+show one list, page by page; *Categories* has games, office, graphics and more. They come from Flathub, so it has to be set up, and
+from the Snap Store if Snap is installed.
+
+**Search**:
+
+1. Type what you are looking for: a name ("gimp") or a description in English ("video editor"). All words must match.
+2. Use the buttons below the search bar to see only one kind: RPM, Flatpak, Snap, AUR… Results appear as soon as each
+   source answers.
+3. Press **Install** and confirm. Click a result first if you want to see its version, size and source.
+
+- You only see what your own system's sources offer for your computer's architecture. Other kinds of packages
+  (for example `.deb` packages on Fedora) are never shown.
+- The same program often exists in several kinds. If you don't know which to choose, take the Flatpak, or else your
+  distribution's package.
+- **AUR** appears on Arch-based systems if `yay` or `paru` is installed. Its packages are made by other users and nobody checks
+  them: read the build script linked in the confirmation, and cancel if you don't trust it. You may be asked for your password
+  more than once.
+- **Bazzite, Silverblue and similar**: RPM packages become part of the system image and can be used after a restart.
+  Flatpaks can be used immediately.
+- **Flathub isn't set up**: press *Add Flathub* to get the largest source of Flatpak programs, for your user only.
+- **More sources**: press *Sources…* (also in *Preferences*) to see where Flatpak programs come from, add another source or
+  remove one. Programs from sources other than Flathub show the source's name. Sources you add are only for your user. Only add
+  those you trust. A source can't be removed while installed programs come from it. Snap has only one store, the Snap
+  Store; it appears by itself once `snapd` is installed.
+- The first search with Nix can take a minute or more.
 
 ## System information (Ctrl+I)
 
@@ -127,6 +190,9 @@ and serial numbers, MAC and IP addresses are never read. Anything your hardware 
 
 - **System Information**: opens the window described above.
 - **Show the Updates section**: see [Updates](#updates).
+- **Look for updates**: daily, weekly, monthly or only when you ask.
+- **Show an icon in the system tray**: see [Tray icon](#tray-icon).
+- **Show the Install section**: see [Install programs](#install-programs).
 - **Language**: *Same as the system* or any bundled language. The change is immediate.
   (Sizes and dates still follow your system locale.)
 - **Color scheme**: system, light or dark.
@@ -165,6 +231,9 @@ Settings are stored in `~/.var/app/dev.controlpanel.Programs/config/controlpanel
 
 - **"Couldn't check for updates"**: check your connection, and that no other package tool is running. On Arch-based
   systems install `pacman-contrib`.
+- **"Couldn't search X"**: press *Details*. Usually there is no connection, or another package tool is running. Press Enter
+  in the search bar to try again.
+- **An installation fails with "Your programs or package lists are out of date"** (Arch, Void): install all updates first.
 - **Memory modules are missing from System Information**: they come from `udevadm` (systemd 248 or newer). Without it
   only the total is shown.
 
@@ -174,7 +243,8 @@ Settings are stored in `~/.var/app/dev.controlpanel.Programs/config/controlpanel
 leftover data is limited to clearly app-specific folders in your home directory after you confirm.
 
 **Does it use the network?** The app itself sends nothing. The package managers it runs do what they always do:
-importing and updating download programs, looking for updates contacts their servers, and some (such as `dnf`) may refresh their package lists while scanning.
+importing, installing and updating download programs, looking for updates contacts their servers, what you type in *Install programs* is sent to the
+AUR, the Snap store and Homebrew where you have them (RPM, Flatpak and the other sources are searched on your computer), and some (such as `dnf`) may refresh their package lists while scanning.
 
 **Why is a program's data not offered for deletion?** Folders are matched by exact name, and folders that several
 programs share (such as `~/.config/systemd` or `~/.local/share/flatpak`) are never offered.

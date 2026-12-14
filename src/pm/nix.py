@@ -4,7 +4,7 @@ import json
 import os
 import re
 
-from .base import HOME, Manager, N_, apply_launchers, desktop_apps, item, run, which
+from .base import HOME, Manager, N_, apply_launchers, available, best_matches, desktop_apps, item, query, run, which
 
 
 def _store_name(path):
@@ -94,6 +94,26 @@ class Nix(Manager):
             return [(["nix-env", "-f", "<nixpkgs>", "-iA"], attrs, entries)]
         return [(list(self.install_cmd), [f"nixpkgs#{a}" for a in attrs], entries)]
 
+    def can_search(self, system):
+        return True
+
+    def search(self, words, system):
+        rows = []
+        if system.get("nix_env"):
+            # "attribute  name-version  description", in aligned columns
+            for line in query(["nix-env", "-f", "<nixpkgs>", "-qaP", "--description"]).splitlines():
+                cols = re.split(r"\s{2,}", line.strip(), maxsplit=2)
+                m = re.match(r".+?-(\d.*)$", cols[1]) if len(cols) > 1 else None
+                if len(cols) > 1:
+                    rows.append((cols[0], cols[2] if len(cols) > 2 else "", m.group(1) if m else ""))
+        else:  # the first search downloads and indexes all of nixpkgs
+            found = json.loads(query(["nix", *FEATURES, "search", "nixpkgs", *[re.escape(w) for w in words], "--json"]))
+            # "legacyPackages.x86_64-linux.hello" -> "hello"
+            rows = [(".".join(path.split(".")[2:]), p.get("description") or "", p.get("version") or "")
+                    for path, p in found.items()]
+        return [available("nix", attr, attr, summary=summary, version=version, extra={"attr": attr})
+                for attr, summary, version in best_matches(words, rows)]
+
     def install_paths(self, it):
         return it.get("extra", {}).get("paths", [])
 
@@ -116,6 +136,18 @@ class Guix(Manager):
                 entry = _launcher([path])
                 items.append(apply_launchers(it, entry) if entry else it)
         return items
+
+    def can_search(self, system):
+        return True
+
+    def search(self, words, system):
+        rows = []
+        for block in query(["guix", "search", *[re.escape(w) for w in words]]).split("\n\n"):
+            f = dict(re.findall(r"^(name|version|synopsis): (.*)$", block, re.M))
+            if f.get("name"):
+                rows.append((f["name"], f.get("synopsis", ""), f.get("version", "")))
+        return [available("guix", name, name, summary=summary, version=version)
+                for name, summary, version in best_matches(words, rows)]
 
     def install_paths(self, it):
         return [it["extra"]["path"]] if it.get("extra", {}).get("path") else []

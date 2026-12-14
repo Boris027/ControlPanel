@@ -11,6 +11,7 @@
       <li>Detects your distribution and its package managers: APT, DNF/RPM, Pacman, AUR, Zypper, rpm-ostree, Flatpak, Snap, AppImage, Nix, Homebrew, Cargo, NPM and more</li>
       <li>Export your programs (with or without their data) and import them on another machine</li>
       <li>Optional Updates section for your system and programs</li>
+      <li>Optional Install section: search and install programs from all package managers of your system</li>
       <li>System information: hardware, drivers, live load and temperatures</li>
       <li>Right-click to open a program's install folder or data folder</li>
       <li>Optionally delete a program's leftover data and settings when uninstalling</li>
@@ -20,6 +21,15 @@
   </description>
   <launchable type="desktop-id">dev.controlpanel.Programs.desktop</launchable>
   <releases>
+    <release version="1.5.0" date="2026-12-14">
+      <description><p>Reset a Flatpak: delete only its data and settings and keep it installed. Faster scanning, and better restart messages after updates.</p></description>
+    </release>
+    <release version="1.4.0" date="2026-12-14">
+      <description><p>Discover popular and new programs, an optional tray icon that looks for updates in the background, and a choice of how often to look.</p></description>
+    </release>
+    <release version="1.3.0" date="2026-12-14">
+      <description><p>Optional Install section to search and install programs from all package managers of your system, and a window to manage Flatpak sources.</p></description>
+    </release>
     <release version="1.2.0" date="2026-12-14">
       <description><p>Support for many more distributions and package managers, export and import of programs, a System Information window and an optional Updates section.</p></description>
     </release>

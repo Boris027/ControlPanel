@@ -12,6 +12,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pm import registry
 
 
+def restart_pending():
+    """Debian's note, or an update that was prepared (by any tool) and is installed during the next restart."""
+    return os.path.exists("/run/reboot-required") or os.path.islink("/system-update")
+
+
 def check(managers, system, fresh):
     errors = {}
 
@@ -25,7 +30,7 @@ def check(managers, system, fresh):
     with ThreadPoolExecutor(max_workers=max(1, len(managers))) as pool:
         results = list(pool.map(one, managers))
     return {"updates": [u for updates, _r in results for u in updates], "errors": errors,
-            "restart": os.path.exists("/run/reboot-required") or any(r for _u, r in results)}
+            "restart": restart_pending() or any(r for _u, r in results)}
 
 
 if __name__ == "__main__":

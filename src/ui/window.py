@@ -11,8 +11,11 @@ from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk  # noqa: 
 
 import backend  # noqa: E402
 import exchange  # noqa: E402
+import install_ui  # noqa: E402
+import reset_ui  # noqa: E402
 import updates_ui  # noqa: E402
 import sysinfo_window  # noqa: E402
+from install_ui import is_install  # noqa: E402
 from pm import registry  # noqa: E402
 from pm.base import Manager  # noqa: E402
 from updates_ui import is_updates  # noqa: E402
@@ -88,7 +91,7 @@ class Program(GObject.Object):
         self._icon = d.get("icon")
         self._texture = None
         self._texture_loaded = False
-        self.installed = None  # updates only: the Program it belongs to
+        self.installed = None  # updates and search results: the installed Program it belongs to
         self._prepare()
 
     def _prepare(self):
@@ -105,7 +108,7 @@ class Program(GObject.Object):
 
     @property
     def texture(self):
-        if self.installed:
+        if self.installed and self.kind == "update":
             return self.installed.texture
         if not self._texture_loaded:
             self._texture_loaded = True
@@ -273,14 +276,14 @@ class StatCard(Gtk.Box):
         self.append(cap)
 
 
-class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
-    def __init__(self, app, replaces=None):
+class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.ApplicationWindow):
+    def __init__(self, app, replaces=None, open_at=None):
         """`replaces`: a window in another language whose scan results are taken over instead of scanning again."""
         super().__init__(application=app, title=_("Control Panel"), default_width=1060, default_height=700,
                          width_request=400, height_request=360)
         self.select_mode = False
         self.sort_key = "name"
-        self.category = "apps"
+        self.category = open_at or "apps"
         self.categories = []
         self.sel_count = 0
         self.rows = set()
@@ -292,6 +295,7 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         self._predicate = lambda p: False  # what _match() tests; kept ready because it runs for every program
         self._words = []
         self._init_updates()
+        self._init_install()
 
         self.store = Gio.ListStore.new(Program)
         self.filter = Gtk.CustomFilter.new(self._match)
@@ -308,7 +312,7 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
                 p.selected = False
             self._take_over_updates(replaces)
             self._show(replaces.system, replaces.programs)
-            self._check_if_unknown()
+            self.check_if_due()
         else:
             self.load()
 
@@ -365,7 +369,7 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         for key, label in (("name", _("Name")), ("size", _("Size (largest first)")),
                            ("date", _("Install date (newest first)")), ("source", _("Source"))):
             sort_menu.append(label, f"win.sort::{key}")
-        sort_btn = Gtk.MenuButton(icon_name="view-sort-descending-symbolic", menu_model=sort_menu,
+        self.sort_btn = sort_btn = Gtk.MenuButton(icon_name="view-sort-descending-symbolic", menu_model=sort_menu,
                                   tooltip_text=_("Sort by"))
         header.pack_end(sort_btn)
         refresh = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=_("Rescan (Ctrl+R)"), action_name="win.refresh")
@@ -384,7 +388,7 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         view.add_top_bar(self._build_restart_banner())
 
         # stats hero
-        hero = Adw.Clamp(maximum_size=940, tightening_threshold=700)
+        self.hero = hero = Adw.Clamp(maximum_size=940, tightening_threshold=700)
         hero_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=8, margin_bottom=8,
                            margin_start=12, margin_end=12)
         self.hero_title = Gtk.Label(xalign=0, wrap=True)
@@ -439,6 +443,7 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         self.stack.add_named(self.empty, "empty")
         self.stack.add_named(self.error, "error")
         self._build_update_pages()
+        self._build_install_page()
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         body.append(hero)
@@ -483,7 +488,7 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
             self.add_action(act)
             return act
 
-        add("refresh", lambda *_: self.load())
+        add("refresh", lambda *_: (self._reload_catalogue(), self.load()))
         self.sort_action = add("sort", self._on_sort, "s", GLib.Variant.new_string("name"))
         add("clean-flatpak", lambda *_: self.clean_flatpak())
         add("export", lambda *_: exchange.open_export(self))
@@ -491,8 +496,10 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         add("shortcuts", lambda *_: self._show_shortcuts())
         add("system-info", lambda *_: sysinfo_window.open_window(self))
         add("preferences", lambda *_: self.show_preferences())
-        add("search", lambda *_: self.search_btn.set_active(not self.search_btn.get_active()))
-        add("select", lambda *_: self.select_btn.set_active(not self.select_btn.get_active()))
+        add("search", lambda *_: self.find_entry.grab_focus() if is_install(self.category)
+            else self.search_btn.set_active(not self.search_btn.get_active()))
+        add("select", lambda *_: None if is_install(self.category)
+            else self.select_btn.set_active(not self.select_btn.get_active()))
         app = self.get_application()
         app.set_accels_for_action("win.refresh", ["<Primary>r", "F5"])
         app.set_accels_for_action("win.search", ["<Primary>f"])
@@ -507,7 +514,8 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
             self._scan_again = True
             return
         self._scanning = True
-        self.stack.set_visible_child_name("loading")
+        if self.system is None or not is_install(self.category):  # keep the search results in view
+            self.stack.set_visible_child_name("loading")
         self.set_select_mode(False)
 
         def worker():
@@ -533,7 +541,7 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
             self.toasts.add_toast(Adw.Toast(title=_("Couldn’t read {name} packages").format(
                 name=registry.BY_ID[mid].label)))
         self._show(data["system"], [Program(d) for d in data["items"]])
-        self.check_updates()
+        self.check_if_due()
         return False
 
     def _show(self, system, programs):
@@ -541,10 +549,11 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         self.programs = programs
         self.side_title.set_subtitle(system["pretty"])
         self._refresh_updates_row()
+        self._refresh_install_row()
         self.tools_menu.remove_all()
         if "flatpak" in backend.AVAILABLE:
             self.tools_menu.append(_("Remove Unused Flatpak Runtimes"), "win.clean-flatpak")
-        self.categories = build_categories() + self._update_categories()
+        self.categories = self._all_categories()
         self.sel_count = 0
         self._selected_handlers = [h for h in self._selected_handlers if h[0].kind == "update"] + [
             (p, p.connect("notify::selected", self._on_program_selected)) for p in programs]
@@ -554,10 +563,39 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         self.store.splice(0, 0, programs + self.updates)
         self._update_view()
 
+    def _all_categories(self):
+        return self._install_categories() + self._update_categories() + build_categories()
+
+    def _refresh_categories(self):
+        """After a section was switched on or off: rebuild the sidebar without navigating anywhere."""
+        if self.system is None:
+            return
+        self.categories = self._all_categories()
+        self._quiet = True
+        try:
+            self._rebuild_sidebar()
+        finally:
+            self._quiet = False
+
+    def _sidebar_header(self, row, before):
+        """Headings "Installed", "Updates" and "New" – only if there is more than the first."""
+        if not self.updates_enabled and not self.install_enabled:
+            row.set_header(None)
+            return
+
+        def part(r):
+            return _("New") if is_install(r.cat_id) else _("Updates") if is_updates(r.cat_id) else _("Installed")
+        if before is not None and part(before) == part(row):
+            row.set_header(None)
+            return
+        head = Gtk.Label(label=part(row), xalign=0)
+        head.add_css_class("sidebar-heading")
+        row.set_header(head)
+
     def _rebuild_sidebar(self):
         while (row := self.cat_list.get_row_at_index(0)) is not None:
             self.cat_list.remove(row)
-        target = None
+        target = default = None
         for cid, title, icon, pred in self.categories:
             count = sum(1 for p in (self.updates if is_updates(cid) else self.programs) if pred(p))
             row = Gtk.ListBoxRow()
@@ -566,19 +604,31 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
             box.append(Gtk.Image(icon_name=icon))
             lbl = Gtk.Label(label=title, xalign=0, hexpand=True)
             box.append(lbl)
-            cnt = Gtk.Label(label=str(count))
+            cnt = Gtk.Label(label=str(count), visible=not is_install(cid))
             cnt.add_css_class("sidebar-count")
             box.append(cnt)
             row.set_child(box)
             self.cat_list.append(row)
             if cid == self.category or (cid == "updates" and is_updates(self.category)):
                 target = row  # the second case: nothing left to update for that package manager
-        self.cat_list.select_row(target or self.cat_list.get_row_at_index(0))
+            if cid == "apps":
+                default = row
+        self.cat_list.select_row(target or default)
+
+    def open_section(self, cid):
+        """Show a sidebar section (asked for by the background service)."""
+        n = 0
+        while (row := self.cat_list.get_row_at_index(n)) is not None:
+            if row.cat_id == cid:
+                self.cat_list.select_row(row)
+                self.split.set_show_content(True)
+                return
+            n += 1
 
     def _on_category_selected(self, _lb, row):
         if row is None:
             return
-        if is_updates(row.cat_id) != is_updates(self.category) and self.select_mode:
+        if self.select_mode and (is_updates(row.cat_id) != is_updates(self.category) or is_install(row.cat_id)):
             self.set_select_mode(False)  # programs to remove and programs to update don't mix
         self.category = row.cat_id
         _cid, title, _icon, self._predicate = next(c for c in self.categories if c[0] == self.category)
@@ -590,6 +640,7 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         self.hero_blurb.set_visible(bool(blurb))
         self.clean_btn.set_visible(self.category == "unused")
         self._set_updates_mode(is_updates(self.category))
+        self._set_install_mode(is_install(self.category))
         self.filter.changed(Gtk.FilterChange.DIFFERENT)
         self._update_view()
         if not self._quiet:
@@ -618,6 +669,9 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         self.sorter.changed(Gtk.SorterChange.DIFFERENT)
 
     def _update_view(self):
+        if is_install(self.category):
+            self._update_install_view()
+            return
         n = self.filtered.get_n_items()
         total, big = 0, None
         for i in range(n):
@@ -724,8 +778,14 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         loc_group.add(loading)
         page.append(loc_group)
         self._fill_locations(p, loc_group, loading)
+        if backend.can_reset(p):
+            reset = Gtk.Button(label=_("Reset App…"), halign=Gtk.Align.CENTER, margin_top=18,
+                               tooltip_text=_("Delete its data and settings, but keep it installed"))
+            reset.add_css_class("pill")
+            reset.connect("clicked", lambda *_: (dlg.close(), reset_ui.confirm_reset(self, p)))
+            page.append(reset)
         btn = Gtk.Button(label=_("Uninstall…") if not p.protected else _("Protected system package"),
-                         halign=Gtk.Align.CENTER, margin_top=18, sensitive=not p.protected)
+                         halign=Gtk.Align.CENTER, margin_top=6 if backend.can_reset(p) else 18, sensitive=not p.protected)
         btn.add_css_class("destructive-action")
         btn.add_css_class("pill")
         btn.connect("clicked", lambda *_: (dlg.close(), self.confirm_uninstall([p])))
@@ -792,6 +852,8 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         item(_("Copy Package Name"), lambda: (self.get_clipboard().set(p.pkg),
                                            self.toasts.add_toast(Adw.Toast(title=_("Copied")))))
         box.append(Gtk.Separator(margin_top=4, margin_bottom=4))
+        if backend.can_reset(p):
+            item(_("Reset App…"), lambda: reset_ui.confirm_reset(self, p), destructive=True)
         b = item(_("Uninstall…"), lambda: self.confirm_uninstall([p]), destructive=True)
         b.set_sensitive(not p.protected)
         pop.set_child(box)
@@ -953,6 +1015,9 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         dlg.present(self)
 
     def start_uninstall(self, items, data_paths):
+        lock = self.lock_system()
+        if lock is None:
+            return
         steps = backend.build_steps(items, data_paths)
         dlg = Adw.Dialog(can_close=False, content_width=360)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=32, margin_bottom=32,
@@ -974,6 +1039,7 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
             if data_step:
                 GLib.idle_add(label.set_label, _("Deleting leftover data…"))
                 results.append(backend.run_step(data_step))
+            lock.close()
             GLib.idle_add(self._finish_uninstall, dlg, results)
 
         threading.Thread(target=worker, daemon=True).start()
@@ -981,6 +1047,10 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
     def _finish_uninstall(self, dlg, results):
         dlg.force_close()
         removed = sum(len(r.done) for r in results)
+        gone = {i for r in results for i in r.done}
+        if any(u.installed in gone for u in self.updates):  # nothing left to update there
+            self._set_updates([u for u in self.updates if u.installed not in gone])
+            self._store_updates()
         failed = [r for r in results if not r.ok]
         if removed:
             self.toasts.add_toast(Adw.Toast(title=ngettext("Uninstalled {n} program", "Uninstalled {n} programs",
@@ -1036,6 +1106,8 @@ class ControlPanelWindow(updates_ui.UpdatesMixin, Adw.ApplicationWindow):
         page.add(info_group)
 
         page.add(self._updates_preferences())
+        page.add(self._install_preferences(dlg))
+        page.add(self._tray_preferences())
 
         lang_group = Adw.PreferencesGroup(title=_("Language"),
                                           description=_("Choose the language of this app. "

@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.5.0 – 2026-12-14
+### Added
+- **Reset App…** for Flatpaks (right-click, or at the bottom of the details): deletes only the program's data and settings, so that it
+  opens like the first time. It stays installed. Programs that are open are left alone.
+### Changed
+- Scanning is about a third faster with DNF.
+### Fixed
+- A prepared update that waits for a restart (Nobara, Fedora) is now recognised whichever tool prepared it, and the tray menu
+  shows the restart message first instead of listing those updates again.
+- The window missed updates installed from the tray if it was scanning at that moment.
+
+## 1.4.0 – 2026-12-14
+### Added
+- **Discover programs**: *Install programs* now opens with the most installed, trending, new and recently updated programs
+  of Flathub, eleven categories, and the featured snaps where Snap is installed. Page through all of them.
+- **Tray icon** (switch it on in Preferences): open Control Panel, check for updates, update everything, quit. Tells you when
+  updates are available.
+- **Choose how often to look for updates**: once a day, week or month, or only when you ask.
+### Changed
+- The tray icon is a small background service of its own, without the window's libraries. Closing the window frees all of its
+  memory; checking and installing happen in a helper that ends afterwards.
+- The sidebar order is now *New*, *Updates*, *Installed*.
+- The result of the last check is remembered, so the window no longer looks for updates at every start.
+
+## 1.3.0 – 2026-12-14
+### Added
+- **Install programs** section (switch it on in Preferences): one search bar for all package managers of your system,
+  with filters for RPM, Flatpak, Snap, AUR… Only programs offered for your system and architecture are shown. Works with
+  DNF, rpm-ostree, APT, Pacman, AUR (yay or paru), Zypper, APK, XBPS, Portage, eopkg, slackpkg, Flatpak, Snap, Homebrew,
+  Nix and Guix.
+- **Package sources** (*Sources…* in the Install section, or Preferences): see where Flatpak and Snap programs come from,
+  add Flatpak sources (Flathub, Flathub Beta, elementary AppCenter, COSMIC, GNOME Nightly or any `.flatpakrepo` address)
+  and remove them.
+
 ## 1.2.0 – 2026-12-14
 ### Added
 - **Updates** section (switch it on in Preferences): available updates of the system and programs, update all or

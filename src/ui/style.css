@@ -110,3 +110,16 @@ button.destructive-text { color: @destructive_color; }
 
 /* ---- Updates */
 .sidebar-heading { font-size: .78rem; font-weight: 700; opacity: .55; padding: 14px 12px 6px; }
+
+/* ---- Installing new programs */
+.find-entry { min-height: 44px; border-radius: 14px; font-size: 1.05rem; }
+button.kind-filter { border-radius: 999px; padding: 4px 16px; font-weight: 700; }
+button.kind-filter:checked { background: @accent_bg_color; color: @accent_fg_color; }
+button.pill-small { border-radius: 999px; padding: 4px 18px; }
+button.kind-filter.chosen, menubutton.chosen > button { background: @accent_bg_color; color: @accent_fg_color; }
+menubutton.kind-filter > button { border-radius: 999px; padding: 4px 16px; font-weight: 700; }
+flowboxchild.app-card { background: alpha(currentColor, .055); border-radius: 16px; padding: 14px; transition: background 120ms ease; }
+flowboxchild.app-card:hover { background: alpha(currentColor, .09); }
+.card-icon.generic { color: alpha(currentColor, .55); }
+.card-note { opacity: .55; font-size: 0.78rem; font-feature-settings: "tnum"; }
+button.card-button { padding: 2px 14px; min-height: 26px; font-size: 0.86rem; }

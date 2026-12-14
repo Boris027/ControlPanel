@@ -3,7 +3,7 @@ import glob
 import os
 import re
 
-from .base import (Manager, apply_launchers, dirs_from_filelist, desktop_apps, item, mark_unused, mtime, query, read_text,
+from .base import (Manager, apply_launchers, available, best_matches, dirs_from_filelist, desktop_apps, item, mark_unused, mtime, query, read_text,
                    run, to_int, update, which, with_arch)
 
 INFO = "/var/lib/dpkg/info"
@@ -20,6 +20,27 @@ class Apt(Manager):
     preview_supported = True
     remove_cmd = ("env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "remove", "-y")
     install_cmd = ("env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "install", "-y")
+
+    def can_search(self, system):
+        return True
+
+    def search(self, words, system):
+        lines = (line.partition(" - ") for line in query(["apt-cache", "search", "."]).splitlines())
+        rows = best_matches(words, ((name, summary) for name, _sep, summary in lines))
+        if not rows:
+            return []
+        details = {}
+        for block in run(["apt-cache", "show", "--no-all-versions", *[r[0] for r in rows]]).split("\n\n"):
+            fields = dict(re.findall(r"^([A-Z][\w-]*): (.*)$", block, re.M))
+            if fields.get("Filename"):  # else no repository has it
+                details.setdefault(fields["Package"], fields)
+        return [available("apt", name, name, summary=summary, version=d.get("Version", ""), size=d.get("Size"),
+                          extra={"package": name}) for name, summary in rows for d in [details.get(name)] if d]
+
+    def get_steps(self, e, system):
+        # Old package lists point to files that are gone. Never removes other packages to make room for a new one.
+        script = 'apt-get -q update; ' + " ".join(self._UPGRADE) + ' install --no-remove "$@"'
+        return [(["sh", "-c", script, "sh"], [self.install_name(e)], [e])]
 
     def detect(self, system):
         # dpkg alone also exists on other distributions as a build tool, with an empty database.

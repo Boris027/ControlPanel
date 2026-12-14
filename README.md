@@ -17,9 +17,13 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
 - **Export and import**: save your programs, optionally with their data, into one `.cpbackup` file and bring them
   back on a new machine or after a reinstall.
 - **Update** (optional, switched on in Preferences): see the available updates of your system and programs, and
-  install all of them or just the ones you pick.
+  install all of them or just the ones you pick. Checked daily, weekly, monthly or only when you ask.
+- **Tray icon** (optional): check for updates and install them without opening the window. Uses little memory.
+- **Install** (optional, switched on in Preferences): search everything your package managers offer, filter by RPM,
+  Flatpak, Snap, AUR… and install with one click. Or discover popular and new ones on Flathub, page by page. Only programs made for your system are shown.
 - **Know your computer**: a *System Information* window with your operating system, processor, graphics, memory,
   motherboard, displays, storage, network and drivers, plus live load and temperatures.
+- **Reset a Flatpak**: delete only its data and settings, so it opens like the first time.
 - **Explore**: right-click for details, install folder, data folder, package name.
 - Seven languages (English, Español, Français, Deutsch, Italiano, Português (Brasil), Русский) and light/dark mode.
 
@@ -28,7 +32,7 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
 Download `ControlPanel-<version>-x86_64.flatpak` from the Releases page, then:
 
 ```sh
-flatpak install --user ControlPanel-1.2.0-x86_64.flatpak
+flatpak install --user ControlPanel-1.5.0-x86_64.flatpak
 flatpak run dev.controlpanel.Programs
 ```
 
@@ -49,7 +53,7 @@ distributions; on Debian/Ubuntu: `python3-gi gir1.2-gtk-4.0 gir1.2-adw-1`; on Ar
 ## Updates
 
 Switch on *Show the Updates section* in Preferences; it is only available if the app can update the operating system it
-detected (those in this table). The sidebar then has two parts, *Installed* and *Updates*.
+detected (those in this table). The sidebar then also has an *Updates* part. Below the switch you choose how often to look for them.
 
 | System | How it updates | Pick single updates? |
 |---|---|---|
@@ -64,6 +68,29 @@ detected (those in this table). The sidebar then has two parts, *Installed* and 
 
 AUR updates are listed, but have to be installed in a terminal. Not covered: Slackware, AppImage, Nix, Guix, pipx, uv,
 Cargo, Distrobox, SteamOS system updates, firmware, and upgrades to a new release of your distribution.
+
+## Installing new programs
+
+Switch on *Show the Install section* in Preferences. A search asks every source below that exists on your system:
+
+| System | Searches | Installs with |
+|---|---|---|
+| Fedora, Nobara, RHEL family | enabled DNF repositories | `dnf install` |
+| Bazzite, Silverblue, Kinoite… | enabled DNF repositories | `rpm-ostree install`; used after a restart |
+| Ubuntu, Linux Mint, Debian, Pop!_OS… | APT repositories | `apt-get install` (never removes other packages) |
+| Arch, Manjaro, EndeavourOS, CachyOS | Pacman repositories | `pacman -S` |
+| …with `yay` or `paru` installed | the AUR | `yay` / `paru`, after a warning with a link to the build script |
+| openSUSE | Zypper repositories | `zypper install`; `transactional-update` on MicroOS |
+| Alpine · Void · Gentoo · Solus · Slackware | their repositories | `apk` · `xbps-install` · `emerge` · `eopkg` · `slackpkg` |
+| NixOS, Guix System, or any distribution with Nix or Guix | nixpkgs · Guix channels | your own profile |
+| Flatpak, Snap, Homebrew (any distribution) | their remotes / stores | their own install command |
+
+*Sources…* lists the Flatpak sources that are set up. Add well-known ones with one click (Flathub, Flathub Beta, elementary
+AppCenter, COSMIC, GNOME Nightly) or any other by its `.flatpakrepo` address. Snap has a single store, which is used where
+`snapd` is installed.
+
+Not covered: SteamOS system packages (read-only system; Flatpak works), AppImage (there is no common catalogue), and
+pipx, uv, Cargo and NPM, whose catalogues mix programs with libraries that can't be installed as programs.
 
 ## Permissions (why the Flatpak needs host access)
 
@@ -105,9 +132,10 @@ Root actions go through `pkexec` (polkit), or run directly when the app itself a
 profile can be changed; packages from `configuration.nix` are declarative. On image-based systems the read-only
 base image is not listed; use rpm-ostree for layered packages.
 
-> **Testing status.** Developed and tried on Nobara (Fedora-based) with RPM, Flatpak and AppImage. Support for the other
-> distributions and package managers is checked by automated tests with sample output, **not yet on real
-> installations**. Look at the dependency preview before confirming, and please report what you find.
+> **Testing status.** Developed and tried on Nobara (Fedora-based) with RPM, Flatpak and AppImage. Searching and
+> installing was also tried with the real package managers of Fedora, Debian, openSUSE Tumbleweed, Alpine, Void, Arch
+> (with the AUR), Slackware, Gentoo, Nix and Homebrew, in containers. Everything else is checked by automated tests with
+> sample output, **not yet on real installations**. Look at the dependency preview before confirming, and please report what you find.
 
 ## Run the tests
 
@@ -115,6 +143,9 @@ base image is not listed; use rpm-ostree for layered packages.
 python3 tests/test_managers.py
 python3 tests/test_sysinfo.py
 python3 tests/test_updates.py
+python3 tests/test_background.py
+python3 tests/test_reset.py
+python3 tests/test_search.py
 ```
 
 They need neither GTK nor a real package manager (sample output and temporary folders) and change nothing on your system.

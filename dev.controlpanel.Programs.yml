@@ -11,18 +11,22 @@ finish-args:
   # Needed so the app can run flatpak / dnf / apt / pacman / snap / brew … on the HOST (via flatpak-spawn --host).
   # Without it a sandboxed app cannot uninstall anything outside its own sandbox.
   - --talk-name=org.freedesktop.Flatpak
+  # The optional tray icon, and its notifications about updates.
+  - --talk-name=org.kde.StatusNotifierWatcher
+  - --talk-name=org.freedesktop.Notifications
 modules:
   - name: controlpanel
     buildsystem: simple
     build-commands:
-      - install -Dm644 src/main.py src/window.py src/backend.py src/i18n.py src/scanner.py src/locator.py src/transfer.py src/exchange.py src/sysinfo.py src/sysinfo_window.py src/live.py src/updates.py src/updates_ui.py src/style.css -t /app/share/controlpanel/
+      - install -Dm644 src/*.py -t /app/share/controlpanel/
+      - install -Dm644 src/ui/*.py src/ui/style.css -t /app/share/controlpanel/ui/
       - install -Dm644 src/pm/*.py -t /app/share/controlpanel/pm/
-      - install -Dm644 src/icons/hicolor/scalable/actions/*.svg -t /app/share/controlpanel/icons/hicolor/scalable/actions/
+      - install -Dm644 src/ui/icons/hicolor/scalable/actions/*.svg -t /app/share/controlpanel/ui/icons/hicolor/scalable/actions/
       - install -Dm644 po/*.po -t /app/share/controlpanel/po/
       - install -Dm755 controlpanel.sh /app/bin/controlpanel
       - install -Dm644 dev.controlpanel.Programs.desktop -t /app/share/applications/
       - install -Dm644 dev.controlpanel.Programs.metainfo.xml -t /app/share/metainfo/
-      - install -Dm644 dev.controlpanel.Programs.svg -t /app/share/icons/hicolor/scalable/apps/
+      - install -Dm644 dev.controlpanel.Programs.svg dev.controlpanel.Programs-updates.svg -t /app/share/icons/hicolor/scalable/apps/
     sources:
       - type: dir
         path: .

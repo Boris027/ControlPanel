@@ -6,7 +6,7 @@ import re
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
-from .base import (Manager, N_, apply_launchers, dirs_from_filelist, desktop_apps, item, mark_unused, ostree_booted, query,
+from .base import (Manager, N_, apply_launchers, available, best_matches, dirs_from_filelist, desktop_apps, item, mark_unused, ostree_booted, query,
                    run, read_text, update, with_arch, which)
 
 
@@ -81,6 +81,24 @@ def rpm_preview(text):
     return result
 
 
+def search_dnf(source, words, tool="dnf"):
+    """Search everything the enabled DNF repositories offer (from the downloaded package lists: under a second)."""
+    fmt = "|".join("%{" + tag + "}" for tag in
+                   ("name", "arch", "epoch", "version", "release", "downloadsize", "repoid", "summary")) + "\\n"
+    rows = {}
+    for line in query([tool, "-q", "repoquery", "--latest-limit=1", "--queryformat", fmt]).splitlines():
+        cols = line.split("|", 7)
+        if len(cols) == 8 and cols[1] not in ("src", "nosrc"):
+            name, arch = cols[:2]
+            # 32-bit packages only if there is no other (Steam, for example)
+            if name not in rows or (rows[name][2] != arch and arch in ("noarch", os.uname().machine)):
+                rows[name] = (name, cols[7], arch, *cols[2:7])
+    return [available(source, f"{name}.{arch}", with_arch(name, arch), summary=summary, size=size,
+                      version=("" if epoch in ("0", "") else epoch + ":") + f"{version}-{release}",
+                      extra={"package": name, "arch": arch, "repository": repo})
+            for name, summary, arch, epoch, version, release, size, repo in best_matches(words, rows.values())]
+
+
 class RpmBase(Manager):
     system = True
     app_detect = True
@@ -112,7 +130,17 @@ class Dnf(RpmBase):
         # Nobara asks not to use dnf for updates: its own tool also applies repository changes and fixes.
         tool = which("nobara-sync")
         system["nobara"] = (2 if "--package" in read_text(tool) else 1) if tool else 0
-        return rpm_items(self.id)
+        with ThreadPoolExecutor(1) as pool:  # both take more than a second, and neither needs the other
+            unneeded = pool.submit(self._unneeded)
+            items = rpm_items(self.id)
+            self._unneeded_names = unneeded.result()
+        return items
+
+    _unneeded_names = None
+
+    @staticmethod
+    def _unneeded():
+        return run(["dnf", "repoquery", "--unneeded", "--queryformat", "%{name}.%{arch}\\n"], timeout=180).split()
 
     updates = updates_os = True
     update_cmd = ("dnf", "upgrade", "-y")
@@ -152,14 +180,19 @@ class Dnf(RpmBase):
     def scan_unused(self, items, system):
         by_pkg = {i["pkg"]: i for i in items if i["source"] == self.id}
         out = []
-        for line in run(["dnf", "repoquery", "--unneeded", "--queryformat", "%{name}.%{arch}\\n"],
-                        timeout=180).splitlines():
-            it = by_pkg.get(line.strip())
+        for name in self._unneeded() if self._unneeded_names is None else self._unneeded_names:
+            it = by_pkg.get(name)
             if it and not it["protected"]:
                 out.append(mark_unused(it))
         return out
 
     install_cmd = ("dnf", "install", "-y")
+
+    def can_search(self, system):
+        return True
+
+    def search(self, words, system):
+        return search_dnf(self.id, words)
 
     def steps(self, items, data_paths=None):
         return [(["dnf", "remove", "-y"] + self.names(items), items)]
@@ -227,6 +260,32 @@ class Zypper(RpmBase):
 
     install_cmd = ("zypper", "--non-interactive", "install", "--auto-agree-with-licenses")
 
+    def can_search(self, system):
+        return True
+
+    @staticmethod
+    def _solvables(args):
+        text = query(["zypper", "--non-interactive", "--no-refresh", "--xmlout", "search", "-t", "package", *args],
+                     ok=(0, 104))  # 104: nothing found
+        return [node.attrib for node in ET.fromstring(text[text.index("<"):]).iter("solvable")]
+
+    def search(self, words, system):
+        rows = best_matches(words, [(n["name"], n.get("summary", "")) for n in self._solvables([])])
+        if not rows:
+            return []
+        details = {}  # the list with versions has no summaries
+        for n in self._solvables(["-s", "--match-exact", *[r[0] for r in rows]]):
+            if n.get("arch") in ("noarch", os.uname().machine) and n.get("repository") != "(System Packages)":
+                details.setdefault(n["name"], n)
+        return [available(self.id, f"{name}.{n['arch']}", name, summary=summary, version=n["edition"],
+                          extra={"package": name, "arch": n["arch"], "repository": n["repository"]})
+                for name, summary in rows for n in [details.get(name)] if n]
+
+    def get_steps(self, e, system):
+        if re.search("microos|aeon|kalpa", system.get("id", "")):  # read-only system: goes into the next snapshot
+            return [(["transactional-update", "--non-interactive", "pkg", "install"], [self.install_name(e)], [e])]
+        return super().get_steps(e, system)
+
     def steps(self, items, data_paths=None):
         return [(["zypper", "--non-interactive", "remove"] + self.names(items), items)]
 
@@ -267,7 +326,31 @@ class RpmOstree(Manager):
     def detect(self, system):
         return bool(which("rpm-ostree")) and ostree_booted()
 
+    get_note = N_("The package is added to the next version of your system image. You can use it after a restart.")
+
+    def can_search(self, system):
+        return not system.get("layering_locked")
+
+    def search(self, words, system):
+        base = set(run(["rpm", "-qa", "--qf", "%{NAME}\\n"]).split())
+        found = []
+        tool = which("dnf5", "dnf")
+        if tool:
+            try:
+                found = search_dnf(self.id, words, tool)
+            except RuntimeError:  # some images replace dnf with a message
+                pass
+        if not found and (not tool or not which("dnf5")):
+            rows = re.findall(r"^(\S+) : (.*)$", query(["rpm-ostree", "search", *words], timeout=300), re.M)
+            found = [available(self.id, name, name, summary=summary, extra={"package": name})
+                     for name, summary in best_matches(words, rows)]
+        for it in found:
+            it["extra"]["in_system"] = it["extra"]["package"] in base  # part of the image: not in scan()
+        return found
+
     def scan(self, system):
+        system["layering_locked"] = bool(re.search(r"^\s*LockLayering\s*=\s*true", read_text("/etc/rpm-ostreed.conf"),
+                                                   re.M | re.I))
         try:
             status = json.loads(run(["rpm-ostree", "status", "--json"], timeout=60))
         except ValueError:

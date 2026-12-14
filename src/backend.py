@@ -2,6 +2,7 @@
 import glob
 import json
 import os
+import re
 import shlex
 import subprocess
 from dataclasses import dataclass, field
@@ -175,6 +176,100 @@ def needs_restart(result):
     return result.ok and _manager(result.step.items[0].source).needs_restart(result.step.items, result.output)
 
 
+# ------------------------------------------------------- finding new programs
+def search_managers():
+    """The package managers on this system that new programs can be installed from."""
+    return [registry.BY_ID[i] for i in AVAILABLE if registry.BY_ID[i].can_search(SYSTEM)]
+
+
+def search(manager, words):
+    """Records of the programs `manager` (an id) offers for this system that match all `words`."""
+    return _ask_catalogue(manager, words=words)["results"]
+
+
+def browse_managers():
+    """The package managers with a catalogue to look through (popular, new…)."""
+    return [m for m in search_managers() if m.can_browse(SYSTEM)]
+
+
+def browse(manager, section, page):
+    """One page of a section or category: (records, number of pages)."""
+    data = _ask_catalogue(manager, section=section, page=page)
+    return data["results"], data["pages"]
+
+
+def _ask_catalogue(manager, **what):
+    proc = _run(["python3", "-"], timeout=900, input=_bundle("search.py", dict(what, manager=manager, system=SYSTEM)))
+    if proc.returncode != 0 or not proc.stdout:
+        raise RuntimeError(proc.stderr.strip() or "The search failed.")
+    data = json.loads(proc.stdout)
+    if data.get("error"):
+        raise RuntimeError(data["error"])
+    return data
+
+
+def build_get_steps(p):
+    """Commands that install one search result."""
+    m = _manager(p.source)
+    if not m.can_get(p):
+        raise ValueError(f"Unexpected package name: {p.pkg}")
+    return [Step(p.name, _elevate([*cmd, *names], m.needs_root_install(done, SYSTEM)), done, names)
+            for cmd, names, done in m.get_steps(p, SYSTEM)]
+
+
+def asks_password(p):
+    """Will installing this search result ask for the administrator password?"""
+    return p.source == "aur" or any(s.argv[0] == "pkexec" for s in build_get_steps(p))
+
+
+def lacks_flathub():
+    """Flatpak works here, but its main source of programs isn't set up (as on a fresh Debian or Ubuntu)."""
+    return "flatpak" in AVAILABLE and SYSTEM.get("flathub") is False
+
+
+def flatpak_sources():
+    """Flatpak remotes as [{"name", "title", "url", "installation", "filtered", "unsigned"}]. Also refreshes SYSTEM["flathub"]."""
+    proc = _run(["flatpak", "remotes", "--columns=name,title,url,options,filter"], timeout=60)
+    if proc.returncode != 0:
+        raise RuntimeError(proc.stderr.strip() or "Couldn't read the Flatpak sources.")
+    out = registry.BY_ID["flatpak"].parse_remotes(proc.stdout)
+    SYSTEM["flathub"] = any("dl.flathub.org/repo" in s["url"] for s in out)
+    return out
+
+
+def source_name(url):
+    """Name for a source added by address ("https://x.org/foo.flatpakrepo" -> "foo"), or None for an unusable address."""
+    m = re.fullmatch(r"https://[A-Za-z0-9.-]+(?::\d+)?/(?:[\w.~%+-]+/)*([\w.~%+-]+)\.flatpakrepo", url, re.A)
+    if not m:
+        return None
+    name = re.sub(r"[^A-Za-z0-9_-]+", "-", m.group(1)).strip("-_")
+    if name.lower() in ("", "repo", "index", "flatpak"):  # says nothing: use the server's name
+        name = re.sub(r"[^A-Za-z0-9-]+", "-", url.split("/")[2].split(":")[0]).strip("-")
+    return name or None
+
+
+def add_flatpak_source(name, url):
+    """Add a remote for this user only (needs no password). Returns the new list of sources."""
+    if not source_name(url) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
+        raise ValueError("Unusable address")
+    if any(s["name"] == name for s in flatpak_sources()):
+        raise RuntimeError(f"A source with the name {name} already exists.")
+    result = run_step(Step(name, ["flatpak", "remote-add", "--user", name, url]))
+    if not result.ok:
+        raise RuntimeError(result.output or "The source couldn't be added.")
+    # Names, descriptions and icons of its programs. Not every source has them, so a failure doesn't matter.
+    run_step(Step(name, ["flatpak", "update", "--user", "--appstream", name]))
+    return flatpak_sources()
+
+
+def remove_flatpak_source(name, installation):
+    """Flatpak refuses if something installed comes from it."""
+    result = run_step(Step(name, registry.BY_ID["flatpak"].remove_remote_argv(name, installation)))
+    if not result.ok:
+        raise RuntimeError(result.output or "The source couldn't be removed.")
+    return flatpak_sources()
+
+
 # ------------------------------------------------------------------- preview
 def _manager(source):
     return registry.BY_ID[source]
@@ -265,6 +360,35 @@ def build_data_step(items, data_paths):
     if not paths:
         return None
     return Step("leftover data", ["rm", "-rf", "--", *dict.fromkeys(paths)], [])
+
+
+# Checked right before deleting: a program that is open would write its old settings again.
+_RESET = ('if flatpak ps --columns=application | grep -Fxq -e "$1"; then echo RUNNING; exit 3; fi; '
+          'exec rm -rf -- "$2"')
+
+
+def can_reset(p):
+    """Can the data of this installed program be deleted on its own? Not our own: we are running."""
+    return p.kind == "app" and p.pkg != os.environ.get("FLATPAK_ID") and _manager(p.source).can_reset(p)
+
+
+def reset_info(p):
+    """({"path", "size"} of its data folder or None, is the program open?)"""
+    data = locate([p])[p.key]["data"]
+    running = _run(["flatpak", "ps", "--columns=application"], timeout=30).stdout.split()
+    return (data[0] if data else None), p.pkg in running
+
+
+def reset(p, path):
+    """Delete the program's data folder, so that it starts like the first time. False: it is open, nothing was deleted."""
+    if not can_reset(p) or not is_safe_data_path(path) or os.path.basename(path) != p.pkg:
+        raise ValueError(f"Refusing to delete {path}")
+    proc = _run(["sh", "-c", _RESET, "sh", p.pkg, path])
+    if proc.returncode == 3 and proc.stdout.strip() == "RUNNING":
+        return False
+    if proc.returncode != 0:
+        raise RuntimeError((proc.stderr or proc.stdout).strip() or "The folder couldn't be deleted.")
+    return True
 
 
 def _stream(argv, on_line):

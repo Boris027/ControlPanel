@@ -11,6 +11,8 @@ import os
 import re
 import shutil
 import subprocess
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 HOME = os.path.normpath(os.path.expanduser("~"))
 # UTF-8 but untranslated output. LANGUAGE must go: gettext lets it override C.UTF-8.
@@ -128,6 +130,9 @@ def writable(path):
     while path and not os.path.exists(path):
         path = os.path.dirname(path)
     return bool(path) and os.access(path, os.W_OK)
+
+
+OUTDATED = N_("Your programs or package lists are out of date. Install all available updates first, then try again.")
 
 
 def ostree_booted():
@@ -248,6 +253,86 @@ def apply_launchers(it, entry):
     return it
 
 
+# ------------------------------------------------------------------- search
+MAX_RESULTS = 60  # per package manager
+_DEBUG = re.compile(r"-(debuginfo|debugsource|dbginfo|dbgsym|dbg|debug)(-\w+)?$")
+# Parts of other programs: still found, but listed after the programs themselves.
+_HELPER = re.compile(r"^(lib|python3?-|perl-|ghc-|golang-|rust-|texlive|\w+Packages)|\.|-(devel|dev|libs?|doc|docs|common|data|core"
+                     r"|lang|langpack.*|l10n.*|i18n.*|locale.*|plugins?.*|bash-completion|zsh-completion|fish-completion)$")
+
+
+def rank(words, summary, *names):
+    """How well a program fits the search `words` (lower case); smaller is better, None means not at all."""
+    whole = "".join(words)
+    best = None
+    for name in filter(None, names):
+        low = name.lower()
+        flat = re.sub(r"[\s_.-]", "", low)
+        if flat == whole or low == whole:
+            return 0
+        if flat.startswith(whole):
+            score = 1
+        elif all(re.search(r"(^|[\W_])" + re.escape(w), low) for w in words):
+            score = 2
+        elif all(w in low for w in words) or (len(words) > 1 and whole in flat):
+            score = 3
+        else:
+            continue
+        best = score if best is None else min(best, score)
+    if best is None:
+        text = " ".join([summary or "", *filter(None, names)]).lower()
+        if not all(w in text for w in words):
+            return None
+        best = 4
+    return best + (0.5 if _HELPER.search(names[0]) else 0)
+
+
+def best_matches(words, rows, limit=MAX_RESULTS):
+    """The best of `rows`, which are (name, summary, anything else…). Only the first row of each name counts."""
+    found = {}
+    for row in rows:
+        name, summary = row[0], row[1]
+        if name in found or _DEBUG.search(name):
+            continue
+        score = rank(words, summary, name)
+        if score is not None:
+            found[name] = (score, len(name), name, row)
+    return [f[3] for f in sorted(found.values(), key=lambda f: f[:3])[:limit]]
+
+
+def available(source, pkg, name, **fields):
+    """One program that can be installed. `size` is the download size."""
+    return item(source, pkg, name, kind="available", key=f"available:{source}:{pkg}", **fields)
+
+
+PAGE = 24  # programs per page of a catalogue
+
+
+def download(url, headers=None, limit=20 * 1024 * 1024):
+    req = urllib.request.Request(url, headers=dict({"User-Agent": "Linux program catalogue"}, **(headers or {})))
+    with urllib.request.urlopen(req, timeout=30) as answer:
+        data = answer.read(limit + 1)
+    if len(data) > limit:
+        raise RuntimeError(f"The answer of {req.host} is too big")
+    return data
+
+
+def fetch_icons(records, urls):
+    """Download the icon of every record that has none. `urls`: {pkg: address}. Failures don't matter."""
+    def fetch(it):
+        url = urls.get(it["pkg"]) or ""
+        ext = os.path.splitext(url.split("?")[0])[1].lower().lstrip(".")
+        if it["icon"] or not url.startswith("https://") or ext not in ("png", "svg"):
+            return
+        try:
+            it["icon"] = {"ext": ext, "data": base64.b64encode(download(url, limit=MAX_ICON)).decode()}
+        except Exception:  # noqa: BLE001
+            pass
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(fetch, records))
+
+
 # ------------------------------------------------------------------ locator
 SKIP_SHARE = {"doc", "man", "locale", "icons", "applications", "licenses", "bash-completion", "zsh",
               "metainfo", "appdata", "info", "help", "pixmaps", "mime", "glib-2.0", "fonts", "themes", "dbus-1",
@@ -333,10 +418,10 @@ def dirs_from_filelist(files, name):
 class Manager:
     """One package manager. Subclass, fill in the class attributes, implement scan() and remove_cmd or steps().
 
-    Host-side (run by scanner/locator/updates): detect(), scan(), scan_unused(), check_updates(), restart_pending(),
-    install_paths(), data_paths().
-    UI-side (pure, must not look at the file system): steps(), install_steps(), update_steps(), needs_root*(),
-    preview_*, labels.
+    Host-side (run by scanner/locator/updates/search): detect(), scan(), scan_unused(), check_updates(),
+    restart_pending(), search(), install_paths(), data_paths().
+    UI-side (pure, must not look at the file system): steps(), install_steps(), update_steps(), get_steps(),
+    can_search(), needs_root*(), preview_*, labels.
     `system` is the dict from distro_info(); scan() may add facts to it that the UI-side methods need later.
     """
     id = ""
@@ -367,6 +452,11 @@ class Manager:
 
     def needs_root(self, items):
         return self.root
+
+    # Can one program's data be deleted while it stays installed? Only where all of it is in one known folder.
+    def can_reset(self, e):
+        """(pure)"""
+        return False
 
     def steps(self, items, data_paths=None):
         """Removal commands (no privilege escalation) as [(argv, items_it_removes)]."""
@@ -439,6 +529,42 @@ class Manager:
     def install_steps(self, entries, system):
         """Commands (no privilege escalation) that reinstall `entries`: [(command, names, entries)]."""
         return [(list(self.install_cmd), [self.install_name(e) for e in entries], entries)]
+
+    # -- finding new programs --------------------------------------------------------------
+    def can_search(self, system):
+        """(pure) Can search() find programs, and can they be installed on this system?"""
+        return False
+
+    def search(self, words, system):
+        """(host) Programs matching all `words` (lower case), as available() records. Only what this system's own
+        sources offer for its architecture. Raises if it can't tell."""
+        return []
+
+    # A catalogue to look through without searching: ((id, title), …), and {category: name of it in this catalogue}
+    sections = ()
+    categories = {}
+
+    def can_browse(self, system):
+        """(pure) Is the catalogue of this manager usable here?"""
+        return False
+
+    def browse(self, section, page, system):
+        """(host) (available() records, number of pages) of one page (from 1) of a section or "category/<name>"."""
+        return [], 0
+
+    def can_get(self, e):
+        """(pure) Is this search result safe to hand to get_steps()? Names come from the network."""
+        return self.can_install(e)
+
+    def get_steps(self, e, system):
+        """(pure) Commands that install one search result: [(command, names, entries)], like install_steps()."""
+        return self.install_steps([e], system)
+
+    get_note = ""          # shown in the confirmation
+
+    def install_hint(self, output):
+        """(pure) Advice (marked for translation) for a failed installation, or ""."""
+        return ""
 
     # -- locations (host) ----------------------------------------------------------------
     def install_paths(self, it):

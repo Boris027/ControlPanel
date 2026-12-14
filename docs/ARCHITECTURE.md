@@ -4,7 +4,8 @@
 
 ```
 ┌────────────── Flatpak sandbox ─────────────┐        ┌────────────── host ───────────────┐
-│ GTK4/libadwaita UI  (window.py, main.py)   │        │ scanner.py   inventory (JSON)     │
+│ window: main.py, ui/  (GTK4/libadwaita)    │        │ scanner.py   inventory (JSON)     │
+│ service.py + worker.py  (tray, no GTK)     │        │ search.py, updates.py             │
 │ backend.py ── flatpak-spawn --host ──────────────►  │ locator.py   folders + user data  │
 │ pm/ (manager plugins) + i18n.py            │        │ package managers / pkexec / rm    │
 └────────────────────────────────────────────┘        └───────────────────────────────────┘
@@ -12,6 +13,30 @@
 
 The UI is sandboxed and never touches host files directly. Anything that needs the host is a command run
 through `flatpak-spawn --host` (when the app is run from source, the same commands run directly).
+
+## Window, service and worker
+
+Three programs share the core (`backend.py`, `pm/`, `i18n.py`, `state.py`):
+
+| Process | Lives | Job |
+|---|---|---|
+| `main.py` + `ui/` | while the window is open | everything you see |
+| `service.py` | from login to logout, if the setting `tray` is on | tray icon, schedule, notifications; only waits |
+| `worker.py check\|refresh\|update` | seconds to minutes | looks for updates or installs them for the service |
+
+The service uses GLib/Gio only. **Nothing outside `ui/` and `main.py` may import GTK** (a test checks this): GTK would multiply its
+memory. For the same reason it doesn't scan by itself but starts the worker, whose memory is freed when it ends.
+
+- They share `updates.json` in the cache folder (last check, updates found, errors) and watch it and the settings with file monitors.
+  `state.save()` replaces the file at once. A change of `installed` tells the window to scan again.
+- `state.install_lock()` (flock) is held while anything is installed or removed, so window and service never do it at once.
+- The schedule (`state.is_due()`) compares the clock with the last check, whoever made it. The service looks every 30 minutes, because
+  timers stand still during sleep. A check in which nothing could be reached is repeated after an hour.
+- Each is started on the host (`launcher.start()`), not as a child, so closing one never ends the other. The service owns the bus name
+  `dev.controlpanel.Programs.Service`; a second one exits. It controls an open window through its `show`, `show-updates` and
+  `quit` actions.
+- A scheduled check never asks for a password; *Check for Updates* and *Update Everything* in the menu may.
+- `tray.py` implements StatusNotifierItem and dbusmenu directly, as the common libraries for it need GTK 3.
 
 ## Package-manager plugins (`src/pm/`)
 
@@ -26,6 +51,10 @@ Every package manager is a `Manager` subclass (`pm/base.py`) registered in `pm/r
 | Updates | `check_updates(system, fresh)`, `restart_pending()` | host |
 | Updating | `can_pick(system)`, `update_steps(items, everything, system)`, `needs_restart(items, output)` | UI |
 | Installing | `can_install(entry)`, `install_steps(entries, system)` → `[(command, names, entries)]` | UI |
+| Finding programs | `search(words, system)` → `available()` records | host |
+| Browsing a catalogue | `sections`, `categories`, `can_browse(system)` (UI); `browse(section, page, system)` → `(records, pages)` | host |
+| …and installing them | `can_search(system)`, `can_get(result)`, `get_steps(result, system)`, `install_hint(output)` | UI |
+| Deleting only the data | `can_reset(item)` | UI |
 | Preview | `preview_argv(items)`, `parse_preview(text)` | UI, command runs on the host |
 
 Methods in the "UI" rows must be pure: in the Flatpak they run inside the sandbox and can't look at the host. If one
@@ -75,24 +104,51 @@ prefixes `pkexec` where root is needed (unless the app already runs as root).
 - Some tools exit successfully without removing anything; `refused()` recognises that.
 - Leftover data is deleted last, and only for programs that were really removed.
 
+**Resetting** (`backend.reset()`) deletes the data of one Flatpak that stays installed. The folder comes from the locator on the host,
+passes `is_safe_data_path()` and must be named exactly like the program. The same host command that deletes it first checks
+`flatpak ps`, because an open program would write its old settings again. Our own app is excluded: it is always running.
+
 ## Updates
 
 Optional, setting `updates`. `updates_ui.py` is the part of the main window that deals with them (a mixin);
 `updates.py` runs on the host and asks every manager in parallel, like the scanner.
 
-- **Checking changes nothing and needs no root.** Where new package lists can only be downloaded as root, the manager
+- **Checking changes nothing and needs no root.** It follows the schedule (setting `update_interval`), not every scan. Where new package lists can only be downloaded as root, the manager
   has a `refresh_cmd`, which runs only when the user presses *Check for Updates*.
 - A check that fails raises (`base.query()`), so the app never says "up to date" when it doesn't know.
 - The section is only offered if a detected manager has `updates_os`, i.e. the operating system itself can be updated
   (`backend.can_update_os()`); Flatpak or Homebrew alone are not enough.
 - `can_pick()` is false where partial updates break a system. `backend.complete_selection()` then adds the rest
   before the confirmation is shown.
+- A restart is needed if a package says so after its installation, or if an update is waiting for one: `/run/reboot-required` (Debian)
+  or the link `/system-update` (systemd offline updates, as Nobara and PackageKit use them).
 - Nobara's own `nobara-sync` is used instead of `dnf` when present: it stages core packages and reports if a restart is
   needed. Container-based images (Bazzite…) are compared with the registry through `skopeo`, because
   `rpm-ostree upgrade --check` isn't reliable for them.
 - `run_step(step, on_line)` streams the output. Suspend and logout are inhibited and the window stays open meanwhile.
 
 Updates are `Program` objects of kind `update`, linked to the installed program for its name and icon.
+
+## Installing new programs
+
+Optional, setting `install`. `install_ui.py` is a mixin of the main window; `search.py` runs on the host for **one** manager,
+so slow sources don't hold up the others. Each manager runs one search at a time; if the words changed meanwhile it
+starts again, and outdated answers are dropped.
+
+- The section is offered if any detected manager's `can_search()` is true. Compatibility comes from asking only the
+  system's own sources; `search()` also drops other architectures, debug packages, end-of-life Flatpaks, etc.
+- Where a manager can list everything quickly (DNF, APT, Pacman, Zypper, APK, XBPS…), `search()` lists all and filters with
+  `base.best_matches()`. `base.rank()` scores a result, so the order is the same for every source.
+- Results come from the network and their names end up in commands run as root: `can_get()` must accept only harmless names.
+- The AUR helpers run as the user and call `pkexec` instead of `sudo`, because there is no terminal. Importing a
+  `.cpbackup` still never builds AUR packages: there the user wouldn't see a build script.
+- `sources_ui.py` lists, adds and removes Flatpak remotes. New ones are always added with `--user` from an https
+  `.flatpakrepo` file; without a key in that file Flatpak accepts the source
+  unsigned, so the dialog marks it. Removing never uses `--force`.
+- `discover_ui.py` shows catalogues while nothing is typed: Flathub's collections and Snap's featured list. Only fully set up
+  sources are browsed, and a distribution's Flathub filter is respected. Pages are kept until a refresh. Icons come from the
+  local AppStream data where possible and are downloaded otherwise.
+- Results are `Program` objects of kind `available`; `installed` points to the installed program, if any.
 
 ## Export / import
 

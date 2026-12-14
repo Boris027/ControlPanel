@@ -6,179 +6,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/exchange.py:118
-msgid "Choose the programs to save. The file lists them so they can be installed again with Import; AppImage files are stored inside it."
-msgstr "Выберите программы для сохранения. Файл содержит их список, чтобы их можно было снова установить через «Импорт»; файлы AppImage сохраняются внутри."
-
-#: src/exchange.py:58
-msgid "Close"
-msgstr "Закрыть"
-
-#: src/exchange.py:120
-msgid "Export programs"
-msgstr "Экспорт программ"
-
-#: src/exchange.py:120
-msgid "Export…"
-msgstr "Экспортировать…"
-
-#: src/exchange.py:153
-msgid "Exporting…"
-msgstr "Экспорт…"
-
-#: src/exchange.py:216
-msgid "Import programs"
-msgstr "Импорт программ"
-
-#: src/exchange.py:217
-msgid "Import"
-msgstr "Импортировать"
-
-#: src/exchange.py:253
-msgid "Starting…"
-msgstr "Запуск…"
-
-#: src/exchange.py:15
-msgid "Control Panel exports"
-msgstr "Файлы экспорта Control Panel"
-
-#: src/exchange.py:15
-msgid "All files"
-msgstr "Все файлы"
-
-#: src/exchange.py:67
-msgid "Select All"
-msgstr "Выбрать все"
-
-#: src/exchange.py:68
-msgid "Clear"
-msgstr "Сбросить"
-
-#: src/exchange.py:121
-msgid "Include app data and settings"
-msgstr "Включить данные и настройки приложений"
-
-#: src/exchange.py:122
-msgid "Saves each program’s settings and data from your home folder. Makes the file bigger."
-msgstr "Сохраняет настройки и данные каждой программы из домашней папки. Файл станет больше."
-
-#: src/exchange.py:181
-msgid "Reading…"
-msgstr "Чтение…"
-
-#: src/exchange.py:198
-msgid "Already installed"
-msgstr "Уже установлено"
-
-#: src/exchange.py:198
-msgid "AppImage file included"
-msgstr "Файл AppImage включён"
-
-#: src/exchange.py:199
-msgid "Will be installed"
-msgstr "Будет установлено"
-
-#: src/exchange.py:199
-msgid "Can’t be installed automatically"
-msgstr "Нельзя установить автоматически"
-
-#: src/exchange.py:214
-msgid "Saved on {date} from {system}. Pick what to bring over; programs already installed are skipped."
-msgstr "Сохранено {date} в {system}. Выберите, что перенести; уже установленные программы пропускаются."
-
-#: src/exchange.py:227
-msgid "You’ll be asked for your password to install system packages."
-msgstr "Для установки системных пакетов потребуется пароль."
-
-#: src/exchange.py:158
-msgid "Couldn’t export"
-msgstr "Не удалось экспортировать"
-
-#: src/exchange.py:179
-msgid "Couldn’t read this file"
-msgstr "Не удалось прочитать этот файл"
-
-#: src/exchange.py:179
-msgid "Choose a file on this computer."
-msgstr "Выберите файл на этом компьютере."
-
-#: src/exchange.py:220
-msgid "Restore app data and settings"
-msgstr "Восстановить данные и настройки приложений"
-
-#: src/exchange.py:266
-msgid "Restoring files…"
-msgstr "Восстановление файлов…"
-
-#: src/exchange.py:276
-msgid "Some things couldn’t be imported"
-msgstr "Кое-что не удалось импортировать"
-
-#: src/exchange.py:285
-msgid "data restored"
-msgstr "данные восстановлены"
-
-#: src/exchange.py:115
-msgid "There are no programs to export here"
-msgstr "Здесь нет программ для экспорта"
-
-#: src/exchange.py:142
-msgid "Choose a folder on this computer."
-msgstr "Выберите папку на этом компьютере."
-
-#: src/exchange.py:200
-msgid "{name} isn’t available on this system"
-msgstr "{name} недоступен в этой системе"
-
-#: src/exchange.py:203
-msgid "{size} of data"
-msgstr "данные: {size}"
-
-#: src/exchange.py:221
-msgid "{size} saved. Files with the same name in your home folder are replaced."
-msgstr "Сохранено {size}. Файлы с такими же именами в домашней папке будут заменены."
-
-#: src/exchange.py:258
-msgid "Installing {label}…"
-msgstr "Установка: {label}…"
-
-#: src/exchange.py:283
-msgid "Installed {n} program"
-msgstr "Установлено программ: {n}"
-
-#: src/exchange.py:283
-msgid "Installed {n} programs"
-msgstr "Установлено программ: {n}"
-
-#: src/exchange.py:287
-msgid "{n} files skipped"
-msgstr "Пропущено файлов: {n}"
-
-#: src/exchange.py:294
-msgid "The command failed without output (the password prompt may have been cancelled)."
-msgstr "Команда завершилась с ошибкой без сообщения (возможно, запрос пароля был отменён)."
-
-#: src/exchange.py:297
-msgid "Restoring files failed:"
-msgstr "Не удалось восстановить файлы:"
-
-#: src/exchange.py:160
-msgid "Exported {n} programs · {size}"
-msgstr "Экспортировано программ: {n} · {size}"
-
-#: src/exchange.py:163
-msgid "{n} files couldn’t be read and were left out"
-msgstr "Не удалось прочитать и сохранить файлов: {n}"
-
-#: src/main.py:72
+#: src/main.py:87
 msgid "Control Panel"
 msgstr "Панель управления"
 
-#: src/main.py:73
+#: src/main.py:88
 msgid "See, uninstall, export and import every program on your system, whichever package manager it came from."
 msgstr "Просматривайте, удаляйте, экспортируйте и импортируйте все программы в системе, каким бы менеджером пакетов они ни были установлены."
 
-#: src/main.py:75
+#: src/main.py:90
 msgid "Control Panel contributors"
 msgstr "Участники проекта «Панель управления»"
 
@@ -186,13 +22,17 @@ msgstr "Участники проекта «Панель управления»"
 msgid "AppImage files are deleted permanently."
 msgstr "Файлы AppImage удаляются безвозвратно."
 
-#: src/pm/arch.py:123
+#: src/pm/arch.py:138
 msgid "AUR packages"
 msgstr "Пакеты AUR"
 
-#: src/pm/arch.py:126
+#: src/pm/arch.py:141
 msgid "Packages built from the Arch User Repository (installed with yay, paru…). They are removed with pacman."
 msgstr "Пакеты, собранные из Arch User Repository (установленные через yay, paru…). Удаляются с помощью pacman."
+
+#: src/pm/base.py:135
+msgid "Your programs or package lists are out of date. Install all available updates first, then try again."
+msgstr "Ваши программы или списки пакетов устарели. Сначала установите все доступные обновления, затем повторите попытку."
 
 #: src/pm/brew.py:12
 msgid "Homebrew refuses to remove a formula that other installed formulae need."
@@ -222,6 +62,22 @@ msgstr "Контейнер и всё его содержимое будут уд
 msgid "Distrobox containers. Uninstalling one deletes the container."
 msgstr "Контейнеры Distrobox. При удалении программы удаляется сам контейнер."
 
+#: src/pm/flatpak.py:166
+msgid "Most installed"
+msgstr "Самые популярные"
+
+#: src/pm/flatpak.py:166
+msgid "Trending"
+msgstr "Набирают популярность"
+
+#: src/pm/flatpak.py:166
+msgid "New"
+msgstr "Новое"
+
+#: src/pm/flatpak.py:167
+msgid "Recently updated"
+msgstr "Недавно обновлённые"
+
 #: src/pm/nix.py:32
 msgid "Only your own Nix profile is changed. Packages from configuration.nix can't be removed here."
 msgstr "Изменяется только ваш профиль Nix. Пакеты из configuration.nix здесь удалить нельзя."
@@ -230,943 +86,1623 @@ msgstr "Изменяется только ваш профиль Nix. Пакет�
 msgid "Packages installed in your Nix profile (nix profile / nix-env)."
 msgstr "Пакеты, установленные в вашем профиле Nix (nix profile / nix-env)."
 
-#: src/pm/nix.py:105
+#: src/pm/nix.py:125
 msgid "Packages installed in your Guix profile."
 msgstr "Пакеты, установленные в вашем профиле Guix."
 
-#: src/pm/others.py:155
+#: src/pm/others.py:187
 msgid "Portage only removes a package that no other installed package needs."
 msgstr "Portage удаляет пакет, только если он не нужен другим установленным пакетам."
 
-#: src/pm/others.py:166
+#: src/pm/others.py:229
 msgid "Portage builds many packages from source, so this can take hours."
 msgstr "Portage собирает многие пакеты из исходного кода, это может занять часы."
 
-#: src/pm/others.py:215
+#: src/pm/others.py:282
 msgid "Packages that depend on the removed ones are removed too."
 msgstr "Пакеты, зависящие от удаляемых, тоже будут удалены."
 
-#: src/pm/others.py:268
+#: src/pm/others.py:343
 msgid "Slackware packages"
 msgstr "Пакеты Slackware"
 
-#: src/pm/rpmdb.py:101
+#: src/pm/others.py:346
+msgid "Slackware doesn’t install the other packages this one may need."
+msgstr "Slackware не устанавливает другие пакеты, которые могут понадобиться этому."
+
+#: src/pm/rpmdb.py:119
 msgid "RPM apps"
 msgstr "Приложения RPM"
 
-#: src/pm/rpmdb.py:264
+#: src/pm/rpmdb.py:323
 msgid "Layered packages are removed in a new deployment; the change applies after a reboot."
 msgstr "Дополнительные пакеты удаляются в новом развёртывании; изменение вступит в силу после перезагрузки."
 
-#: src/pm/rpmdb.py:265
+#: src/pm/rpmdb.py:324
 msgid "Packages layered on top of the base image. Reboot to apply changes."
 msgstr "Пакеты, добавленные поверх базового образа. Для применения изменений перезагрузите систему."
 
-#: src/pm/rpmdb.py:283
+#: src/pm/rpmdb.py:329
+msgid "The package is added to the next version of your system image. You can use it after a restart."
+msgstr "Пакет будет добавлен в следующую версию образа системы. Им можно будет пользоваться после перезагрузки."
+
+#: src/pm/rpmdb.py:366
 msgid "The whole system image is updated at once, next to the running one. It is used after a restart, and the previous version stays available in the boot menu."
 msgstr "Образ системы обновляется целиком, рядом с работающим. Он начнёт использоваться после перезагрузки, а предыдущая версия останется в меню загрузки."
 
-#: src/sysinfo_window.py:23
-msgid "Desktop computer"
-msgstr "Настольный компьютер"
-
-#: src/sysinfo_window.py:23
-msgid "Laptop"
-msgstr "Ноутбук"
-
-#: src/sysinfo_window.py:23
-msgid "Tablet"
-msgstr "Планшет"
-
-#: src/sysinfo_window.py:24
-msgid "Server"
-msgstr "Сервер"
-
-#: src/sysinfo_window.py:24
-msgid "Virtual machine"
-msgstr "Виртуальная машина"
-
-#: src/sysinfo_window.py:25
-msgid "NVMe SSD"
-msgstr "NVMe SSD"
-
-#: src/sysinfo_window.py:25
-msgid "SSD"
-msgstr "SSD"
-
-#: src/sysinfo_window.py:25
-msgid "Hard disk"
-msgstr "Жёсткий диск"
-
-#: src/sysinfo_window.py:25
-msgid "USB drive"
-msgstr "USB-накопитель"
-
-#: src/sysinfo_window.py:26
-msgid "Memory card"
-msgstr "Карта памяти"
-
-#: src/sysinfo_window.py:27
-msgid "Charging"
-msgstr "Заряжается"
-
-#: src/sysinfo_window.py:27
-msgid "On battery"
-msgstr "От батареи"
-
-#: src/sysinfo_window.py:27
-msgid "Full"
-msgstr "Заряжена"
-
-#: src/sysinfo_window.py:28
-msgid "Plugged in, not charging"
-msgstr "Подключено, не заряжается"
-
-#: src/sysinfo_window.py:15
-msgid "Graphics"
-msgstr "Графика"
-
-#: src/sysinfo_window.py:16
-msgid "Network"
-msgstr "Сеть"
-
-#: src/sysinfo_window.py:17
-msgid "Wi-Fi"
-msgstr "Wi-Fi"
-
-#: src/sysinfo_window.py:18
-msgid "Bluetooth"
-msgstr "Bluetooth"
-
-#: src/sysinfo_window.py:19
-msgid "Audio"
-msgstr "Звук"
-
-#: src/sysinfo_window.py:20
-msgid "Storage"
-msgstr "Накопители"
-
-#: src/sysinfo_window.py:21
-msgid "USB"
-msgstr "USB"
-
-#: src/sysinfo_window.py:81
-msgid "No driver in use"
-msgstr "Драйвер не используется"
-
-#: src/sysinfo_window.py:98
-msgid "Operating system"
-msgstr "Операционная система"
-
-#: src/sysinfo_window.py:103
-msgid "Processor"
-msgstr "Процессор"
-
-#: src/sysinfo_window.py:115
-msgid "Memory"
-msgstr "Память"
-
-#: src/sysinfo_window.py:121
-msgid "Motherboard"
-msgstr "Материнская плата"
-
-#: src/sysinfo_window.py:125
-msgid "Displays"
-msgstr "Мониторы"
-
-#: src/sysinfo_window.py:142
-msgid "Battery"
-msgstr "Батарея"
-
-#: src/sysinfo_window.py:155
-msgid "Drivers"
-msgstr "Драйверы"
-
-#: src/sysinfo_window.py:60
-msgid "{d} d {h} h"
-msgstr "{d} д {h} ч"
-
-#: src/sysinfo_window.py:61
-msgid "{h} h {m} min"
-msgstr "{h} ч {m} мин"
-
-#: src/sysinfo_window.py:61
-msgid "{m} min"
-msgstr "{m} мин"
-
-#: src/sysinfo_window.py:82
-msgid "included in the kernel"
-msgstr "входит в ядро"
-
-#: src/sysinfo_window.py:83
-msgid "proprietary"
-msgstr "проприетарный"
-
-#: src/sysinfo_window.py:103
-msgid "Unknown"
-msgstr "Неизвестно"
-
-#: src/sysinfo_window.py:268
-msgid "System Information"
-msgstr "Сведения о системе"
-
-#: src/sysinfo_window.py:274
-msgid "Refresh"
-msgstr "Обновить"
-
-#: src/sysinfo_window.py:277
-msgid "Copy as text, for example to ask for help"
-msgstr "Скопировать как текст, например чтобы попросить о помощи"
-
-#: src/sysinfo_window.py:283
-msgid "Looking at your computer…"
-msgstr "Изучаем ваш компьютер…"
-
-#: src/sysinfo_window.py:285
-msgid "Couldn’t read the system information"
-msgstr "Не удалось получить сведения о системе"
-
-#: src/sysinfo_window.py:96
-msgid "On"
-msgstr "Включено"
-
-#: src/sysinfo_window.py:96
-msgid "Off"
-msgstr "Выключено"
-
-#: src/sysinfo_window.py:99
-msgid "Desktop"
-msgstr "Рабочий стол"
-
-#: src/sysinfo_window.py:99
-msgid "Kernel"
-msgstr "Ядро"
-
-#: src/sysinfo_window.py:100
-msgid "Architecture"
-msgstr "Архитектура"
-
-#: src/sysinfo_window.py:100
-msgid "Computer name"
-msgstr "Имя компьютера"
-
-#: src/sysinfo_window.py:100
-msgid "Installed"
-msgstr "Установлено"
-
-#: src/sysinfo_window.py:101
-msgid "Firmware"
-msgstr "Прошивка"
-
-#: src/sysinfo_window.py:101
-msgid "Secure Boot"
-msgstr "Безопасная загрузка"
-
-#: src/sysinfo_window.py:104
-msgid "Cores"
-msgstr "Ядра"
-
-#: src/sysinfo_window.py:104
-msgid "Threads"
-msgstr "Потоки"
-
-#: src/sysinfo_window.py:105
-msgid "Maximum speed"
-msgstr "Макс. частота"
-
-#: src/sysinfo_window.py:106
-msgid "L3 cache"
-msgstr "Кэш L3"
-
-#: src/sysinfo_window.py:107
-msgid "Virtualization"
-msgstr "Виртуализация"
-
-#: src/sysinfo_window.py:110
-msgid "Video memory"
-msgstr "Видеопамять"
-
-#: src/sysinfo_window.py:110
-msgid "Driver"
-msgstr "Драйвер"
-
-#: src/sysinfo_window.py:122
-msgid "Revision"
-msgstr "Ревизия"
-
-#: src/sysinfo_window.py:122
-msgid "Firmware version"
-msgstr "Версия прошивки"
-
-#: src/sysinfo_window.py:123
-msgid "Firmware date"
-msgstr "Дата прошивки"
-
-#: src/sysinfo_window.py:123
-msgid "Firmware maker"
-msgstr "Разработчик прошивки"
-
-#: src/sysinfo_window.py:126
-msgid "{n} display"
-msgstr "Мониторов: {n}"
-
-#: src/sysinfo_window.py:126
-msgid "{n} displays"
-msgstr "Мониторов: {n}"
-
-#: src/sysinfo_window.py:136
-msgid "Not connected"
-msgstr "Не подключено"
-
-#: src/sysinfo_window.py:138
-msgid "{n} adapter"
-msgstr "Адаптеров: {n}"
-
-#: src/sysinfo_window.py:138
-msgid "{n} adapters"
-msgstr "Адаптеров: {n}"
-
-#: src/sysinfo_window.py:143
-msgid "Status"
-msgstr "Состояние"
-
-#: src/sysinfo_window.py:143
-msgid "Model"
-msgstr "Модель"
-
-#: src/sysinfo_window.py:144
-msgid "Health"
-msgstr "Состояние"
-
-#: src/sysinfo_window.py:144
-msgid "Charge cycles"
-msgstr "Циклы зарядки"
-
-#: src/sysinfo_window.py:174
-msgid "Display"
-msgstr "Монитор"
-
-#: src/sysinfo_window.py:378
-msgid "System disk"
-msgstr "Системный диск"
-
-#: src/sysinfo_window.py:452
-msgid "Running for {time}"
-msgstr "Время работы: {time}"
-
-#: src/sysinfo_window.py:456
-msgid "{used} of {total} in use"
-msgstr "Занято {used} из {total}"
-
-#: src/sysinfo_window.py:488
-msgid "Copied"
-msgstr "Скопировано"
-
-#: src/sysinfo_window.py:107
-msgid "Supported"
-msgstr "Поддерживается"
-
-#: src/sysinfo_window.py:116
-msgid "Installed memory"
-msgstr "Установлено"
-
-#: src/sysinfo_window.py:116
-msgid "Usable"
-msgstr "Доступно"
-
-#: src/sysinfo_window.py:117
-msgid "Slots in use"
-msgstr "Занято слотов"
-
-#: src/sysinfo_window.py:128
-msgid "{free} free of {total}"
-msgstr "Свободно {free} из {total}"
-
-#: src/sysinfo_window.py:136
-msgid "Connected"
-msgstr "Подключено"
-
-#: src/sysinfo_window.py:119
-msgid "Module"
-msgstr "Модуль"
-
-#: src/sysinfo_window.py:139
-msgid "Wired"
-msgstr "Проводная"
-
-#: src/sysinfo_window.py:117
-msgid "{used} of {total}"
-msgstr "{used} из {total}"
-
-#: src/updates_ui.py:66
-msgid "Your system hasn’t been detected yet."
-msgstr "Ваша система ещё не определена."
-
-#: src/updates_ui.py:81
-msgid "Check for Updates"
-msgstr "Проверить обновления"
-
-#: src/updates_ui.py:83
-msgid "Update All"
-msgstr "Обновить всё"
-
-#: src/updates_ui.py:127
-msgid "Update Selected"
-msgstr "Обновить выбранные"
-
-#: src/updates_ui.py:127
-msgid "Uninstall Selected"
-msgstr "Удалить выбранные"
-
-#: src/updates_ui.py:170
-msgid "Updates"
-msgstr "Обновления"
-
-#: src/updates_ui.py:302
-msgid "Don’t turn off the computer until it is finished."
-msgstr "Не выключайте компьютер до завершения."
-
-#: src/updates_ui.py:310
-msgid "Cancel"
-msgstr "Отмена"
-
-#: src/updates_ui.py:311
-msgid "Update"
-msgstr "Обновить"
-
-#: src/updates_ui.py:325
-msgid "Installing updates"
-msgstr "Установка обновлений"
-
-#: src/updates_ui.py:53
-msgid "Show the Updates section"
-msgstr "Показывать раздел «Обновления»"
-
-#: src/updates_ui.py:70
-msgid "Check for new versions of your system and programs, and install them here."
-msgstr "Ищите новые версии системы и программ и устанавливайте их здесь."
-
-#: src/updates_ui.py:76
+#: src/pm/snap.py:66
+msgid "Featured snaps"
+msgstr "Рекомендуемые Snap"
+
+#: src/service.py:75
+msgid "Looking for updates…"
+msgstr "Поиск обновлений…"
+
+#: src/service.py:77
 msgid "Restart your computer to finish updating."
 msgstr "Перезагрузите компьютер, чтобы завершить обновление."
 
-#: src/updates_ui.py:97
-msgid "Checking for updates…"
-msgstr "Проверка обновлений…"
-
-#: src/updates_ui.py:97
-msgid "This can take a minute."
-msgstr "Это может занять минуту."
-
-#: src/updates_ui.py:114
-msgid "All updates"
-msgstr "Все обновления"
-
-#: src/updates_ui.py:124
-msgid "Programs"
-msgstr "Программы"
-
-#: src/updates_ui.py:125
-msgid "To download"
-msgstr "Нужно скачать"
-
-#: src/updates_ui.py:125
-msgid "Disk space used"
-msgstr "Занято на диске"
-
-#: src/updates_ui.py:126
-msgid "Last checked"
-msgstr "Последняя проверка"
-
-#: src/updates_ui.py:126
-msgid "Biggest"
-msgstr "Самая большая"
-
-#: src/updates_ui.py:137
-msgid "For {names}, this shows what your system already knows. “Check for Updates” looks for newer versions and asks for your password."
-msgstr "Для {names} здесь показано то, что система уже знает. «Проверить обновления» ищет более новые версии и запрашивает пароль."
-
-#: src/updates_ui.py:231
+#: src/service.py:82
 msgid "Couldn’t check for updates"
 msgstr "Не удалось проверить обновления"
 
-#: src/updates_ui.py:301
-msgid "You’ll be asked for your password."
-msgstr "Потребуется ввести пароль."
-
-#: src/updates_ui.py:388
-msgid "Some updates couldn’t be installed"
-msgstr "Некоторые обновления не удалось установить"
-
-#: src/updates_ui.py:341
-msgid "Show details"
-msgstr "Показать подробности"
-
-#: src/updates_ui.py:396
-msgid "Please wait until the updates are installed."
-msgstr "Дождитесь установки обновлений."
-
-#: src/updates_ui.py:68
-msgid "Not available: {system} can’t be updated from this app."
-msgstr "Недоступно: {system} нельзя обновить из этого приложения."
-
-#: src/updates_ui.py:158
-msgid "No results"
-msgstr "Ничего не найдено"
-
-#: src/updates_ui.py:159
-msgid "Try a different search."
-msgstr "Попробуйте другой запрос."
-
-#: src/updates_ui.py:293
-msgid "{size} to download."
-msgstr "Нужно скачать: {size}."
-
-#: src/updates_ui.py:362
-msgid "Updating {label}…"
-msgstr "Обновление {label}…"
-
-#: src/updates_ui.py:164
+#: src/service.py:83
 msgid "Everything is up to date"
 msgstr "Всё обновлено"
 
-#: src/updates_ui.py:165
-msgid "No updates were found."
-msgstr "Обновлений не найдено."
-
-#: src/updates_ui.py:205
-msgid "The password prompt may have been cancelled."
-msgstr "Возможно, запрос пароля был отменён."
-
-#: src/updates_ui.py:288
-msgid "Update {name}?"
-msgstr "Обновить {name}?"
-
-#: src/updates_ui.py:289
-msgid "Install {n} updates?"
-msgstr "Установить обновления ({n})?"
-
-#: src/updates_ui.py:296
-msgid "{name} can only update everything together, so all of its updates are included."
-msgstr "{name} может обновлять только всё сразу, поэтому включены все его обновления."
-
-#: src/updates_ui.py:384
-msgid "Installed {n} update"
-msgstr "Установлено обновлений: {n}"
-
-#: src/updates_ui.py:384
-msgid "Installed {n} updates"
-msgstr "Установлено обновлений: {n}"
-
-#: src/updates_ui.py:234
-msgid "Couldn’t check {name} for updates"
-msgstr "Не удалось проверить обновления {name}"
-
-#: src/window.py:22
-msgid "Libraries and runtimes that nothing installed needs anymore (what autoremove and flatpak uninstall --unused would clean up). Safe to remove."
-msgstr "Библиотеки и среды выполнения, которые больше не нужны ничему установленному (то, что очистили бы autoremove и flatpak uninstall --unused). Можно безопасно удалить."
-
-#: src/window.py:24
-msgid "Every package of your distribution, libraries included. Be careful in here."
-msgstr "Все пакеты вашего дистрибутива, включая библиотеки. Будьте здесь осторожны."
-
-#: src/window.py:31
-msgid "All programs"
-msgstr "Все программы"
-
-#: src/window.py:334
-msgid "Export Programs…"
-msgstr "Экспорт программ…"
-
-#: src/window.py:335
-msgid "Import Programs…"
-msgstr "Импорт программ…"
-
-#: src/window.py:339
-msgid "Preferences"
-msgstr "Настройки"
-
-#: src/window.py:340
-msgid "Keyboard Shortcuts"
-msgstr "Сочетания клавиш"
-
-#: src/window.py:341
-msgid "About Control Panel"
-msgstr "О программе «Панель управления»"
-
-#: src/window.py:788
-msgid "Show Details"
-msgstr "Показать сведения"
-
-#: src/window.py:789
-msgid "Open Install Location"
-msgstr "Открыть папку установки"
-
-#: src/window.py:792
-msgid "Copy Package Name"
-msgstr "Копировать имя пакета"
-
-#: src/window.py:795
-msgid "Uninstall…"
-msgstr "Удалить…"
-
-#: src/window.py:834
-msgid "Uninstall"
-msgstr "Удалить"
-
-#: src/window.py:1001
-msgid "Remove Unused"
-msgstr "Удалить неиспользуемые"
-
-#: src/window.py:40
-msgid "Unused dependencies"
-msgstr "Неиспользуемые зависимости"
-
-#: src/window.py:43
-msgid "System packages"
-msgstr "Системные пакеты"
-
-#: src/window.py:123
-msgid "Package"
-msgstr "Пакет"
-
-#: src/window.py:328
-msgid "Programs & Features"
-msgstr "Программы и компоненты"
-
-#: src/window.py:344
-msgid "Main menu"
-msgstr "Главное меню"
-
-#: src/window.py:358
-msgid "Select several (Ctrl+S)"
-msgstr "Выбрать несколько (Ctrl+S)"
-
-#: src/window.py:361
-msgid "Search (Ctrl+F)"
-msgstr "Поиск (Ctrl+F)"
-
-#: src/window.py:365
-msgid "Name"
-msgstr "Имя"
-
-#: src/window.py:365
-msgid "Size (largest first)"
-msgstr "Размер (сначала большие)"
-
-#: src/window.py:366
-msgid "Install date (newest first)"
-msgstr "Дата установки (сначала новые)"
-
-#: src/window.py:366
-msgid "Source"
-msgstr "Источник"
-
-#: src/window.py:369
-msgid "Sort by"
-msgstr "Сортировать по"
-
-#: src/window.py:371
-msgid "Rescan (Ctrl+R)"
-msgstr "Сканировать заново (Ctrl+R)"
-
-#: src/window.py:377
-msgid "Search by name or package…"
-msgstr "Поиск по имени или пакету…"
-
-#: src/window.py:403
-msgid "Remove All Unused…"
-msgstr "Удалить все неиспользуемые…"
-
-#: src/window.py:429
-msgid "Scanning your system…"
-msgstr "Сканирование системы…"
-
-#: src/window.py:430
-msgid "Detecting your distribution and its package managers"
-msgstr "Определение дистрибутива и его менеджеров пакетов"
-
-#: src/window.py:433
-msgid "Nothing found"
-msgstr "Ничего не найдено"
-
-#: src/window.py:434
-msgid "Couldn’t scan the system"
-msgstr "Не удалось просканировать систему"
-
-#: src/window.py:546
-msgid "Remove Unused Flatpak Runtimes"
-msgstr "Удалить неиспользуемые среды Flatpak"
-
-#: src/window.py:705
-msgid "Version"
-msgstr "Версия"
-
-#: src/window.py:706
-msgid "Size"
-msgstr "Размер"
-
-#: src/window.py:711
-msgid "Image"
-msgstr "Образ"
-
-#: src/window.py:711
-msgid "Tap"
-msgstr "Tap"
-
-#: src/window.py:712
-msgid "Folder"
-msgstr "Папка"
-
-#: src/window.py:721
-msgid "Locations"
-msgstr "Расположение"
-
-#: src/window.py:722
-msgid "Looking for files…"
-msgstr "Поиск файлов…"
-
-#: src/window.py:791
-msgid "Open Data Folder"
-msgstr "Открыть папку с данными"
-
-#: src/window.py:831
-msgid "You’ll be asked for your password to remove system packages."
-msgstr "Для удаления системных пакетов потребуется пароль."
-
-#: src/window.py:832
-msgid "This removes the program from your system."
-msgstr "Программа будет удалена из системы."
-
-#: src/window.py:990
-msgid "Some programs couldn’t be uninstalled"
-msgstr "Не удалось удалить некоторые программы"
-
-#: src/window.py:997
-msgid "Remove unused runtimes?"
-msgstr "Удалить неиспользуемые среды?"
-
-#: src/window.py:998
-msgid "Deletes Flatpak runtimes and extensions that no installed app needs anymore. This is safe and usually frees several gigabytes."
-msgstr "Удаляет среды выполнения и расширения Flatpak, которые больше не нужны ни одному приложению. Это безопасно и обычно освобождает несколько гигабайт."
-
-#: src/window.py:1027
-msgid "General"
-msgstr "Общие"
-
-#: src/window.py:1031
-msgid "Processor, graphics, memory, motherboard, storage and drivers"
-msgstr "Процессор, графика, память, материнская плата, накопители и драйверы"
-
-#: src/window.py:1040
-msgid "Language"
-msgstr "Язык"
-
-#: src/window.py:1041
-msgid "Choose the language of this app. It changes immediately."
-msgstr "Выберите язык приложения. Изменение применяется сразу."
-
-#: src/window.py:1051
-msgid "Appearance"
-msgstr "Внешний вид"
-
-#: src/window.py:1053
-msgid "Color scheme"
-msgstr "Цветовая схема"
-
-#: src/window.py:120
-msgid "Runtime"
-msgstr "Среда"
-
-#: src/window.py:120
-msgid "Dependency"
-msgstr "Зависимость"
-
-#: src/window.py:225
-msgid "Protected system package"
-msgstr "Защищённый системный пакет"
-
-#: src/window.py:661
-msgid "{n} selected"
-msgstr "Выбрано: {n}"
-
-#: src/window.py:708
-msgid "Installation"
-msgstr "Установка"
-
-#: src/window.py:708
-msgid "Remote"
-msgstr "Репозиторий"
-
-#: src/window.py:710
-msgid "Files"
-msgstr "Файлы"
-
-#: src/window.py:748
-msgid "Installed in"
-msgstr "Установлено в"
-
-#: src/window.py:748
-msgid "Your data"
-msgstr "Ваши данные"
-
-#: src/window.py:855
-msgid "Also delete app data and settings"
-msgstr "Также удалить данные и настройки приложения"
-
-#: src/window.py:855
-msgid "Looking for leftover data…"
-msgstr "Поиск оставшихся данных…"
-
-#: src/window.py:897
-msgid "Checking what else would be removed…"
-msgstr "Проверка того, что ещё будет удалено…"
-
-#: src/window.py:975
-msgid "Deleting leftover data…"
-msgstr "Удаление оставшихся данных…"
-
-#: src/window.py:1014
-msgid "Unused runtimes removed"
-msgstr "Неиспользуемые среды удалены"
-
-#: src/window.py:1014
-msgid "Couldn’t remove unused runtimes"
-msgstr "Не удалось удалить неиспользуемые среды"
-
-#: src/window.py:1044
-msgid "Same as the system"
-msgstr "Как в системе"
-
-#: src/window.py:34
-msgid "{name} apps"
-msgstr "Приложения {name}"
-
-#: src/window.py:639
-msgid "All tidy!"
-msgstr "Всё чисто!"
-
-#: src/window.py:640
-msgid "Nothing installed here"
-msgstr "Здесь ничего не установлено"
-
-#: src/window.py:642
-msgid "No unused dependencies were found."
-msgstr "Неиспользуемых зависимостей не найдено."
-
-#: src/window.py:643
-msgid "No programs of this kind were found."
-msgstr "Программ такого типа не найдено."
-
-#: src/window.py:888
-msgid "No leftover data found"
-msgstr "Оставшихся данных не найдено"
-
-#: src/window.py:920
-msgid "Couldn’t check what else would be removed."
-msgstr "Не удалось проверить, что ещё будет удалено."
-
-#: src/window.py:1019
-msgid "Removing unused runtimes…"
-msgstr "Удаление неиспользуемых сред…"
-
-#: src/window.py:1054
-msgid "Light"
-msgstr "Светлая"
-
-#: src/window.py:1054
-msgid "Dark"
-msgstr "Тёмная"
-
-#: src/window.py:1084
-msgid "Search"
-msgstr "Поиск"
-
-#: src/window.py:1084
-msgid "Select several programs"
-msgstr "Выбрать несколько программ"
-
-#: src/window.py:1085
-msgid "Rescan"
-msgstr "Сканировать заново"
-
-#: src/window.py:1085
+#: src/service.py:83
+msgid "Not checked for updates yet"
+msgstr "Обновления ещё не проверялись"
+
+#: src/service.py:89
+msgid "Open Control Panel"
+msgstr "Открыть Панель управления"
+
+#: src/service.py:96
 msgid "Quit"
 msgstr "Выход"
 
-#: src/window.py:222
+#: src/service.py:157
+msgid "Not now"
+msgstr "Не сейчас"
+
+#: src/service.py:157
+msgid "Control Panel is installing or removing something. Try again when it is finished."
+msgstr "Панель управления что-то устанавливает или удаляет. Повторите попытку, когда она закончит."
+
+#: src/service.py:80
+msgid "{n} update available"
+msgstr "Доступно обновлений: {n}"
+
+#: src/service.py:80
+msgid "{n} updates available"
+msgstr "Доступно обновлений: {n}"
+
+#: src/service.py:94
+msgid "Check for Updates"
+msgstr "Проверить обновления"
+
+#: src/service.py:95
+msgid "Update Everything"
+msgstr "Обновить всё"
+
+#: src/service.py:197
+msgid "Open"
+msgstr "Открыть"
+
+#: src/service.py:209
+msgid "Installing programs"
+msgstr "Установка программ"
+
+#: src/service.py:73
+msgid "Updating {label}…"
+msgstr "Обновление {label}…"
+
+#: src/service.py:160
+msgid "This system can’t be updated from Control Panel."
+msgstr "Эту систему нельзя обновить из Панели управления."
+
+#: src/service.py:164
+msgid "Some updates couldn’t be installed"
+msgstr "Некоторые обновления не удалось установить"
+
+#: src/service.py:174
+msgid "Click to see them, or choose “Update Everything” in the tray menu."
+msgstr "Нажмите, чтобы посмотреть их, или выберите «Обновить всё» в меню значка."
+
+#: src/service.py:171
+msgid "No updates were found."
+msgstr "Обновлений не найдено."
+
+#: src/service.py:168
+msgid "Installed {n} update"
+msgstr "Установлено обновлений: {n}"
+
+#: src/service.py:168
+msgid "Installed {n} updates"
+msgstr "Установлено обновлений: {n}"
+
+#: src/state.py:16
+msgid "Once a day"
+msgstr "Раз в день"
+
+#: src/state.py:16
+msgid "Once a week"
+msgstr "Раз в неделю"
+
+#: src/state.py:17
+msgid "Once a month"
+msgstr "Раз в месяц"
+
+#: src/state.py:17
+msgid "Only when I ask"
+msgstr "Только вручную"
+
+#: src/ui/discover_ui.py:12
+msgid "Music and video"
+msgstr "Музыка и видео"
+
+#: src/ui/discover_ui.py:12
+msgid "Games"
+msgstr "Игры"
+
+#: src/ui/discover_ui.py:12
+msgid "Graphics and photos"
+msgstr "Графика и фото"
+
+#: src/ui/discover_ui.py:13
+msgid "Internet and chat"
+msgstr "Интернет и общение"
+
+#: src/ui/discover_ui.py:13
+msgid "Office"
+msgstr "Офис"
+
+#: src/ui/discover_ui.py:13
+msgid "Education"
+msgstr "Образование"
+
+#: src/ui/discover_ui.py:14
+msgid "Programming"
+msgstr "Программирование"
+
+#: src/ui/discover_ui.py:14
+msgid "Science"
+msgstr "Наука"
+
+#: src/ui/discover_ui.py:14
+msgid "Health and fitness"
+msgstr "Здоровье и спорт"
+
+#: src/ui/discover_ui.py:15
+msgid "Tools"
+msgstr "Инструменты"
+
+#: src/ui/discover_ui.py:15
+msgid "System"
+msgstr "Система"
+
+#: src/ui/discover_ui.py:49
+msgid "Installations in the last month"
+msgstr "Установок за последний месяц"
+
+#: src/ui/discover_ui.py:61
+msgid "Installed"
+msgstr "Установлено"
+
+#: src/ui/discover_ui.py:61
+msgid "Install"
+msgstr "Установить"
+
+#: src/ui/discover_ui.py:81
+msgid "Categories"
+msgstr "Категории"
+
+#: src/ui/discover_ui.py:93
+msgid "Previous page"
+msgstr "Предыдущая страница"
+
+#: src/ui/discover_ui.py:94
+msgid "Next page"
+msgstr "Следующая страница"
+
+#: src/ui/discover_ui.py:227
+msgid "See all"
+msgstr "Показать все"
+
+#: src/ui/discover_ui.py:43
+msgid "{n} a month"
+msgstr "{n} в месяц"
+
+#: src/ui/discover_ui.py:118
+msgid "Discover"
+msgstr "Обзор"
+
+#: src/ui/discover_ui.py:240
+msgid "Try Again"
+msgstr "Повторить"
+
+#: src/ui/discover_ui.py:212
+msgid "Page {n} of {total}"
+msgstr "Страница {n} из {total}"
+
+#: src/ui/discover_ui.py:213
+msgid "Page {n}"
+msgstr "Страница {n}"
+
+#: src/ui/discover_ui.py:238
+msgid "Couldn’t load this. Check your internet connection."
+msgstr "Не удалось загрузить. Проверьте подключение к интернету."
+
+#: src/ui/discover_ui.py:245
+msgid "No programs of this kind were found."
+msgstr "Программ такого типа не найдено."
+
+#: src/ui/exchange.py:118
+msgid "Choose the programs to save. The file lists them so they can be installed again with Import; AppImage files are stored inside it."
+msgstr "Выберите программы для сохранения. Файл содержит их список, чтобы их можно было снова установить через «Импорт»; файлы AppImage сохраняются внутри."
+
+#: src/ui/exchange.py:58
+msgid "Close"
+msgstr "Закрыть"
+
+#: src/ui/exchange.py:120
+msgid "Export programs"
+msgstr "Экспорт программ"
+
+#: src/ui/exchange.py:120
+msgid "Export…"
+msgstr "Экспортировать…"
+
+#: src/ui/exchange.py:153
+msgid "Exporting…"
+msgstr "Экспорт…"
+
+#: src/ui/exchange.py:216
+msgid "Import programs"
+msgstr "Импорт программ"
+
+#: src/ui/exchange.py:217
+msgid "Import"
+msgstr "Импортировать"
+
+#: src/ui/exchange.py:253
+msgid "Starting…"
+msgstr "Запуск…"
+
+#: src/ui/exchange.py:15
+msgid "Control Panel exports"
+msgstr "Файлы экспорта Control Panel"
+
+#: src/ui/exchange.py:15
+msgid "All files"
+msgstr "Все файлы"
+
+#: src/ui/exchange.py:67
+msgid "Select All"
+msgstr "Выбрать все"
+
+#: src/ui/exchange.py:68
+msgid "Clear"
+msgstr "Сбросить"
+
+#: src/ui/exchange.py:121
+msgid "Include app data and settings"
+msgstr "Включить данные и настройки приложений"
+
+#: src/ui/exchange.py:122
+msgid "Saves each program’s settings and data from your home folder. Makes the file bigger."
+msgstr "Сохраняет настройки и данные каждой программы из домашней папки. Файл станет больше."
+
+#: src/ui/exchange.py:181
+msgid "Reading…"
+msgstr "Чтение…"
+
+#: src/ui/exchange.py:198
+msgid "Already installed"
+msgstr "Уже установлено"
+
+#: src/ui/exchange.py:198
+msgid "AppImage file included"
+msgstr "Файл AppImage включён"
+
+#: src/ui/exchange.py:199
+msgid "Will be installed"
+msgstr "Будет установлено"
+
+#: src/ui/exchange.py:199
+msgid "Can’t be installed automatically"
+msgstr "Нельзя установить автоматически"
+
+#: src/ui/exchange.py:214
+msgid "Saved on {date} from {system}. Pick what to bring over; programs already installed are skipped."
+msgstr "Сохранено {date} в {system}. Выберите, что перенести; уже установленные программы пропускаются."
+
+#: src/ui/exchange.py:227
+msgid "You’ll be asked for your password to install system packages."
+msgstr "Для установки системных пакетов потребуется пароль."
+
+#: src/ui/exchange.py:158
+msgid "Couldn’t export"
+msgstr "Не удалось экспортировать"
+
+#: src/ui/exchange.py:179
+msgid "Couldn’t read this file"
+msgstr "Не удалось прочитать этот файл"
+
+#: src/ui/exchange.py:179
+msgid "Choose a file on this computer."
+msgstr "Выберите файл на этом компьютере."
+
+#: src/ui/exchange.py:220
+msgid "Restore app data and settings"
+msgstr "Восстановить данные и настройки приложений"
+
+#: src/ui/exchange.py:266
+msgid "Restoring files…"
+msgstr "Восстановление файлов…"
+
+#: src/ui/exchange.py:276
+msgid "Some things couldn’t be imported"
+msgstr "Кое-что не удалось импортировать"
+
+#: src/ui/exchange.py:285
+msgid "data restored"
+msgstr "данные восстановлены"
+
+#: src/ui/exchange.py:115
+msgid "There are no programs to export here"
+msgstr "Здесь нет программ для экспорта"
+
+#: src/ui/exchange.py:142
+msgid "Choose a folder on this computer."
+msgstr "Выберите папку на этом компьютере."
+
+#: src/ui/exchange.py:200
+msgid "{name} isn’t available on this system"
+msgstr "{name} недоступен в этой системе"
+
+#: src/ui/exchange.py:203
+msgid "{size} of data"
+msgstr "данные: {size}"
+
+#: src/ui/exchange.py:221
+msgid "{size} saved. Files with the same name in your home folder are replaced."
+msgstr "Сохранено {size}. Файлы с такими же именами в домашней папке будут заменены."
+
+#: src/ui/exchange.py:258
+msgid "Installing {label}…"
+msgstr "Установка: {label}…"
+
+#: src/ui/exchange.py:283
+msgid "Installed {n} program"
+msgstr "Установлено программ: {n}"
+
+#: src/ui/exchange.py:283
+msgid "Installed {n} programs"
+msgstr "Установлено программ: {n}"
+
+#: src/ui/exchange.py:287
+msgid "{n} files skipped"
+msgstr "Пропущено файлов: {n}"
+
+#: src/ui/exchange.py:294
+msgid "The command failed without output (the password prompt may have been cancelled)."
+msgstr "Команда завершилась с ошибкой без сообщения (возможно, запрос пароля был отменён)."
+
+#: src/ui/exchange.py:297
+msgid "Restoring files failed:"
+msgstr "Не удалось восстановить файлы:"
+
+#: src/ui/exchange.py:160
+msgid "Exported {n} programs · {size}"
+msgstr "Экспортировано программ: {n} · {size}"
+
+#: src/ui/exchange.py:163
+msgid "{n} files couldn’t be read and were left out"
+msgstr "Не удалось прочитать и сохранить файлов: {n}"
+
+#: src/ui/install_ui.py:113
+msgid "Your system hasn’t been detected yet."
+msgstr "Ваша система ещё не определена."
+
+#: src/ui/install_ui.py:352
+msgid "Some sources couldn’t be searched"
+msgstr "Не удалось выполнить поиск в некоторых источниках"
+
+#: src/ui/install_ui.py:453
+msgid "AUR packages are made by other users and nobody checks them. Look at the build script and only install what you trust."
+msgstr "Пакеты AUR создают другие пользователи, и их никто не проверяет. Посмотрите скрипт сборки и устанавливайте только то, чему доверяете."
+
+#: src/ui/install_ui.py:464
+msgid "Cancel"
+msgstr "Отмена"
+
+#: src/ui/install_ui.py:98
+msgid "Install programs"
+msgstr "Установка программ"
+
+#: src/ui/install_ui.py:99
+msgid "Show the Install section"
+msgstr "Показывать раздел «Установка»"
+
+#: src/ui/install_ui.py:148
+msgid "Search for a program, for example “video player”…"
+msgstr "Найдите программу, например «video player»…"
+
+#: src/ui/install_ui.py:162
+msgid "Sources…"
+msgstr "Источники…"
+
+#: src/ui/install_ui.py:163
+msgid "See where programs come from, and add Flatpak sources"
+msgstr "Посмотреть, откуда берутся программы, и добавить источники Flatpak"
+
+#: src/ui/install_ui.py:172
+msgid "Details"
+msgstr "Подробнее"
+
+#: src/ui/install_ui.py:180
+msgid "Flathub, the largest source of Flatpak programs, isn’t set up."
+msgstr "Flathub, крупнейший источник программ Flatpak, не настроен."
+
+#: src/ui/install_ui.py:181
+msgid "Add Flathub"
+msgstr "Добавить Flathub"
+
+#: src/ui/install_ui.py:238
+msgid "All"
+msgstr "Все"
+
+#: src/ui/install_ui.py:282
+msgid "What are you looking for?"
+msgstr "Что вы ищете?"
+
+#: src/ui/install_ui.py:409
+msgid "Source"
+msgstr "Источник"
+
+#: src/ui/install_ui.py:409
+msgid "Package"
+msgstr "Пакет"
+
+#: src/ui/install_ui.py:409
+msgid "Version"
+msgstr "Версия"
+
+#: src/ui/install_ui.py:410
+msgid "To download"
+msgstr "Нужно скачать"
+
+#: src/ui/install_ui.py:411
+msgid "Repository"
+msgstr "Репозиторий"
+
+#: src/ui/install_ui.py:412
+msgid "Publisher"
+msgstr "Издатель"
+
+#: src/ui/install_ui.py:447
+msgid "This snap isn’t isolated: it can access your whole system."
+msgstr "Этот snap не изолирован: он имеет доступ ко всей системе."
+
+#: src/ui/install_ui.py:449
+msgid "You’ll be asked for your password."
+msgstr "Потребуется ввести пароль."
+
+#: src/ui/install_ui.py:286
+msgid "Searching…"
+msgstr "Поиск…"
+
+#: src/ui/install_ui.py:289
+msgid "No results"
+msgstr "Ничего не найдено"
+
+#: src/ui/install_ui.py:290
+msgid "Try a different search."
+msgstr "Попробуйте другой запрос."
+
+#: src/ui/install_ui.py:361
+msgid "Couldn’t add Flathub"
+msgstr "Не удалось добавить Flathub"
+
+#: src/ui/install_ui.py:423
+msgid "Install…"
+msgstr "Установить…"
+
+#: src/ui/install_ui.py:456
+msgid "This package is marked as out of date."
+msgstr "Этот пакет отмечен как устаревший."
+
+#: src/ui/install_ui.py:64
+msgid "Install {name}"
+msgstr "Установить {name}"
+
+#: src/ui/install_ui.py:115
+msgid "Not available: no supported package manager was found on {system}."
+msgstr "Недоступно: в системе {system} не найден поддерживаемый менеджер пакетов."
+
+#: src/ui/install_ui.py:118
+msgid "Search for new programs and install them. On your system: {names}."
+msgstr "Поиск и установка новых программ. В вашей системе: {names}."
+
+#: src/ui/install_ui.py:278
+msgid "Searching {names}…"
+msgstr "Поиск в {names}…"
+
+#: src/ui/install_ui.py:283
+msgid "Only programs made for your system are shown, from: {names}."
+msgstr "Показаны только программы для вашей системы из источников: {names}."
+
+#: src/ui/install_ui.py:429
+msgid "Show web page"
+msgstr "Открыть веб-страницу"
+
+#: src/ui/install_ui.py:439
+msgid "Install {name}?"
+msgstr "Установить {name}?"
+
+#: src/ui/install_ui.py:440
+msgid "From {source}. Other packages it needs are installed too."
+msgstr "Источник: {source}. Другие необходимые пакеты также будут установлены."
+
+#: src/ui/install_ui.py:441
+msgid "From {source}."
+msgstr "Источник: {source}."
+
+#: src/ui/install_ui.py:443
+msgid "{size} to download."
+msgstr "Нужно скачать: {size}."
+
+#: src/ui/install_ui.py:462
+msgid "Show build script"
+msgstr "Показать скрипт сборки"
+
+#: src/ui/install_ui.py:481
+msgid "{name} couldn’t be installed"
+msgstr "Не удалось установить {name}"
+
+#: src/ui/install_ui.py:279
+msgid "Couldn’t search {names}."
+msgstr "Не удалось выполнить поиск в {names}."
+
+#: src/ui/install_ui.py:363
+msgid "Flathub was added"
+msgstr "Flathub добавлен"
+
+#: src/ui/reset_ui.py:15
+msgid "Delete Data"
+msgstr "Удалить данные"
+
+#: src/ui/reset_ui.py:11
+msgid "This deletes its settings, logins and everything else it has saved in its own folder. The program stays installed and opens like the first time. This can’t be undone."
+msgstr "Будут удалены настройки, входы в учётные записи и всё остальное, что программа сохранила в своей папке. Программа останется и откроется как в первый раз. Это нельзя отменить."
+
+#: src/ui/reset_ui.py:20
+msgid "Looking for files…"
+msgstr "Поиск файлов…"
+
+#: src/ui/reset_ui.py:11
+msgid "Reset {name}?"
+msgstr "Сбросить {name}?"
+
+#: src/ui/reset_ui.py:29
+msgid "It has no saved data: it already opens like the first time."
+msgstr "Сохранённых данных нет: программа и так откроется как в первый раз."
+
+#: src/ui/reset_ui.py:45
+msgid "Couldn’t reset {name}"
+msgstr "Не удалось сбросить {name}"
+
+#: src/ui/reset_ui.py:34
+msgid "{name} is open. Close it completely first."
+msgstr "Программа {name} открыта. Сначала полностью закройте её."
+
+#: src/ui/reset_ui.py:48
+msgid "{name} was reset"
+msgstr "Программа {name} сброшена"
+
+#: src/ui/sources_ui.py:11
+msgid "The largest source of Flatpak programs"
+msgstr "Крупнейший источник программ Flatpak"
+
+#: src/ui/sources_ui.py:13
+msgid "Test versions of programs on Flathub"
+msgstr "Тестовые версии программ с Flathub"
+
+#: src/ui/sources_ui.py:15
+msgid "Programs made for elementary OS"
+msgstr "Программы для elementary OS"
+
+#: src/ui/sources_ui.py:17
+msgid "Programs made for the COSMIC desktop"
+msgstr "Программы для рабочего стола COSMIC"
+
+#: src/ui/sources_ui.py:19
+msgid "Daily test versions of GNOME programs"
+msgstr "Ежедневные тестовые версии программ GNOME"
+
+#: src/ui/sources_ui.py:93
+msgid "Programs from all of these are found when you search."
+msgstr "Поиск находит программы из всех этих источников."
+
+#: src/ui/sources_ui.py:113
+msgid "Add a Flatpak source"
+msgstr "Добавить источник Flatpak"
+
+#: src/ui/sources_ui.py:114
+msgid "Only add sources you trust: their programs run on your computer. Added for your user only."
+msgstr "Добавляйте только те источники, которым доверяете: их программы запускаются на вашем компьютере. Добавляются только для вашего пользователя."
+
+#: src/ui/sources_ui.py:151
+msgid "Remove"
+msgstr "Удалить"
+
+#: src/ui/sources_ui.py:172
+msgid "Package sources"
+msgstr "Источники пакетов"
+
+#: src/ui/sources_ui.py:121
+msgid "Other source: address ending in .flatpakrepo"
+msgstr "Другой источник: адрес, заканчивающийся на .flatpakrepo"
+
+#: src/ui/sources_ui.py:130
+msgid "This address can’t be used"
+msgstr "Этот адрес нельзя использовать"
+
+#: src/ui/sources_ui.py:131
+msgid "It must start with https:// and end in .flatpakrepo. You usually find it on the website of the program or store."
+msgstr "Он должен начинаться с https:// и заканчиваться на .flatpakrepo. Обычно его можно найти на сайте программы или магазина."
+
+#: src/ui/sources_ui.py:149
+msgid "Its programs are no longer found when you search. You can add it again later."
+msgstr "Его программы больше не будут находиться при поиске. Позже источник можно добавить снова."
+
+#: src/ui/sources_ui.py:95
+msgid "For all users"
+msgstr "Для всех пользователей"
+
+#: src/ui/sources_ui.py:95
+msgid "Only for you"
+msgstr "Только для вас"
+
+#: src/ui/sources_ui.py:97
+msgid "Your distribution only shows some of its programs"
+msgstr "Ваш дистрибутив показывает только часть программ"
+
+#: src/ui/sources_ui.py:117
+msgid "Add"
+msgstr "Добавить"
+
+#: src/ui/sources_ui.py:137
+msgid "Couldn’t add {name}"
+msgstr "Не удалось добавить {name}"
+
+#: src/ui/sources_ui.py:144
+msgid "{n} installed program comes from it. Uninstall it first:"
+msgstr "Из него установлено программ: {n}. Сначала удалите:"
+
+#: src/ui/sources_ui.py:144
+msgid "{n} installed programs come from it. Uninstall them first:"
+msgstr "Из него установлено программ: {n}. Сначала удалите их:"
+
+#: src/ui/sources_ui.py:57
+msgid "Couldn’t read the sources"
+msgstr "Не удалось прочитать источники"
+
+#: src/ui/sources_ui.py:77
+msgid "Flatpak isn’t installed"
+msgstr "Flatpak не установлен"
+
+#: src/ui/sources_ui.py:78
+msgid "Install the package “flatpak” with your system’s package manager to use it."
+msgstr "Чтобы использовать его, установите пакет «flatpak» через менеджер пакетов вашей системы."
+
+#: src/ui/sources_ui.py:81
+msgid "Snap has only this store; others can’t be added."
+msgstr "У Snap есть только этот магазин; другие добавить нельзя."
+
+#: src/ui/sources_ui.py:84
+msgid "Snap isn’t installed"
+msgstr "Snap не установлен"
+
+#: src/ui/sources_ui.py:85
+msgid "Install the package “snapd” with your system’s package manager to use the Snap Store. Not every distribution offers it."
+msgstr "Чтобы использовать Snap Store, установите пакет «snapd» через менеджер пакетов вашей системы. Он есть не во всех дистрибутивах."
+
+#: src/ui/sources_ui.py:89
+msgid "Your system"
+msgstr "Ваша система"
+
+#: src/ui/sources_ui.py:90
+msgid "These use the repositories set up in your operating system."
+msgstr "Они используют репозитории, настроенные в вашей системе."
+
+#: src/ui/sources_ui.py:99
+msgid "Not signed: changes made by others wouldn’t be noticed"
+msgstr "Без подписи: изменения, внесённые посторонними, останутся незамеченными"
+
+#: src/ui/sources_ui.py:109
+msgid "No sources are set up yet"
+msgstr "Источники ещё не настроены"
+
+#: src/ui/sources_ui.py:146
+msgid "{name} is in use"
+msgstr "Источник {name} используется"
+
+#: src/ui/sources_ui.py:148
+msgid "Remove {name}?"
+msgstr "Удалить {name}?"
+
+#: src/ui/sources_ui.py:103
+msgid "Remove {name}"
+msgstr "Удалить {name}"
+
+#: src/ui/sources_ui.py:117
+msgid "Add {name}"
+msgstr "Добавить {name}"
+
+#: src/ui/sources_ui.py:136
+msgid "{name} was added"
+msgstr "Источник {name} добавлен"
+
+#: src/ui/sources_ui.py:160
+msgid "Couldn’t remove {name}"
+msgstr "Не удалось удалить {name}"
+
+#: src/ui/sources_ui.py:159
+msgid "{name} was removed"
+msgstr "Источник {name} удалён"
+
+#: src/ui/sysinfo_window.py:23
+msgid "Desktop computer"
+msgstr "Настольный компьютер"
+
+#: src/ui/sysinfo_window.py:23
+msgid "Laptop"
+msgstr "Ноутбук"
+
+#: src/ui/sysinfo_window.py:23
+msgid "Tablet"
+msgstr "Планшет"
+
+#: src/ui/sysinfo_window.py:24
+msgid "Server"
+msgstr "Сервер"
+
+#: src/ui/sysinfo_window.py:24
+msgid "Virtual machine"
+msgstr "Виртуальная машина"
+
+#: src/ui/sysinfo_window.py:25
+msgid "NVMe SSD"
+msgstr "NVMe SSD"
+
+#: src/ui/sysinfo_window.py:25
+msgid "SSD"
+msgstr "SSD"
+
+#: src/ui/sysinfo_window.py:25
+msgid "Hard disk"
+msgstr "Жёсткий диск"
+
+#: src/ui/sysinfo_window.py:25
+msgid "USB drive"
+msgstr "USB-накопитель"
+
+#: src/ui/sysinfo_window.py:26
+msgid "Memory card"
+msgstr "Карта памяти"
+
+#: src/ui/sysinfo_window.py:27
+msgid "Charging"
+msgstr "Заряжается"
+
+#: src/ui/sysinfo_window.py:27
+msgid "On battery"
+msgstr "От батареи"
+
+#: src/ui/sysinfo_window.py:27
+msgid "Full"
+msgstr "Заряжена"
+
+#: src/ui/sysinfo_window.py:28
+msgid "Plugged in, not charging"
+msgstr "Подключено, не заряжается"
+
+#: src/ui/sysinfo_window.py:15
+msgid "Graphics"
+msgstr "Графика"
+
+#: src/ui/sysinfo_window.py:16
+msgid "Network"
+msgstr "Сеть"
+
+#: src/ui/sysinfo_window.py:17
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+#: src/ui/sysinfo_window.py:18
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+#: src/ui/sysinfo_window.py:19
+msgid "Audio"
+msgstr "Звук"
+
+#: src/ui/sysinfo_window.py:20
+msgid "Storage"
+msgstr "Накопители"
+
+#: src/ui/sysinfo_window.py:21
+msgid "USB"
+msgstr "USB"
+
+#: src/ui/sysinfo_window.py:81
+msgid "No driver in use"
+msgstr "Драйвер не используется"
+
+#: src/ui/sysinfo_window.py:98
+msgid "Operating system"
+msgstr "Операционная система"
+
+#: src/ui/sysinfo_window.py:103
+msgid "Processor"
+msgstr "Процессор"
+
+#: src/ui/sysinfo_window.py:115
+msgid "Memory"
+msgstr "Память"
+
+#: src/ui/sysinfo_window.py:121
+msgid "Motherboard"
+msgstr "Материнская плата"
+
+#: src/ui/sysinfo_window.py:125
+msgid "Displays"
+msgstr "Мониторы"
+
+#: src/ui/sysinfo_window.py:142
+msgid "Battery"
+msgstr "Батарея"
+
+#: src/ui/sysinfo_window.py:155
+msgid "Drivers"
+msgstr "Драйверы"
+
+#: src/ui/sysinfo_window.py:60
+msgid "{d} d {h} h"
+msgstr "{d} д {h} ч"
+
+#: src/ui/sysinfo_window.py:61
+msgid "{h} h {m} min"
+msgstr "{h} ч {m} мин"
+
+#: src/ui/sysinfo_window.py:61
+msgid "{m} min"
+msgstr "{m} мин"
+
+#: src/ui/sysinfo_window.py:82
+msgid "included in the kernel"
+msgstr "входит в ядро"
+
+#: src/ui/sysinfo_window.py:83
+msgid "proprietary"
+msgstr "проприетарный"
+
+#: src/ui/sysinfo_window.py:103
+msgid "Unknown"
+msgstr "Неизвестно"
+
+#: src/ui/sysinfo_window.py:268
+msgid "System Information"
+msgstr "Сведения о системе"
+
+#: src/ui/sysinfo_window.py:274
+msgid "Refresh"
+msgstr "Обновить"
+
+#: src/ui/sysinfo_window.py:277
+msgid "Copy as text, for example to ask for help"
+msgstr "Скопировать как текст, например чтобы попросить о помощи"
+
+#: src/ui/sysinfo_window.py:283
+msgid "Looking at your computer…"
+msgstr "Изучаем ваш компьютер…"
+
+#: src/ui/sysinfo_window.py:285
+msgid "Couldn’t read the system information"
+msgstr "Не удалось получить сведения о системе"
+
+#: src/ui/sysinfo_window.py:96
+msgid "On"
+msgstr "Включено"
+
+#: src/ui/sysinfo_window.py:96
+msgid "Off"
+msgstr "Выключено"
+
+#: src/ui/sysinfo_window.py:99
+msgid "Desktop"
+msgstr "Рабочий стол"
+
+#: src/ui/sysinfo_window.py:99
+msgid "Kernel"
+msgstr "Ядро"
+
+#: src/ui/sysinfo_window.py:100
+msgid "Architecture"
+msgstr "Архитектура"
+
+#: src/ui/sysinfo_window.py:100
+msgid "Computer name"
+msgstr "Имя компьютера"
+
+#: src/ui/sysinfo_window.py:101
+msgid "Firmware"
+msgstr "Прошивка"
+
+#: src/ui/sysinfo_window.py:101
+msgid "Secure Boot"
+msgstr "Безопасная загрузка"
+
+#: src/ui/sysinfo_window.py:104
+msgid "Cores"
+msgstr "Ядра"
+
+#: src/ui/sysinfo_window.py:104
+msgid "Threads"
+msgstr "Потоки"
+
+#: src/ui/sysinfo_window.py:105
+msgid "Maximum speed"
+msgstr "Макс. частота"
+
+#: src/ui/sysinfo_window.py:106
+msgid "L3 cache"
+msgstr "Кэш L3"
+
+#: src/ui/sysinfo_window.py:107
+msgid "Virtualization"
+msgstr "Виртуализация"
+
+#: src/ui/sysinfo_window.py:110
+msgid "Video memory"
+msgstr "Видеопамять"
+
+#: src/ui/sysinfo_window.py:110
+msgid "Driver"
+msgstr "Драйвер"
+
+#: src/ui/sysinfo_window.py:122
+msgid "Revision"
+msgstr "Ревизия"
+
+#: src/ui/sysinfo_window.py:122
+msgid "Firmware version"
+msgstr "Версия прошивки"
+
+#: src/ui/sysinfo_window.py:123
+msgid "Firmware date"
+msgstr "Дата прошивки"
+
+#: src/ui/sysinfo_window.py:123
+msgid "Firmware maker"
+msgstr "Разработчик прошивки"
+
+#: src/ui/sysinfo_window.py:126
+msgid "{n} display"
+msgstr "Мониторов: {n}"
+
+#: src/ui/sysinfo_window.py:126
+msgid "{n} displays"
+msgstr "Мониторов: {n}"
+
+#: src/ui/sysinfo_window.py:136
+msgid "Not connected"
+msgstr "Не подключено"
+
+#: src/ui/sysinfo_window.py:138
+msgid "{n} adapter"
+msgstr "Адаптеров: {n}"
+
+#: src/ui/sysinfo_window.py:138
+msgid "{n} adapters"
+msgstr "Адаптеров: {n}"
+
+#: src/ui/sysinfo_window.py:143
+msgid "Status"
+msgstr "Состояние"
+
+#: src/ui/sysinfo_window.py:143
+msgid "Model"
+msgstr "Модель"
+
+#: src/ui/sysinfo_window.py:144
+msgid "Health"
+msgstr "Состояние"
+
+#: src/ui/sysinfo_window.py:144
+msgid "Charge cycles"
+msgstr "Циклы зарядки"
+
+#: src/ui/sysinfo_window.py:174
+msgid "Display"
+msgstr "Монитор"
+
+#: src/ui/sysinfo_window.py:378
+msgid "System disk"
+msgstr "Системный диск"
+
+#: src/ui/sysinfo_window.py:452
+msgid "Running for {time}"
+msgstr "Время работы: {time}"
+
+#: src/ui/sysinfo_window.py:456
+msgid "{used} of {total} in use"
+msgstr "Занято {used} из {total}"
+
+#: src/ui/sysinfo_window.py:488
+msgid "Copied"
+msgstr "Скопировано"
+
+#: src/ui/sysinfo_window.py:107
+msgid "Supported"
+msgstr "Поддерживается"
+
+#: src/ui/sysinfo_window.py:116
+msgid "Installed memory"
+msgstr "Установлено"
+
+#: src/ui/sysinfo_window.py:116
+msgid "Usable"
+msgstr "Доступно"
+
+#: src/ui/sysinfo_window.py:117
+msgid "Slots in use"
+msgstr "Занято слотов"
+
+#: src/ui/sysinfo_window.py:128
+msgid "{free} free of {total}"
+msgstr "Свободно {free} из {total}"
+
+#: src/ui/sysinfo_window.py:136
+msgid "Connected"
+msgstr "Подключено"
+
+#: src/ui/sysinfo_window.py:119
+msgid "Module"
+msgstr "Модуль"
+
+#: src/ui/sysinfo_window.py:139
+msgid "Wired"
+msgstr "Проводная"
+
+#: src/ui/sysinfo_window.py:117
+msgid "{used} of {total}"
+msgstr "{used} из {total}"
+
+#: src/ui/updates_ui.py:121
+msgid "A small helper keeps running after you close this window, and starts when you log in. It looks for updates, can install them, and opens this window."
+msgstr "Небольшая программа продолжает работать после закрытия этого окна и запускается при входе в систему. Она ищет обновления, может устанавливать их и открывает это окно."
+
+#: src/ui/updates_ui.py:106
+msgid "You can always look yourself with “Check for Updates”."
+msgstr "Вы всегда можете сделать это сами кнопкой «Проверить обновления»."
+
+#: src/ui/updates_ui.py:165
+msgid "Update All"
+msgstr "Обновить всё"
+
+#: src/ui/updates_ui.py:199
+msgid "Update Selected"
+msgstr "Обновить выбранные"
+
+#: src/ui/updates_ui.py:199
+msgid "Uninstall Selected"
+msgstr "Удалить выбранные"
+
+#: src/ui/updates_ui.py:250
+msgid "Updates"
+msgstr "Обновления"
+
+#: src/ui/updates_ui.py:389
+msgid "Don’t turn off the computer until it is finished."
+msgstr "Не выключайте компьютер до завершения."
+
+#: src/ui/updates_ui.py:398
+msgid "Update"
+msgstr "Обновить"
+
+#: src/ui/updates_ui.py:98
+msgid "Show the Updates section"
+msgstr "Показывать раздел «Обновления»"
+
+#: src/ui/updates_ui.py:104
+msgid "Look for updates"
+msgstr "Искать обновления"
+
+#: src/ui/updates_ui.py:119
+msgid "Background"
+msgstr "Фоновая работа"
+
+#: src/ui/updates_ui.py:120
+msgid "Show an icon in the system tray"
+msgstr "Показывать значок в системном лотке"
+
+#: src/ui/updates_ui.py:124
+msgid "Your desktop doesn’t show tray icons at the moment. On GNOME, install the extension “AppIndicator and KStatusNotifierItem Support”."
+msgstr "Сейчас ваш рабочий стол не показывает такие значки. В GNOME установите расширение «AppIndicator and KStatusNotifierItem Support»."
+
+#: src/ui/updates_ui.py:150
+msgid "Check for new versions of your system and programs, and install them here."
+msgstr "Ищите новые версии системы и программ и устанавливайте их здесь."
+
+#: src/ui/updates_ui.py:179
+msgid "Checking for updates…"
+msgstr "Проверка обновлений…"
+
+#: src/ui/updates_ui.py:179
+msgid "This can take a minute."
+msgstr "Это может занять минуту."
+
+#: src/ui/updates_ui.py:186
+msgid "All updates"
+msgstr "Все обновления"
+
+#: src/ui/updates_ui.py:196
+msgid "Programs"
+msgstr "Программы"
+
+#: src/ui/updates_ui.py:197
+msgid "Disk space used"
+msgstr "Занято на диске"
+
+#: src/ui/updates_ui.py:198
+msgid "Last checked"
+msgstr "Последняя проверка"
+
+#: src/ui/updates_ui.py:198
+msgid "Biggest"
+msgstr "Самая большая"
+
+#: src/ui/updates_ui.py:209
+msgid "For {names}, this shows what your system already knows. “Check for Updates” looks for newer versions and asks for your password."
+msgstr "Для {names} здесь показано то, что система уже знает. «Проверить обновления» ищет более новые версии и запрашивает пароль."
+
+#: src/ui/updates_ui.py:433
+msgid "Show details"
+msgstr "Показать подробности"
+
+#: src/ui/updates_ui.py:490
+msgid "Please wait until the installation is finished."
+msgstr "Дождитесь завершения установки."
+
+#: src/ui/updates_ui.py:92
+msgid "Updates are being installed in the background. Please wait."
+msgstr "Обновления устанавливаются в фоновом режиме. Подождите."
+
+#: src/ui/updates_ui.py:148
+msgid "Not available: {system} can’t be updated from this app."
+msgstr "Недоступно: {system} нельзя обновить из этого приложения."
+
+#: src/ui/updates_ui.py:137
+msgid "Couldn’t change the background service"
+msgstr "Не удалось изменить фоновую службу"
+
+#: src/ui/updates_ui.py:287
+msgid "The password prompt may have been cancelled."
+msgstr "Возможно, запрос пароля был отменён."
+
+#: src/ui/updates_ui.py:375
+msgid "Update {name}?"
+msgstr "Обновить {name}?"
+
+#: src/ui/updates_ui.py:376
+msgid "Install {n} updates?"
+msgstr "Установить обновления ({n})?"
+
+#: src/ui/updates_ui.py:383
+msgid "{name} can only update everything together, so all of its updates are included."
+msgstr "{name} может обновлять только всё сразу, поэтому включены все его обновления."
+
+#: src/ui/updates_ui.py:236
+msgid "Press “Check for Updates” to look for them."
+msgstr "Нажмите «Проверить обновления», чтобы найти их."
+
+#: src/ui/updates_ui.py:317
+msgid "Couldn’t check {name} for updates"
+msgstr "Не удалось проверить обновления {name}"
+
+#: src/ui/window.py:25
+msgid "Libraries and runtimes that nothing installed needs anymore (what autoremove and flatpak uninstall --unused would clean up). Safe to remove."
+msgstr "Библиотеки и среды выполнения, которые больше не нужны ничему установленному (то, что очистили бы autoremove и flatpak uninstall --unused). Можно безопасно удалить."
+
+#: src/ui/window.py:27
+msgid "Every package of your distribution, libraries included. Be careful in here."
+msgstr "Все пакеты вашего дистрибутива, включая библиотеки. Будьте здесь осторожны."
+
+#: src/ui/window.py:34
+msgid "All programs"
+msgstr "Все программы"
+
+#: src/ui/window.py:338
+msgid "Export Programs…"
+msgstr "Экспорт программ…"
+
+#: src/ui/window.py:339
+msgid "Import Programs…"
+msgstr "Импорт программ…"
+
+#: src/ui/window.py:343
+msgid "Preferences"
+msgstr "Настройки"
+
+#: src/ui/window.py:344
+msgid "Keyboard Shortcuts"
+msgstr "Сочетания клавиш"
+
+#: src/ui/window.py:345
+msgid "About Control Panel"
+msgstr "О программе «Панель управления»"
+
+#: src/ui/window.py:848
+msgid "Show Details"
+msgstr "Показать сведения"
+
+#: src/ui/window.py:849
+msgid "Open Install Location"
+msgstr "Открыть папку установки"
+
+#: src/ui/window.py:852
+msgid "Copy Package Name"
+msgstr "Копировать имя пакета"
+
+#: src/ui/window.py:857
+msgid "Uninstall…"
+msgstr "Удалить…"
+
+#: src/ui/window.py:896
+msgid "Uninstall"
+msgstr "Удалить"
+
+#: src/ui/window.py:1071
+msgid "Remove Unused"
+msgstr "Удалить неиспользуемые"
+
+#: src/ui/window.py:43
+msgid "Unused dependencies"
+msgstr "Неиспользуемые зависимости"
+
+#: src/ui/window.py:46
+msgid "System packages"
+msgstr "Системные пакеты"
+
+#: src/ui/window.py:332
+msgid "Programs & Features"
+msgstr "Программы и компоненты"
+
+#: src/ui/window.py:348
+msgid "Main menu"
+msgstr "Главное меню"
+
+#: src/ui/window.py:362
+msgid "Select several (Ctrl+S)"
+msgstr "Выбрать несколько (Ctrl+S)"
+
+#: src/ui/window.py:365
+msgid "Search (Ctrl+F)"
+msgstr "Поиск (Ctrl+F)"
+
+#: src/ui/window.py:369
+msgid "Name"
+msgstr "Имя"
+
+#: src/ui/window.py:369
+msgid "Size (largest first)"
+msgstr "Размер (сначала большие)"
+
+#: src/ui/window.py:370
+msgid "Install date (newest first)"
+msgstr "Дата установки (сначала новые)"
+
+#: src/ui/window.py:373
+msgid "Sort by"
+msgstr "Сортировать по"
+
+#: src/ui/window.py:375
+msgid "Rescan (Ctrl+R)"
+msgstr "Сканировать заново (Ctrl+R)"
+
+#: src/ui/window.py:381
+msgid "Search by name or package…"
+msgstr "Поиск по имени или пакету…"
+
+#: src/ui/window.py:407
+msgid "Remove All Unused…"
+msgstr "Удалить все неиспользуемые…"
+
+#: src/ui/window.py:433
+msgid "Scanning your system…"
+msgstr "Сканирование системы…"
+
+#: src/ui/window.py:434
+msgid "Detecting your distribution and its package managers"
+msgstr "Определение дистрибутива и его менеджеров пакетов"
+
+#: src/ui/window.py:437
+msgid "Nothing found"
+msgstr "Ничего не найдено"
+
+#: src/ui/window.py:438
+msgid "Couldn’t scan the system"
+msgstr "Не удалось просканировать систему"
+
+#: src/ui/window.py:555
+msgid "Remove Unused Flatpak Runtimes"
+msgstr "Удалить неиспользуемые среды Flatpak"
+
+#: src/ui/window.py:760
+msgid "Size"
+msgstr "Размер"
+
+#: src/ui/window.py:765
+msgid "Image"
+msgstr "Образ"
+
+#: src/ui/window.py:765
+msgid "Tap"
+msgstr "Tap"
+
+#: src/ui/window.py:766
+msgid "Folder"
+msgstr "Папка"
+
+#: src/ui/window.py:775
+msgid "Locations"
+msgstr "Расположение"
+
+#: src/ui/window.py:851
+msgid "Open Data Folder"
+msgstr "Открыть папку с данными"
+
+#: src/ui/window.py:856
+msgid "Reset App…"
+msgstr "Сбросить приложение…"
+
+#: src/ui/window.py:893
+msgid "You’ll be asked for your password to remove system packages."
+msgstr "Для удаления системных пакетов потребуется пароль."
+
+#: src/ui/window.py:894
+msgid "This removes the program from your system."
+msgstr "Программа будет удалена из системы."
+
+#: src/ui/window.py:1060
+msgid "Some programs couldn’t be uninstalled"
+msgstr "Не удалось удалить некоторые программы"
+
+#: src/ui/window.py:1067
+msgid "Remove unused runtimes?"
+msgstr "Удалить неиспользуемые среды?"
+
+#: src/ui/window.py:1068
+msgid "Deletes Flatpak runtimes and extensions that no installed app needs anymore. This is safe and usually frees several gigabytes."
+msgstr "Удаляет среды выполнения и расширения Flatpak, которые больше не нужны ни одному приложению. Это безопасно и обычно освобождает несколько гигабайт."
+
+#: src/ui/window.py:1097
+msgid "General"
+msgstr "Общие"
+
+#: src/ui/window.py:1101
+msgid "Processor, graphics, memory, motherboard, storage and drivers"
+msgstr "Процессор, графика, память, материнская плата, накопители и драйверы"
+
+#: src/ui/window.py:1112
+msgid "Language"
+msgstr "Язык"
+
+#: src/ui/window.py:1113
+msgid "Choose the language of this app. It changes immediately."
+msgstr "Выберите язык приложения. Изменение применяется сразу."
+
+#: src/ui/window.py:1123
+msgid "Appearance"
+msgstr "Внешний вид"
+
+#: src/ui/window.py:1125
+msgid "Color scheme"
+msgstr "Цветовая схема"
+
+#: src/ui/window.py:123
+msgid "Runtime"
+msgstr "Среда"
+
+#: src/ui/window.py:123
+msgid "Dependency"
+msgstr "Зависимость"
+
+#: src/ui/window.py:228
+msgid "Protected system package"
+msgstr "Защищённый системный пакет"
+
+#: src/ui/window.py:715
+msgid "{n} selected"
+msgstr "Выбрано: {n}"
+
+#: src/ui/window.py:762
+msgid "Installation"
+msgstr "Установка"
+
+#: src/ui/window.py:762
+msgid "Remote"
+msgstr "Репозиторий"
+
+#: src/ui/window.py:764
+msgid "Files"
+msgstr "Файлы"
+
+#: src/ui/window.py:783
+msgid "Delete its data and settings, but keep it installed"
+msgstr "Удалить данные и настройки, но оставить приложение"
+
+#: src/ui/window.py:808
+msgid "Installed in"
+msgstr "Установлено в"
+
+#: src/ui/window.py:808
+msgid "Your data"
+msgstr "Ваши данные"
+
+#: src/ui/window.py:917
+msgid "Also delete app data and settings"
+msgstr "Также удалить данные и настройки приложения"
+
+#: src/ui/window.py:917
+msgid "Looking for leftover data…"
+msgstr "Поиск оставшихся данных…"
+
+#: src/ui/window.py:959
+msgid "Checking what else would be removed…"
+msgstr "Проверка того, что ещё будет удалено…"
+
+#: src/ui/window.py:1040
+msgid "Deleting leftover data…"
+msgstr "Удаление оставшихся данных…"
+
+#: src/ui/window.py:1084
+msgid "Unused runtimes removed"
+msgstr "Неиспользуемые среды удалены"
+
+#: src/ui/window.py:1084
+msgid "Couldn’t remove unused runtimes"
+msgstr "Не удалось удалить неиспользуемые среды"
+
+#: src/ui/window.py:1116
+msgid "Same as the system"
+msgstr "Как в системе"
+
+#: src/ui/window.py:37
+msgid "{name} apps"
+msgstr "Приложения {name}"
+
+#: src/ui/window.py:693
+msgid "All tidy!"
+msgstr "Всё чисто!"
+
+#: src/ui/window.py:694
+msgid "Nothing installed here"
+msgstr "Здесь ничего не установлено"
+
+#: src/ui/window.py:696
+msgid "No unused dependencies were found."
+msgstr "Неиспользуемых зависимостей не найдено."
+
+#: src/ui/window.py:950
+msgid "No leftover data found"
+msgstr "Оставшихся данных не найдено"
+
+#: src/ui/window.py:982
+msgid "Couldn’t check what else would be removed."
+msgstr "Не удалось проверить, что ещё будет удалено."
+
+#: src/ui/window.py:1089
+msgid "Removing unused runtimes…"
+msgstr "Удаление неиспользуемых сред…"
+
+#: src/ui/window.py:1126
+msgid "Light"
+msgstr "Светлая"
+
+#: src/ui/window.py:1126
+msgid "Dark"
+msgstr "Тёмная"
+
+#: src/ui/window.py:1156
+msgid "Search"
+msgstr "Поиск"
+
+#: src/ui/window.py:1156
+msgid "Select several programs"
+msgstr "Выбрать несколько программ"
+
+#: src/ui/window.py:1157
+msgid "Rescan"
+msgstr "Сканировать заново"
+
+#: src/ui/window.py:225
 msgid "Update it in a terminal: {command}"
 msgstr "Обновите в терминале: {command}"
 
-#: src/window.py:223
+#: src/ui/window.py:226
 msgid "Update {name}"
 msgstr "Обновить {name}"
 
-#: src/window.py:226
+#: src/ui/window.py:229
 msgid "Uninstall {name}"
 msgstr "Удалить {name}"
 
-#: src/window.py:757
+#: src/ui/window.py:817
 msgid "Open in file manager"
 msgstr "Открыть в файловом менеджере"
 
-#: src/window.py:826
+#: src/ui/window.py:888
 msgid "Uninstall {name}?"
 msgstr "Удалить {name}?"
 
-#: src/window.py:827
+#: src/ui/window.py:889
 msgid "Uninstall {n} programs?"
 msgstr "Удалить программ: {n}?"
 
-#: src/window.py:922
+#: src/ui/window.py:984
 msgid "Nothing else depends on this."
 msgstr "Больше ничто от этого не зависит."
 
-#: src/window.py:970
+#: src/ui/window.py:1035
 msgid "Removing {label}…"
 msgstr "Удаление: {label}…"
 
-#: src/window.py:533
+#: src/ui/window.py:541
 msgid "Couldn’t read {name} packages"
 msgstr "Не удалось прочитать пакеты {name}"
 
-#: src/window.py:764
+#: src/ui/window.py:824
 msgid "No install folder or user data found"
 msgstr "Папка установки и данные пользователя не найдены"
 
-#: src/window.py:811
+#: src/ui/window.py:873
 msgid "No install folder found"
 msgstr "Папка установки не найдена"
 
-#: src/window.py:812
+#: src/ui/window.py:874
 msgid "No data folder found for this program"
 msgstr "Для этой программы папка с данными не найдена"
 
-#: src/window.py:882
+#: src/ui/window.py:944
 msgid "{count} folder · {size} — turn on to choose what to delete"
 msgstr "Папок: {count} · {size} — включите, чтобы выбрать, что удалить"
 
-#: src/window.py:882
+#: src/ui/window.py:944
 msgid "{count} folders · {size} — turn on to choose what to delete"
 msgstr "Папок: {count} · {size} — включите, чтобы выбрать, что удалить"
 
-#: src/window.py:915
+#: src/ui/window.py:977
 msgid "This would also remove protected system packages: {names}"
 msgstr "При этом были бы удалены и защищённые системные пакеты: {names}"
 
-#: src/window.py:986
+#: src/ui/window.py:1056
 msgid "Uninstalled {n} program"
 msgstr "Удалена программа: {n}"
 
-#: src/window.py:986
+#: src/ui/window.py:1056
 msgid "Uninstalled {n} programs"
 msgstr "Удалено программ: {n}"
 
-#: src/window.py:928
+#: src/ui/window.py:990
 msgid "{n} package(s) depend on it and will also be removed:"
 msgstr "Пакетов, зависящих от этого и подлежащих удалению: {n}:"
 
-#: src/window.py:931
+#: src/ui/window.py:993
 msgid "{n} dependency(ies) no longer needed:"
 msgstr "Зависимостей, которые больше не нужны: {n}:"
 

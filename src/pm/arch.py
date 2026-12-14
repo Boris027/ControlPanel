@@ -1,10 +1,13 @@
 """Pacman (Arch, Manjaro, EndeavourOS, CachyOS, SteamOS…) and the AUR."""
 import glob
+import json
 import os
 import re
 import threading
+import urllib.parse
+import urllib.request
 
-from .base import (Manager, N_, apply_launchers, dirs_from_filelist, desktop_apps, item, mark_unused, mtime, parse_size, query, read_text,
+from .base import (MAX_RESULTS, OUTDATED, Manager, N_, apply_launchers, available, best_matches, rank, dirs_from_filelist, desktop_apps, item, mark_unused, mtime, parse_size, query, read_text,
                    run, update, which)
 
 LOCAL = "/var/lib/pacman/local"
@@ -86,6 +89,18 @@ class Pacman(Manager):
     def can_install(self, e):
         return super().can_install(e) and not e.extra.get("foreign")  # foreign = not in the repositories
 
+    def can_search(self, system):
+        return system.get("id") != "steamos"  # its system partition is read-only
+
+    def search(self, words, system):
+        rows = re.findall(r"^([^\s/]+)/(\S+) (\S+).*\n    (.*)$", query(["pacman", "-Ss"], ok=(0, 1)), re.M)
+        return [available("pacman", name, name, summary=summary, version=version,
+                          extra={"package": name, "repository": repo})
+                for name, summary, version, repo in best_matches(words, ((n, s, v, r) for r, n, v, s in rows))]
+
+    def install_hint(self, output):
+        return OUTDATED if re.search(r"failed retrieving file|error: 404|failed to retrieve", output) else ""
+
     def scan(self, system):
         system["aur_helper"] = os.path.basename(which(*AUR_HELPERS) or "")
         aur_separate = bool(which(*AUR_HELPERS))
@@ -139,7 +154,47 @@ class Aur(Pacman):
         return [update("aur", name, name, new, old, protected=True, extra={"command": command})
                 for name, old, new in _parse_updates(query([helper, "-Qua"], ok=(0, 1)))]  # 1: none
 
-    install_cmd = None  # AUR helpers need a terminal (they call sudo themselves)
+    install_cmd = None  # "Import" doesn't build them: nobody has looked at their build scripts
+
+    # -- "Install" section: the user sees a warning and the build script first
+    _BUILD = {"yay": ("yay", "-Sa", "--noconfirm", "--needed", "--sudo", "pkexec"),
+              "paru": ("paru", "-Sa", "--noconfirm", "--skipreview", "--needed", "--sudo", "pkexec")}
+
+    def can_search(self, system):
+        return (Pacman.can_search(self, system) and system.get("aur_helper") in self._BUILD
+                and not system.get("root"))  # makepkg refuses to run as root
+
+    @staticmethod
+    def _ask(path):
+        req = urllib.request.Request("https://aur.archlinux.org/rpc/v5/" + path, headers={"User-Agent": "AUR client"})
+        with urllib.request.urlopen(req, timeout=30) as answer:
+            return json.load(answer)
+
+    def search(self, words, system):
+        word = urllib.parse.quote(max(words, key=len), safe="")  # the server takes one
+        data = self._ask(f"search/{word}?by=name-desc")
+        if data.get("error"):  # too many results
+            data = self._ask(f"search/{word}?by=name")
+            if data.get("error"):
+                data = self._ask("info?arg[]=" + urllib.parse.quote("-".join(words), safe=""))
+        found = []
+        for p in data.get("results", []):
+            score = rank(words, p.get("Description"), p["Name"])
+            if score is not None:
+                found.append((score, -(p.get("NumVotes") or 0), p["Name"], p))
+        return [available("aur", p["Name"], p["Name"], summary=p.get("Description") or "", version=p.get("Version", ""),
+                          extra={"package": p["Name"], "base": p.get("PackageBase") or p["Name"],
+                                 "votes": p.get("NumVotes") or 0, "outdated": bool(p.get("OutOfDate"))})
+                for _s, _v, _n, p in sorted(found, key=lambda f: f[:3])[:MAX_RESULTS]]
+
+    def can_get(self, e):
+        return all(re.fullmatch(self.name_re, str(v)) for v in (e.pkg, e.extra.get("base", e.pkg)))
+
+    def get_steps(self, e, system):
+        return [(list(self._BUILD[system["aur_helper"]]), [e.pkg], [e])]
+
+    def needs_root_install(self, entries, system):
+        return False  # it asks for the password itself, when the package is built
 
     def scan(self, system):
         return [dict(i, source="aur", key=f"aur:{i['pkg']}") for i in _pacman_db() if i["extra"]["foreign"]]

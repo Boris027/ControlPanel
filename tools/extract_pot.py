@@ -15,7 +15,7 @@ PO = os.path.join(ROOT, "po")
 
 def extract():
     found = {}
-    for path in sorted(glob.glob(os.path.join(ROOT, "src", "*.py")) + glob.glob(os.path.join(ROOT, "src", "pm", "*.py"))):
+    for path in sorted(glob.glob(os.path.join(ROOT, "src", "*.py")) + glob.glob(os.path.join(ROOT, "src", "*", "*.py"))):
         tree = ast.parse(open(path, encoding="utf-8").read())
         rel = os.path.relpath(path, ROOT)
         for node in ast.walk(tree):

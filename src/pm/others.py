@@ -3,7 +3,7 @@ import glob
 import os
 import re
 
-from .base import (Manager, N_, apply_launchers, desktop_apps, dirs_from_filelist, item, mark_unused, mtime, query, read_text, run,
+from .base import (OUTDATED, Manager, N_, apply_launchers, available, best_matches, desktop_apps, dirs_from_filelist, item, mark_unused, mtime, query, read_text, run,
                    to_int, update, which)
 
 
@@ -23,6 +23,17 @@ class Apk(Manager):
 
     def refused(self, output):
         return "packages are not removed" in output
+
+    def can_search(self, system):
+        return True
+
+    def search(self, words, system):
+        rows = re.findall(r"^(\S+)-(\d\S*-r\d+) - (.*)$", query(["apk", "search", "-v"]), re.M)
+        return [available("apk", name, name, summary=summary, version=version)
+                for name, summary, version in best_matches(words, ((n, s, v) for n, v, s in rows))]
+
+    def get_steps(self, e, system):
+        return [(["apk", "add", "--update-cache"], [e.pkg], [e])]
 
     def detect(self, system):
         return bool(which("apk")) and os.path.exists(APK_DB)
@@ -92,6 +103,18 @@ class Xbps(Manager):
     def detect(self, system):
         return bool(which("xbps-query"))
 
+    def can_search(self, system):
+        return True
+
+    def search(self, words, system):
+        # "[-] name-version   summary"; -M: with fresh package lists, kept in memory only
+        rows = re.findall(r"^\[.\] (\S+)-([^-\s]+) +(.*)$", query(["xbps-query", "-MRs", ""]), re.M)
+        return [available("xbps", name, name, summary=summary, version=version)
+                for name, summary, version in best_matches(words, ((n, s, v) for n, v, s in rows))]
+
+    def install_hint(self, output):
+        return OUTDATED if re.search(r"unresolvable shlib|unresolved shlib|xbps-install -Su|must be updated", output) else ""
+
     def scan(self, system):
         keep = {"base-system", "xbps", "glibc", "musl", "runit-void", "bash", "coreutils", "dracut", "linux",
                 "linux-base", "eudev", "shadow", "util-linux", "polkit", "base-files", "void-repo-nonfree"}
@@ -146,6 +169,15 @@ VDB = "/var/db/pkg"
 _VER = re.compile(r"^(.+?)-(\d+(?:\.\d+)*[a-z]?(?:_(?:alpha|beta|pre|rc|p)\d*)*(?:-r\d+)?)$")
 
 
+def _version_key(version):
+    """Sorts Gentoo versions: 1.9 < 1.10_rc1 < 1.10 < 1.10-r1."""
+    out = []
+    for part in re.findall(r"\d+|_alpha|_beta|_pre|_rc|[a-z]+|_p", version):
+        out.append((2, int(part)) if part.isdigit() else
+                   (-1, ["_alpha", "_beta", "_pre", "_rc"].index(part)) if part in ("_alpha", "_beta", "_pre", "_rc") else (1, 0))
+    return out + [(0, 0)]
+
+
 class Portage(Manager):
     id = "portage"
     label = "Portage"
@@ -160,10 +192,45 @@ class Portage(Manager):
     def refused(self, output):
         return "No packages selected for removal" in output
 
+    def can_search(self, system):
+        return True
+
+    @staticmethod
+    def _repositories():
+        return glob.glob("/var/db/repos/*/metadata/md5-cache") + glob.glob("/usr/portage/metadata/md5-cache")
+
+    def search(self, words, system):
+        accepted = set(run(["portageq", "envvar", "ACCEPT_KEYWORDS"]).split())
+        newest = {}
+        for cache in self._repositories():
+            for path in glob.iglob(f"{cache}/*-*/*") if accepted else ():
+                m = _VER.match(os.path.basename(path))
+                if not m:
+                    continue
+                text = read_text(path)
+                offered = re.search(r"^KEYWORDS=(.*)$", text, re.M)
+                offered = set(offered.group(1).split()) if offered else set()
+                # only versions released for this architecture (and "testing" ones only if the user accepts those)
+                if not ("**" in accepted or offered & accepted):
+                    continue
+                atom, key = f"{os.path.basename(os.path.dirname(path))}/{m.group(1)}", _version_key(m.group(2))
+                if atom not in newest or key > newest[atom][0]:
+                    desc = re.search(r"^DESCRIPTION=(.*)$", text, re.M)
+                    newest[atom] = (key, m.group(2), desc.group(1) if desc else "")
+        if not newest:
+            raise RuntimeError("No package lists found. Run: sudo emerge --sync")
+        by_name = {}  # the same name can exist in several categories
+        for atom, (_key, version, desc) in newest.items():
+            by_name.setdefault(atom.split("/")[1], []).append((atom, desc, version))
+        rows = best_matches(words, ((name, " ".join(a[1] for a in atoms)) for name, atoms in by_name.items()))
+        return [available("portage", atom, name, summary=desc, version=version)
+                for name, _desc in rows for atom, desc, version in by_name[name]]
+
+    get_note = N_("Portage builds many packages from source, so this can take hours.")
     updates = updates_os = True
     refresh_cmd = ("emerge", "--sync", "--quiet")
     update_all_cmd = ("emerge", "--ask=n", "--update", "--deep", "--newuse", "@world")
-    update_note = N_("Portage builds many packages from source, so this can take hours.")
+    update_note = get_note
 
     def check_updates(self, system, fresh):
         text = query(["emerge", "--pretend", "--update", "--deep", "--newuse", "--color=n", "@world"], timeout=1200)
@@ -219,6 +286,13 @@ class Eopkg(Manager):
     def detect(self, system):
         return bool(which("eopkg")) and os.path.isdir(EOPKG)
 
+    def can_search(self, system):
+        return True
+
+    def search(self, words, system):
+        rows = re.findall(r"^(\S+) +- (.*)$", query(["eopkg", "list-available", "--no-color"]), re.M)
+        return [available("eopkg", name, name, summary=summary.strip()) for name, summary in best_matches(words, rows)]
+
     def scan(self, system):
         summaries = {}
         for line in run(["eopkg", "list-installed"]).splitlines():
@@ -257,6 +331,7 @@ class Eopkg(Manager):
 
 # ------------------------------------------------------------------- slackware
 SLACK = "/var/log/packages"
+SLACKPKG = "/var/lib/slackpkg/pkglist"  # exists after the first "slackpkg update"
 
 
 class Slackware(Manager):
@@ -268,10 +343,35 @@ class Slackware(Manager):
     cat_title = N_("Slackware packages")
     remove_cmd = ("removepkg",)
 
+    get_note = N_("Slackware doesn’t install the other packages this one may need.")
+
     def detect(self, system):
         return bool(which("removepkg")) and os.path.isdir(SLACK)
 
+    def can_search(self, system):
+        return bool(system.get("slackpkg"))
+
+    def search(self, words, system):
+        about = {name: text for name, text in re.findall(  # "nano: nano (Pico editor clone)"
+            r"^PACKAGE DESCRIPTION:\s*\n([^:\s]+): (.*)$", read_text(os.path.dirname(SLACKPKG) + "/PACKAGES.TXT"), re.M)}
+        rows = []
+        for line in read_text(SLACKPKG).splitlines():  # repository name version arch build full-name folder type
+            cols = line.split()
+            if len(cols) >= 6:
+                rows.append((cols[1], about.get(cols[1], ""), cols[2], cols[4], cols[0], cols[5]))
+        rows.sort(key=lambda r: r[4] != "patches")  # security fixes replace the original package
+        return [available("slackware", full, name, summary=summary, version=f"{version}-{build}",
+                          extra={"package": name, "repository": repo})
+                for name, summary, version, build, repo, full in best_matches(words, rows)]
+
+    def can_get(self, e):
+        return re.fullmatch(self.name_re, e.pkg) is not None
+
+    def get_steps(self, e, system):  # the full name: slackpkg would also install packages with similar names
+        return [(["slackpkg", "-batch=on", "-default_answer=y", "install"], [e.pkg], [e])]
+
     def scan(self, system):
+        system["slackpkg"] = bool(which("slackpkg")) and os.path.exists(SLACKPKG)
         keep = {"aaa_base", "aaa_libraries", "aaa_glibc-solibs", "aaa_terminfo", "glibc-solibs", "glibc", "pkgtools",
                 "bash", "coreutils", "etc", "sysvinit", "sysvinit-scripts", "kernel-generic", "kernel-huge",
                 "shadow", "util-linux", "elogind", "polkit", "slackpkg"}

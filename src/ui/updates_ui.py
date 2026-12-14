@@ -2,10 +2,12 @@
 import time
 from collections import deque
 
-from gi.repository import Adw, GLib, Gtk
+from gi.repository import Adw, Gio, GLib, Gtk
 
 import backend
 import exchange
+import launcher
+import state
 from i18n import _, load_settings, ngettext, save_settings
 from pm import registry
 
@@ -20,16 +22,19 @@ class UpdatesMixin:
 
     def _init_updates(self):
         self.updates_wanted = bool(load_settings().get("updates", False))  # the setting
-        self._updates_row = None
+        self._updates_row = self._interval_row = None
         self.updates = []
         self.update_errors = {}
         self.last_check = 0      # when the last check finished
         self.last_fresh = False  # package lists were downloaded since the app was started
         self.restart_needed = False
-        self.updating = False
+        self.updating = False    # updates or programs are being installed
         self._checking = False
         self._check_again = None
         self._quiet = False      # sidebar changes that the user didn't make
+        self._stored = {"time": 0, "installed": 0}  # what we know of the file shared with the background service
+        self._state_monitor = Gio.File.new_for_path(state.path()).monitor_file(Gio.FileMonitorFlags.WATCH_MOVES, None)
+        self._state_monitor.connect("changed", lambda *_a: self._state_changed())
         self.connect("close-request", self._on_close_request)
 
     @property
@@ -40,12 +45,52 @@ class UpdatesMixin:
     def _take_over_updates(self, old):
         for name in ("updates", "update_errors", "last_check", "last_fresh", "restart_needed"):
             setattr(self, name, getattr(old, name))
+        self._stored = old._stored
         for u in self.updates:
             u.selected = False
 
-    def _check_if_unknown(self):
-        if not self.last_check:
+    # -------------------------------------------------- shared with the background service
+    def check_if_due(self):
+        """After a scan: show what the last check found, and look again if the schedule says so."""
+        if not self.updates_enabled:
+            return
+        self._load_updates()
+        if state.is_due(state.load(), state.interval()):
             self.check_updates()
+
+    def _load_updates(self):
+        from window import Program
+        data = self._stored = state.load()
+        if not data["time"]:
+            return
+        self.update_errors = data["errors"]
+        self.last_check = data["time"]
+        self.restart_needed = self.restart_needed or data["restart"]
+        self.restart_banner.set_revealed(self.restart_needed)
+        self._set_updates([Program(u) for u in data["updates"] if u["source"] in registry.BY_ID])
+
+    def _store_updates(self):
+        state.save(time=self.last_check, updates=[state.record(u) for u in self.updates], errors=self.update_errors,
+                   restart=self.restart_needed, system=self.system["pretty"])
+        self._stored = state.load()
+
+    def _state_changed(self):
+        """The file was written: by us, or by the background service."""
+        data = state.load()
+        if data == self._stored or not self.updates_enabled or self.updating:
+            return
+        if data["installed"] != self._stored["installed"]:
+            self._stored = data
+            self.load()  # it installed updates: the list of programs has other versions now (again, if it is scanning)
+        elif not self._checking and not self._scanning:
+            self._load_updates()
+
+    def lock_system(self):
+        """The lock for installing or removing something, or None (and a message) while the service is busy with it."""
+        lock = state.install_lock()
+        if lock is None:
+            self.toasts.add_toast(Adw.Toast(title=_("Updates are being installed in the background. Please wait.")))
+        return lock
 
     # ------------------------------------------------------------------ UI
     def _updates_preferences(self):
@@ -54,7 +99,42 @@ class UpdatesMixin:
         self._refresh_updates_row()
         row.connect("notify::active", lambda r, _p: r.is_sensitive() and self.set_updates_enabled(r.get_active()))
         group.add(row)
+        titles = [_(title) for _id, title, _s in state.INTERVALS]
+        ids = [i[0] for i in state.INTERVALS]
+        when = self._interval_row = Adw.ComboRow(title=_("Look for updates"), model=Gtk.StringList.new(titles),
+                                                 selected=ids.index(state.interval()))
+        when.set_subtitle(_("You can always look yourself with “Check for Updates”."))
+        when.connect("notify::selected", lambda r, _p: self._set_interval(ids[r.get_selected()]))
+        self._refresh_updates_row()
+        group.add(when)
         return group
+
+    def _set_interval(self, value):
+        data = load_settings()
+        if state.interval(data) != value:
+            data["update_interval"] = value
+            save_settings(data)
+
+    def _tray_preferences(self):
+        group = Adw.PreferencesGroup(title=_("Background"))
+        row = Adw.SwitchRow(title=_("Show an icon in the system tray"), active=bool(load_settings().get("tray")))
+        text = _("A small helper keeps running after you close this window, and starts when you log in. It looks for "
+                 "updates, can install them, and opens this window.")
+        if not launcher.name_has_owner(launcher.WATCHER):
+            text += " " + _("Your desktop doesn’t show tray icons at the moment. On GNOME, install the extension "
+                            "“AppIndicator and KStatusNotifierItem Support”.")
+        row.set_subtitle(GLib.markup_escape_text(text))
+        row.connect("notify::active", lambda r, _p: self.set_tray_enabled(r.get_active()))
+        group.add(row)
+        return group
+
+    def set_tray_enabled(self, on):
+        data = load_settings()
+        if bool(data.get("tray")) != on:
+            data["tray"] = on
+            save_settings(data)
+            exchange.in_background(lambda: launcher.set_background(on), lambda _res, err: err and exchange.show_problems(
+                self, _("Couldn’t change the background service"), "", err))
 
     def _refresh_updates_row(self):
         """The switch can only be used once the system is known and supported. Also called after each scan."""
@@ -71,6 +151,8 @@ class UpdatesMixin:
         row.set_subtitle(GLib.markup_escape_text(text))
         row.set_sensitive(supported)
         row.set_active(self.updates_enabled)
+        if self._interval_row:
+            self._interval_row.set_sensitive(self.updates_enabled)
 
     def _build_restart_banner(self):
         self.restart_banner = Adw.Banner(title=_("Restart your computer to finish updating."))
@@ -97,16 +179,6 @@ class UpdatesMixin:
         page = Adw.StatusPage(title=_("Checking for updates…"), description=_("This can take a minute."))
         page.set_child(Adw.Spinner(width_request=48, height_request=48))
         self.stack.add_named(page, "checking")
-
-    def _sidebar_header(self, row, before):
-        """Headings "Installed" and "Updates" – only if both exist."""
-        here = is_updates(row.cat_id)
-        if not self.updates_enabled or (before is not None and is_updates(before.cat_id) == here):
-            row.set_header(None)
-            return
-        head = Gtk.Label(label=_("Updates") if here else _("Installed"), xalign=0)
-        head.add_css_class("sidebar-heading")
-        row.set_header(head)
 
     def _update_categories(self):
         if not self.updates_enabled:
@@ -141,8 +213,7 @@ class UpdatesMixin:
         """The updates half of _update_view()."""
         from window import fmt_size
         self.stat_size.value.set_label(fmt_size(total))
-        self.stat_big.value.set_label(GLib.DateTime.new_from_unix_local(int(self.last_check)).format("%H:%M")
-                                      if self.last_check else "—")
+        self.stat_big.value.set_label(self._last_checked())
         self.check_btn.set_sensitive(not self._checking and not self._scanning)
         self.update_btn.set_sensitive(not self._checking and not self._scanning and any(
             self._predicate(u) and not u.protected for u in self.updates))
@@ -160,10 +231,19 @@ class UpdatesMixin:
             elif failed:
                 self.empty.set_title(_("Couldn’t check for updates"))
                 self.empty.set_description(failed)
+            elif not self.last_check:
+                self.empty.set_title(_("Not checked for updates yet"))
+                self.empty.set_description(_("Press “Check for Updates” to look for them."))
             else:
                 self.empty.set_title(_("Everything is up to date"))
                 self.empty.set_description(_("No updates were found."))
             self.stack.set_visible_child_name("empty")
+
+    def _last_checked(self):
+        if not self.last_check:
+            return "—"
+        when, now = GLib.DateTime.new_from_unix_local(int(self.last_check)), GLib.DateTime.new_now_local()
+        return when.format("%H:%M" if when.format("%F") == now.format("%F") else "%x")
 
     @staticmethod
     def _manager_name(mid):
@@ -182,6 +262,8 @@ class UpdatesMixin:
         if self.system is not None:
             self._set_updates(self.updates if on else [])
         self.restart_banner.set_revealed(on and self.restart_needed)
+        if self._interval_row:
+            self._interval_row.set_sensitive(on)
         if on:
             self.check_updates()
 
@@ -225,6 +307,7 @@ class UpdatesMixin:
         # A manager that couldn't be asked keeps what was known about it.
         kept = [u for u in self.updates if u.source in self.update_errors or "" in self.update_errors]
         self._set_updates(kept + [Program(d) for d in data["updates"]])
+        self._store_updates()
         problems = {self._manager_name(i): text for i, text in self.update_errors.items()}
         problems.update({name: text for name, text in refused.items() if name not in problems})
         if problems and fresh:
@@ -236,17 +319,16 @@ class UpdatesMixin:
 
     def _set_updates(self, updates):
         """Replace the known updates and show them. Programs stay untouched."""
-        from window import build_categories
         for u in self.updates:
             if u.selected:
                 u.selected = False
         self.updates = updates
         self._link_updates()
         first = len(self.programs)
-        self.categories = build_categories() + self._update_categories()
+        self.categories = self._all_categories()
         self._quiet = True
         try:
-            self.store.splice(first, self.store.get_n_items() - first, updates)
+            self.store.splice(first, self.store.get_n_items() - first, self.updates)
             self._rebuild_sidebar()
         finally:
             self._quiet = False
@@ -265,11 +347,16 @@ class UpdatesMixin:
                 for name in (p.extra.get("package"), p.pkg):
                     if name:
                         installed[(p.source, p.extra.get("installation"), name)] = p
+        done = set()
         for u in self.updates:
             scope = u.extra.get("installation")
             p = installed.get((u.source, scope, u.pkg)) or installed.get((u.source, scope, u.extra.get("package")))
             if p:
                 u.link(p)
+            if p and u.version and p.version == u.version and u.source != "flatpak":
+                done.add(u)  # installed with another tool since the last check (a Flatpak may keep its version)
+        if done:
+            self.updates = [u for u in self.updates if u not in done]
 
     # ---------------------------------------------------------- installing
     def _on_batch(self, *_a):
@@ -316,13 +403,18 @@ class UpdatesMixin:
         dlg.present(self)
 
     def start_update(self, items):
-        if self.updating:
+        if not self.updating:
+            self.run_steps(backend.build_update_steps(items, self.updates), _("Updating {label}…"), self._finish_update)
+
+    def run_steps(self, steps, doing, then):
+        """Run install commands with a progress dialog, then then(results, error text). `doing`: text with {label}."""
+        lock = None if self.updating else self.lock_system()
+        if lock is None:
             return
-        steps = backend.build_update_steps(items, self.updates)
         self.updating = True
         app = self.get_application()
         cookie = app.inhibit(self, Gtk.ApplicationInhibitFlags.SUSPEND | Gtk.ApplicationInhibitFlags.LOGOUT,
-                             _("Installing updates"))
+                             _("Installing programs"))
 
         dlg = Adw.Dialog(can_close=False, content_width=620)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=32, margin_bottom=24,
@@ -359,7 +451,7 @@ class UpdatesMixin:
         def work():
             results = []
             for number, step in enumerate(steps, 1):
-                text = _("Updating {label}…").format(label=step.label)
+                text = doing.format(label=step.label)
                 GLib.idle_add(title.set_label, text if len(steps) == 1 else f"{text}  ({number}/{len(steps)})")
                 results.append(backend.run_step(step, on_line=lines.append))
             return results
@@ -369,8 +461,9 @@ class UpdatesMixin:
             if cookie:
                 app.uninhibit(cookie)
             self.updating = False
+            lock.close()
             dlg.force_close()
-            self._finish_update(results or [], err)
+            then(results or [], err)
 
         exchange.in_background(work, finished)
 
@@ -390,10 +483,11 @@ class UpdatesMixin:
                                                 "(the password prompt may have been cancelled).") for r in failed))
         gone = {i.key for r in results for i in r.done}
         self._set_updates([u for u in self.updates if u.key not in gone])
-        self.load()  # new versions; looks for updates again afterwards
+        self._store_updates()
+        self.load()  # new versions
 
     def warn_updating(self):
-        self.toasts.add_toast(Adw.Toast(title=_("Please wait until the updates are installed.")))
+        self.toasts.add_toast(Adw.Toast(title=_("Please wait until the installation is finished.")))
 
     def _on_close_request(self, *_a):
         if self.updating:

@@ -2,7 +2,7 @@
 import json
 import os
 
-from .base import Manager, N_, item, mark_unused, query, run, update, which
+from .base import Manager, N_, available, best_matches, item, mark_unused, query, run, update, which
 
 
 class Brew(Manager):
@@ -98,6 +98,24 @@ class Brew(Manager):
             if group:
                 out.append((list(self.install_cmd) + [flag], [self.install_name(e) for e in group], group))
         return out
+
+    def can_search(self, system):
+        return not system.get("root")  # Homebrew refuses to run as root
+
+    def search(self, words, system):
+        env = ["env", "HOMEBREW_NO_AUTO_UPDATE=1", "brew"]
+        names = [n for n in query(env + ["search", "--formula", max(words, key=len)], ok=(0, 1)).split("\n")
+                 if n and " " not in n]  # 1: none
+        names = [r[0] for r in best_matches(words, ((n, " ".join(words)) for n in names), 40)]
+        if not names:
+            return []
+        rows = []
+        for f in json.loads(query(env + ["info", "--json=v2", "--formula", *names], timeout=240)).get("formulae", []):
+            mac_only = any(r.get("name") == "macos" and not r.get("version") for r in f.get("requirements") or [])
+            if not f.get("disabled") and not mac_only:
+                rows.append((f["name"], f.get("desc") or "", (f.get("versions") or {}).get("stable") or "", f.get("tap") or ""))
+        return [available("brew", name, name, summary=summary, version=version, extra={"cask": False, "tap": tap})
+                for name, summary, version, tap in best_matches(words, rows)]
 
     def install_paths(self, it):
         pre = self._prefix()
