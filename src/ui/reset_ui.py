@@ -44,7 +44,7 @@ def confirm_reset(win, p):
         if err:
             exchange.show_problems(win, _("Couldn’t reset {name}").format(name=p.name), "", err)
         else:
-            win.toasts.add_toast(Adw.Toast(title=(
+            win.toasts.add_toast(Adw.Toast(use_markup=False, title=(
                 _("{name} was reset") if deleted else _("{name} is open. Close it completely first.")).format(name=p.name)))
 
     dlg.connect("response", respond)

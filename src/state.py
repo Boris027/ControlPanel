@@ -16,6 +16,7 @@ from i18n import N_
 INTERVALS = (("daily", N_("Once a day"), 86400), ("weekly", N_("Once a week"), 7 * 86400),
              ("monthly", N_("Once a month"), 30 * 86400), ("manual", N_("Only when I ask"), None))
 RETRY = 3600  # after a check in which nothing could be reached
+TIMES = ("time", "installed", "auto", "boxes")
 RECORD = ("key", "source", "pkg", "name", "summary", "version", "size", "kind", "protected", "extra")
 
 
@@ -31,7 +32,8 @@ def path():
 
 # ------------------------------------------------------------- last check
 def load():
-    """{"time", "updates": records, "errors": {manager: text}, "restart", "system", "installed"} of the last check."""
+    """{"time", "updates": records, "errors": {manager: text}, "restart", "system", "installed"} of the last check, and
+    when updates were last installed automatically: "auto" (programs) and "boxes" (Distrobox)."""
     data = {}
     try:
         with open(path(), encoding="utf-8") as f:
@@ -40,13 +42,13 @@ def load():
         pass
     if not isinstance(data, dict):
         data = {}
-    out = {"time": 0, "updates": [], "errors": {}, "restart": False, "system": "", "installed": 0}
-    out.update({k: data[k] for k in out if isinstance(data.get(k), type(out[k])) or (k in ("time", "installed")
-                                                                                   and isinstance(data.get(k), (int, float)))})
+    out = {"time": 0, "updates": [], "errors": {}, "restart": False, "system": "", "installed": 0, "auto": 0, "boxes": 0}
+    out.update({k: data[k] for k in out if isinstance(data.get(k), (int, float) if k in TIMES else type(out[k]))})
     if out["restart"] and out["time"] < boot_time():
         out["restart"] = False  # it was restarted since
-    if out["time"] > time.time() + 300:
-        out["time"] = 0  # the clock was wrong
+    for k in TIMES:
+        if out[k] > time.time() + 300:
+            out[k] = 0  # the clock was wrong
     return out
 
 
@@ -94,6 +96,19 @@ def is_due(data, chosen):
     failed = bool(data["errors"]) and not data["updates"]
     when = next_check(data["time"], chosen, failed)
     return when is not None and time.time() >= when
+
+
+def auto_interval(settings, what):
+    """How often something is updated without being asked: "auto" (programs) or "boxes". None: not at all."""
+    chosen = interval(settings) if settings.get("updates") else "manual"
+    if what == "auto":
+        return chosen if settings.get("auto_update") and chosen != "manual" else None
+    return (chosen if chosen != "manual" else "weekly") if settings.get("boxes") and settings.get("box_updates") else None
+
+
+def is_auto_due(data, settings, what):
+    chosen = auto_interval(settings, what)
+    return chosen is not None and time.time() >= next_check(data[what], chosen)
 
 
 # ------------------------------------------------------------------- lock

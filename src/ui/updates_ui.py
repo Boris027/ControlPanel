@@ -22,7 +22,7 @@ class UpdatesMixin:
 
     def _init_updates(self):
         self.updates_wanted = bool(load_settings().get("updates", False))  # the setting
-        self._updates_row = self._interval_row = None
+        self._updates_row = self._interval_row = self._auto_row = self._tray_row = None
         self.updates = []
         self.update_errors = {}
         self.last_check = 0      # when the last check finished
@@ -77,7 +77,10 @@ class UpdatesMixin:
     def _state_changed(self):
         """The file was written: by us, or by the background service."""
         data = state.load()
+        if data["boxes"] != self._stored.get("boxes") and self.boxes_enabled and self.boxes_info and not self.updating:
+            self.load_boxes()
         if data == self._stored or not self.updates_enabled or self.updating:
+            self._stored["boxes"] = data["boxes"]
             return
         if data["installed"] != self._stored["installed"]:
             self._stored = data
@@ -89,8 +92,22 @@ class UpdatesMixin:
         """The lock for installing or removing something, or None (and a message) while the service is busy with it."""
         lock = state.install_lock()
         if lock is None:
-            self.toasts.add_toast(Adw.Toast(title=_("Updates are being installed in the background. Please wait.")))
+            self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Updates are being installed in the background. Please wait.")))
         return lock
+
+    def begin_work(self):
+        """Call before changing the system: takes the lock and keeps the window open. None: not possible now, the user was
+        told. Give the result to end_work()."""
+        if self.updating:
+            self.warn_updating()
+            return None
+        lock = self.lock_system()
+        self.updating = lock is not None
+        return lock
+
+    def end_work(self, lock):
+        self.updating = False
+        lock.close()
 
     # ------------------------------------------------------------------ UI
     def _updates_preferences(self):
@@ -107,17 +124,42 @@ class UpdatesMixin:
         when.connect("notify::selected", lambda r, _p: self._set_interval(ids[r.get_selected()]))
         self._refresh_updates_row()
         group.add(when)
+        auto = self._auto_row = Adw.SwitchRow(title=_("Install updates automatically"), active=bool(load_settings().get("auto_update")))
+        auto.connect("notify::active", lambda r, _p: self.set_automatic("auto_update", r.get_active()))
+        self._refresh_auto_row()
+        group.add(auto)
         return group
+
+    def _refresh_auto_row(self):
+        if self._auto_row is None:
+            return
+        self._auto_row.set_sensitive(self.updates_enabled and state.interval() != "manual")
+        self._auto_row.set_subtitle(_("First choose how often to look for updates.") if state.interval() == "manual" else _(
+            "Everything that needs no password, for example Flatpaks. For the rest you get a notification. Uses the icon in the "
+            "system tray."))
+
+    def set_automatic(self, key, on):
+        """Switch "auto_update" or "box_updates". The helper behind the tray icon does the work, so it has to run."""
+        data = load_settings()
+        if bool(data.get(key)) == on:
+            return
+        data[key] = on
+        save_settings(data)
+        if on and not data.get("tray"):
+            if self._tray_row:
+                self._tray_row.set_active(True)
+            self.set_tray_enabled(True)
 
     def _set_interval(self, value):
         data = load_settings()
         if state.interval(data) != value:
             data["update_interval"] = value
             save_settings(data)
+        self._refresh_auto_row()
 
     def _tray_preferences(self):
         group = Adw.PreferencesGroup(title=_("Background"))
-        row = Adw.SwitchRow(title=_("Show an icon in the system tray"), active=bool(load_settings().get("tray")))
+        row = self._tray_row = Adw.SwitchRow(title=_("Show an icon in the system tray"), active=bool(load_settings().get("tray")))
         text = _("A small helper keeps running after you close this window, and starts when you log in. It looks for "
                  "updates, can install them, and opens this window.")
         if not launcher.name_has_owner(launcher.WATCHER):
@@ -133,6 +175,11 @@ class UpdatesMixin:
         if bool(data.get("tray")) != on:
             data["tray"] = on
             save_settings(data)
+            if not on:  # nothing can run by itself without it
+                for row in (self._auto_row, self._box_update_row):
+                    if row:
+                        row.set_active(False)
+                save_settings(dict(load_settings(), auto_update=False, box_updates=False))
             exchange.in_background(lambda: launcher.set_background(on), lambda _res, err: err and exchange.show_problems(
                 self, _("Couldn’t change the background service"), "", err))
 
@@ -153,6 +200,7 @@ class UpdatesMixin:
         row.set_active(self.updates_enabled)
         if self._interval_row:
             self._interval_row.set_sensitive(self.updates_enabled)
+        self._refresh_auto_row()
 
     def _build_restart_banner(self):
         self.restart_banner = Adw.Banner(title=_("Restart your computer to finish updating."))
@@ -264,6 +312,7 @@ class UpdatesMixin:
         self.restart_banner.set_revealed(on and self.restart_needed)
         if self._interval_row:
             self._interval_row.set_sensitive(on)
+        self._refresh_auto_row()
         if on:
             self.check_updates()
 
@@ -314,7 +363,7 @@ class UpdatesMixin:
             exchange.show_problems(self, _("Couldn’t check for updates"), ", ".join(problems),
                                    "\n\n".join(f"{name}: {text}" for name, text in problems.items()))
         elif problems:
-            self.toasts.add_toast(Adw.Toast(title=_("Couldn’t check {name} for updates").format(
+            self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Couldn’t check {name} for updates").format(
                 name=", ".join(problems))))
 
     def _set_updates(self, updates):
@@ -407,11 +456,11 @@ class UpdatesMixin:
             self.run_steps(backend.build_update_steps(items, self.updates), _("Updating {label}…"), self._finish_update)
 
     def run_steps(self, steps, doing, then):
-        """Run install commands with a progress dialog, then then(results, error text). `doing`: text with {label}."""
-        lock = None if self.updating else self.lock_system()
+        """Run commands with a progress dialog, then then(results, error text). `doing`: text with {label}.
+        Returns False if that isn't possible now; the user has been told."""
+        lock = self.begin_work()
         if lock is None:
-            return
-        self.updating = True
+            return False
         app = self.get_application()
         cookie = app.inhibit(self, Gtk.ApplicationInhibitFlags.SUSPEND | Gtk.ApplicationInhibitFlags.LOGOUT,
                              _("Installing programs"))
@@ -460,12 +509,12 @@ class UpdatesMixin:
             GLib.source_remove(timer)
             if cookie:
                 app.uninhibit(cookie)
-            self.updating = False
-            lock.close()
+            self.end_work(lock)
             dlg.force_close()
             then(results or [], err)
 
         exchange.in_background(work, finished)
+        return True
 
     def _finish_update(self, results, err):
         done = sum(len(r.done) for r in results)
@@ -474,11 +523,14 @@ class UpdatesMixin:
             self.restart_needed = True
             self.restart_banner.set_revealed(True)
         if done:
-            self.toasts.add_toast(Adw.Toast(title=ngettext("Installed {n} update", "Installed {n} updates",
+            self.toasts.add_toast(Adw.Toast(use_markup=False, title=ngettext("Installed {n} update", "Installed {n} updates",
                                                            done).format(n=done)))
         if failed or err:
+            body = ", ".join(r.step.label for r in failed)
+            if backend.can_repair() and any(r.step.items and r.step.items[0].source == "rpm" for r in failed):
+                body += "\n" + _("The section “Repair updates” has tools that can fix this.")
             exchange.show_problems(
-                self, _("Some updates couldn’t be installed"), ", ".join(r.step.label for r in failed),
+                self, _("Some updates couldn’t be installed"), body,
                 err or "\n\n".join(r.output or _("The command failed without output "
                                                 "(the password prompt may have been cancelled).") for r in failed))
         gone = {i.key for r in results for i in r.done}
@@ -487,7 +539,7 @@ class UpdatesMixin:
         self.load()  # new versions
 
     def warn_updating(self):
-        self.toasts.add_toast(Adw.Toast(title=_("Please wait until the installation is finished.")))
+        self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Please wait until the installation is finished.")))
 
     def _on_close_request(self, *_a):
         if self.updating:

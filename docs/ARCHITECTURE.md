@@ -22,19 +22,23 @@ Three programs share the core (`backend.py`, `pm/`, `i18n.py`, `state.py`):
 |---|---|---|
 | `main.py` + `ui/` | while the window is open | everything you see |
 | `service.py` | from login to logout, if the setting `tray` is on | tray icon, schedule, notifications; only waits |
-| `worker.py check\|refresh\|update` | seconds to minutes | looks for updates or installs them for the service |
+| `worker.py check\|refresh\|update\|auto\|boxes` | seconds to minutes | looks for updates or installs them for the service |
 
 The service uses GLib/Gio only. **Nothing outside `ui/` and `main.py` may import GTK** (a test checks this): GTK would multiply its
 memory. For the same reason it doesn't scan by itself but starts the worker, whose memory is freed when it ends.
 
 - They share `updates.json` in the cache folder (last check, updates found, errors) and watch it and the settings with file monitors.
   `state.save()` replaces the file at once. A change of `installed` tells the window to scan again.
-- `state.install_lock()` (flock) is held while anything is installed or removed, so window and service never do it at once.
+- `state.install_lock()` (flock) is held while anything is installed or removed, so window and service never do it at once. In the window,
+  `begin_work()` / `end_work()` take it and keep the window open; everything that changes the system must go through them.
 - The schedule (`state.is_due()`) compares the clock with the last check, whoever made it. The service looks every 30 minutes, because
   timers stand still during sleep. A check in which nothing could be reached is repeated after an hour.
 - Each is started on the host (`launcher.start()`), not as a child, so closing one never ends the other. The service owns the bus name
-  `dev.controlpanel.Programs.Service`; a second one exits. It controls an open window through its `show`, `show-updates` and
+  `dev.controlpanel.Programs.Service`; a second one exits. It controls an open window through its `show`, `show-updates`, `show-boxes` and
   `quit` actions.
+- **Automatic updates** (settings `auto_update`, `box_updates`): `Service.due()` picks `auto` or `boxes`, each with its own time in
+  `updates.json`. `auto` only runs steps for which `backend.is_silent()` is true (no `pkexec`, no AUR). Offline or while the
+  window is busy they do nothing and are tried again half an hour later.
 - A scheduled check never asks for a password; *Check for Updates* and *Update Everything* in the menu may.
 - `tray.py` implements StatusNotifierItem and dbusmenu directly, as the common libraries for it need GTK 3.
 
@@ -46,7 +50,8 @@ Every package manager is a `Manager` subclass (`pm/base.py`) registered in `pm/r
 |---|---|---|
 | Detection | `detect(system)` (default: any of `requires` on the extended PATH) | host |
 | Inventory | `scan(system)`, `scan_unused(items, system)` | host |
-| Locations | `install_paths(item)`, `data_paths(item)` | host |
+| Locations | `file_list(item)`, `install_paths(item)`, `data_paths(item)`, `run_commands(item)` | host |
+| Package files | `inspect_file(path, format, system)` (host); `file_steps(path, info, system)` → `[(argv, root)]` (UI) | both |
 | Removal | `steps(items, data_paths)` → `[(argv, items)]`, `needs_root(items)`, `refused(output)` | UI |
 | Updates | `check_updates(system, fresh)`, `restart_pending()` | host |
 | Updating | `can_pick(system)`, `update_steps(items, everything, system)`, `needs_restart(items, output)` | UI |
@@ -71,7 +76,7 @@ Two managers can sit on the same database: RPM (DNF) and Zypper both read `rpm`,
 
 ## Running commands on the host
 
-`backend._run()` is the only way commands are run and waited for. A small shell wrapper on the host sets the
+`backend.run_on_host()` is the only way commands are run and waited for. A small shell wrapper on the host sets the
 environment, because `flatpak-spawn` doesn't forward the app's own:
 
 - `PATH` is extended with the one the scanner found, so per-user tools work from a desktop session.
@@ -101,6 +106,10 @@ prefixes `pkexec` where root is needed (unless the app already runs as root).
   `apt-get -s remove`, `pacman -Rsp`…). If a *protected* package would go too, the button stays disabled.
 - Options that delete data (`flatpak --delete-data`, `snap --purge`) affect a whole command, so programs whose data
   must stay are removed by a separate command.
+- Managers with `cleans` also remove dependencies that nothing else needs, if the switch in the dialog is on: in `steps()`, or
+  afterwards through `clean_steps()`. What is unneeded is always the package manager's decision.
+- *Unused dependencies* leaves out protected packages, programs with a launcher and, with DNF, whatever a dry run can't remove
+  on its own. Flatpak is asked per installation: the same runtime can be used in one and unused in the other.
 - Some tools exit successfully without removing anything; `refused()` recognises that.
 - Leftover data is deleted last, and only for programs that were really removed.
 
@@ -149,6 +158,60 @@ starts again, and outdated answers are dropped.
   sources are browsed, and a distribution's Flathub filter is respected. Pages are kept until a refresh. Icons come from the
   local AppStream data where possible and are downloaded otherwise.
 - Results are `Program` objects of kind `available`; `installed` points to the installed program, if any.
+
+## Package files
+
+The desktop file registers the MIME types in `pm/formats.py`; the ones that shared-mime-info lacks are defined in
+`dev.controlpanel.Programs.mime.xml`. `package_ui.py` is the dialog, `package.py` runs on the host.
+
+- In the Flatpak, files arrive as document-portal paths. `base.real_path()` finds the real file, because root can't read the portal.
+- `formats.recognise()` compares name and first bytes. A manager's `inspect_file()` then describes the file (`base.file_info()`) from
+  its header and a dry run (`dnf install --assumeno`, `apt-get -s`, `pacman -Up`…). Nothing is changed and no code from the file runs.
+- `base.diagnose()` turns the output of a dry run or a failed installation into a reason and the missing dependencies.
+- `file_steps()` are the commands. A package is only ever installed by a package manager of its own format; nothing is converted.
+- AppImages are moved to `~/Applications`. Launcher and icon are extracted by the AppImage itself, so only after the confirmation.
+- `filetypes.py` edits the user's `mimeapps.list` when the setting is switched, and remembers the previous programs.
+
+## Starting programs
+
+*Run* in the right-click menu: `backend.run_program()` runs `runner.py` on the host. It asks the manager for the .desktop files of the package
+(`launchers()`), takes the one with the name that is shown, and starts it with `gio launch`. Entries with `Terminal=true`, and programs without a
+launcher (`run_commands()`), open in a terminal. An activation token of the window lets the new one come to the front.
+
+## Distrobox
+
+Optional, setting `boxes`. `boxes_ui.py` is a mixin of the main window, `boxes.py` has everything that needs no GTK (the worker uses it too), and
+`boxinfo.py` runs on the host.
+
+- The manifest puts the unchanged Distrobox scripts into `/app/share/distrobox`. They have to run on the host, and every container has
+  `distrobox-init`, `distrobox-export` and `distrobox-host-exec` bind-mounted by path, so that path must never change. The path of the Flatpak
+  contains its commit; therefore `boxes.script()` copies them to the data folder (`~/.var/app/<id>/data/distrobox`) when they differ.
+- **Distributions**: `distros.py` asks the servers on the host (the sandbox has no network). No version number is written down anywhere except
+  in `boxes.FIRST`, which is used until the first answer. Fedora: the last released version has the same manifest as `latest`. Ubuntu: the
+  tags of Docker Hub up to `rolling`, as long as they are supported; from Toolbx if it has that version, because those images are complete.
+  Everything else: all `*-toolbox` repositories of `toolbx` and `toolbx-images` on Quay, and of those the tags that are still rebuilt. So a
+  distribution that is added there appears too; `boxes.KNOWN` only gives it a nicer name and colour. The answer is checked and kept in
+  `distributions.json` in the data folder, and what couldn't be reached stays as it was.
+- **Images**: a tag like `latest` moves. Before creating, the image is pulled (Distrobox alone would take any old copy), and an image is
+  deleted by the id that the box was made from.
+- **Setup**: `boxes._HOOK` runs in the box before it is set up. It switches off the TPM settings of Ubuntu 26.10 and later, which fail in a
+  container without real administrator rights. If the setup fails, the end of the box's log is added to the output.
+- Boxes are read from the engine (label `manager=distrobox`), not from `distrobox list`, which is made for people.
+- Commands are small shell scripts in `boxes.py` around `distrobox create | enter | upgrade | rm`. They check first that the box exists (`enter`
+  and `upgrade` would make a new one) and afterwards what really happened (`rm` reports success for nothing; `podman stop` reports an error if a
+  terminal was open). Names and image addresses are matched against strict patterns.
+- **Deleting data**: `boxinfo.deletable()` only allows a folder that is recorded as the home of the box, at least two levels below the user's home,
+  not hidden, not reached through a link, and not overlapping with the home of another box. It is checked again on the host right
+  before. `podman unshare` is needed because `sudo` in a box makes files that belong to a sub-uid. The folder of an existing box is emptied, not
+  removed: it is a mount point.
+- The terminal is the user's own. `pm/terminals.py` knows how each one takes a command. This call and *Run* avoid `run_on_host()`,
+  whose untranslated environment would end up in the shell or program.
+- If the host has a Distrobox too, `pm/distrobox.py` lists the containers in *All programs*; its own sidebar entry is hidden while this
+  section is on.
+
+## Repairing updates (Nobara)
+
+`repair_ui.py` is offered if `nobara-sync` knows `retry-update` and `repair` (`system["nobara_repair"]`). Both run through `pkexec`.
 
 ## Export / import
 

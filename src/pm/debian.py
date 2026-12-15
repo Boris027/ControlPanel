@@ -3,8 +3,8 @@ import glob
 import os
 import re
 
-from .base import (Manager, apply_launchers, available, best_matches, dirs_from_filelist, desktop_apps, item, mark_unused, mtime, query, read_text,
-                   run, to_int, update, which, with_arch)
+from .base import (Manager, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item, mark_unused, mtime, need,
+                   query, read_text, run, to_int, update, which, with_arch)
 
 INFO = "/var/lib/dpkg/info"
 DESKTOP_RE = re.compile(r"^/usr/share/applications/[^/\n]+\.desktop$", re.M)
@@ -115,13 +115,57 @@ class Apt(Manager):
                 out.append(mark_unused(it))
         return out
 
-    def preview_argv(self, items):
-        return ["apt-get", "-s", "remove"] + self.names(items)
+    cleans = True
+
+    def steps(self, items, data_paths=None, clean=True):
+        return [([*self.remove_cmd, *(["--auto-remove"] if clean else [])] + self.names(items), items)]
+
+    # apt-get doesn't say why it removes a package, so it is asked twice: without and with unused dependencies.
+    _PREVIEW = 'apt-get -s remove "$@"; echo @@UNUSED; [ "$0" = keep ] || apt-get -s --auto-remove remove "$@"'
+
+    def preview_argv(self, items, clean=True):
+        return ["sh", "-c", self._PREVIEW, "clean" if clean else "keep"] + self.names(items)
 
     def parse_preview(self, text):
-        return [(m.group(1), "dependent") for m in re.finditer(r"^Remv (\S+)", text, re.M)]
+        before, _sep, after = text.partition("@@UNUSED")
+        needed, every = (re.findall(r"^Remv (\S+)", part, re.M) for part in (before, after))
+        return [(name, "dependent") for name in needed] + [(name, "unused") for name in every if name not in needed]
 
-    def install_paths(self, it):
+    def file_list(self, it):
         name = it["pkg"]
-        files = read_text(f"{INFO}/{name}.list").splitlines() or read_text(f"{INFO}/{name.split(':')[0]}.list").splitlines()
-        return dirs_from_filelist(files, it["extra"].get("package", name))
+        return (read_text(f"{INFO}/{name}.list") or read_text(f"{INFO}/{name.split(':')[0]}.list")).splitlines()
+
+    def inspect_file(self, path, fmt, system):
+        _code, text = ask(["dpkg-deb", "--field", path])
+        f = dict(re.findall(r"^([A-Z][\w-]*): (.*)$", text, re.M))
+        if not f.get("Package"):
+            return file_info(os.path.basename(path), error="damaged", detail=text)
+        name, version, arch = f["Package"], f.get("Version", ""), f.get("Architecture", "")
+        have = run(["dpkg-query", "-W", "-f=${db:Status-Abbrev}\t${Version}\n", f"{name}:{arch}" if arch != "all" else name])
+        have = next((line.split("\t")[1] for line in have.splitlines() if line.startswith("ii")), "")
+        info = file_info(name, version=version, summary=f.get("Description", ""), arch=arch, installed=have,
+                         size=to_int(f.get("Installed-Size")) * 1024, publisher=re.sub(r"\s*<.*", "", f.get("Maintainer", "")))
+        if have:
+            info["relation"] = "same" if have == version else "newer" if ask(
+                ["dpkg", "--compare-versions", version, "gt", have])[0] == 0 else "older"
+        if arch not in ["all", *run(["dpkg", "--print-architecture"]).split(), *run(["dpkg", "--print-foreign-architectures"]).split()]:
+            info["error"] = "arch"
+            return info
+        code, text = ask(["apt-get", "-s", "-o", "Debug::NoLocking=1", "install", *self._replace(info), path])
+        if code:
+            info["detail"] = text
+            info["error"], info["needs"] = diagnose(text)
+            return info
+        for action, pkg, old, new in re.findall(r"^(Inst|Remv) (\S+)(?: \[([^\]]*)\])?(?: \((\S+))?", text, re.M):
+            if pkg.split(":")[0] != name:
+                info["needs"].append(need(pkg, "remove" if action == "Remv" else "upgrade" if old else "install", new or old))
+        return info
+
+    @staticmethod
+    def _replace(info):
+        return {"same": ["--reinstall"], "older": ["--allow-downgrades"]}.get(info["relation"], [])
+
+    def file_steps(self, path, info, system):
+        # Only what the dialog has shown may be removed.
+        keep = [] if any(n["status"] == "remove" for n in info["needs"]) else ["--no-remove"]
+        return [([*self._UPGRADE, "install", *keep, *self._replace(info), path], True)]

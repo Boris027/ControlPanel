@@ -3,7 +3,7 @@ import json
 import os
 import re
 
-from .base import HOME, ROOT_PATH, Manager, N_, item, mtime, query, run, update, writable
+from .base import HOME, ROOT_PATH, Manager, N_, commands_in, item, mtime, query, read_text, run, update, which, writable
 
 
 class Pipx(Manager):
@@ -33,8 +33,11 @@ class Pipx(Manager):
             path = f"{self._home()}/venvs/{name}"
             items.append(item("pipx", name, name, version=main.get("package_version", ""),
                               summary=", ".join(main.get("apps", [])), date=mtime(path),
-                              extra={"path": path, "package": package, "local": "/" in spec or ":" in spec}))
+                              extra={"path": path, "package": package, "local": "/" in spec or ":" in spec, "commands": main.get("apps", [])}))
         return items
+
+    def run_commands(self, it):
+        return it["extra"].get("commands", [])
 
     def install_paths(self, it):
         return [it["extra"]["path"]]
@@ -59,11 +62,16 @@ class Uv(Manager):
                                   extra={"path": f"{tool_dir}/{name}"}))
         return items
 
-    def steps(self, items, data_paths=None):
+    def steps(self, items, data_paths=None, clean=True):
         return [(["uv", "tool", "uninstall", i.pkg], [i]) for i in items]
 
     def install_steps(self, entries, system):
         return [(list(self.install_cmd), [e.pkg], [e]) for e in entries]
+
+    def run_commands(self, it):  # every tool has its own folder, and its commands are linked from there
+        folder = run(["uv", "tool", "dir", "--bin"]).strip() or f"{HOME}/.local/bin"
+        mine = os.path.realpath(it["extra"]["path"]) + os.sep
+        return [c for c in commands_in(folder, it["pkg"]) if os.path.realpath(os.path.join(folder, c)).startswith(mine)]
 
     def install_paths(self, it):
         return [it["extra"]["path"]]
@@ -96,6 +104,9 @@ class Cargo(Manager):
 
     def install_paths(self, it):
         return [f"{it['extra']['dir']}/{b}" for b in it["extra"]["bins"]]
+
+    def run_commands(self, it):
+        return [b if which(b) else f"{it['extra']['dir']}/{b}" for b in it["extra"]["bins"]]
 
 
 class Npm(Manager):
@@ -151,7 +162,7 @@ class Npm(Manager):
         cmd = list(self.update_cmd) + [f"{i.pkg}@latest" for i in items]
         return [(self._as_root(cmd) if system.get("npm_root") else cmd, items)]
 
-    def steps(self, items, data_paths=None):
+    def steps(self, items, data_paths=None, clean=True):
         out = []
         for as_root in (False, True):
             group = [i for i in items if bool(i.extra.get("root")) == as_root]
@@ -162,3 +173,10 @@ class Npm(Manager):
 
     def install_paths(self, it):
         return [it["extra"]["path"]]
+
+    def run_commands(self, it):
+        try:
+            programs = json.loads(read_text(it["extra"]["path"] + "/package.json")).get("bin") or {}
+        except (ValueError, AttributeError):
+            return []
+        return sorted(programs) if isinstance(programs, dict) else [it["pkg"].split("/")[-1]]

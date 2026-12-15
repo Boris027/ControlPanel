@@ -7,8 +7,8 @@ import threading
 import urllib.parse
 import urllib.request
 
-from .base import (MAX_RESULTS, OUTDATED, Manager, N_, apply_launchers, available, best_matches, rank, dirs_from_filelist, desktop_apps, item, mark_unused, mtime, parse_size, query, read_text,
-                   run, update, which)
+from .base import (MAX_RESULTS, OUTDATED, Manager, N_, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item,
+                   mark_unused, mtime, need, parse_size, query, rank, read_text, run, update, which)
 
 LOCAL = "/var/lib/pacman/local"
 AUR_HELPERS = ("yay", "paru", "pikaur", "trizen", "aura")
@@ -80,7 +80,6 @@ class Pacman(Manager):
     app_detect = True
     root = True
     preview_supported = True
-    remove_cmd = ("pacman", "-Rs", "--noconfirm")
     install_cmd = ("pacman", "-S", "--needed", "--noconfirm")
 
     def detect(self, system):
@@ -120,16 +119,50 @@ class Pacman(Manager):
         orphans = set(run(["pacman", "-Qdtq"]).split())
         return [mark_unused(i) for i in items if i["pkg"] in orphans and not i["protected"]]
 
-    def preview_argv(self, items):
-        return ["pacman", "-Rsp", "--print-format", "%n"] + self.names(items)
+    cleans = True
+
+    def steps(self, items, data_paths=None, clean=True):
+        return [(["pacman", "-Rs" if clean else "-R", "--noconfirm"] + self.names(items), items)]
+
+    def preview_argv(self, items, clean=True):
+        return ["pacman", "-Rsp" if clean else "-Rp", "--print-format", "%n"] + self.names(items)
 
     def parse_preview(self, text):
         # -Rs removes only dependencies nothing else needs; anything beyond the targets is "unused".
         return [(l.strip(), "unused") for l in text.splitlines() if l.strip() and " " not in l.strip()]
 
-    def install_paths(self, it):
-        files = [l.split(" ", 1)[1] for l in run(["pacman", "-Ql", it["pkg"]], timeout=30).splitlines() if " " in l]
-        return dirs_from_filelist(files, it["pkg"])
+    def file_list(self, it):
+        return [l.split(" ", 1)[1] for l in run(["pacman", "-Ql", it["pkg"]], timeout=30).splitlines() if " " in l]
+
+    def inspect_file(self, path, fmt, system):
+        _code, text = ask(["pacman", "-Qip", path])
+        f = dict(re.findall(r"^(\S.*?)\s* : (.*)$", text, re.M))
+        if not f.get("Name"):
+            return file_info(os.path.basename(path), error="damaged", detail=text)
+        name, version = f["Name"], f.get("Version", "")
+        have = run(["pacman", "-Q", name]).split()
+        info = file_info(name, version=version, summary=f.get("Description", ""), arch=f.get("Architecture", ""),
+                         size=parse_size(f.get("Installed Size", "")), license=f.get("Licenses", ""),
+                         publisher=re.sub(r"\s*<.*", "", f.get("Packager", "")), installed=have[1] if len(have) == 2 else "",
+                         signed="Signature" in f.get("Validated By", ""))
+        if info["installed"]:
+            order = run(["vercmp", version, info["installed"]]).strip()
+            info["relation"] = {"0": "same", "-1": "older"}.get(order, "newer")
+        if info["arch"] not in ("any", os.uname().machine):
+            info["error"] = "arch"
+            return info
+        code, text = ask(["pacman", "-Up", "--print-format", "@@ %n %v", path])
+        if code:
+            info["detail"] = text
+            info["error"], info["needs"] = diagnose(text)
+        else:
+            have = dict(line.split(" ", 1) for line in run(["pacman", "-Q"]).splitlines() if " " in line)
+            info["needs"] = [need(n, "upgrade" if n in have else "install", v)
+                             for n, v in re.findall(r"^@@ (\S+) (\S+)$", text, re.M) if n != name]
+        return info
+
+    def file_steps(self, path, info, system):
+        return [(["pacman", "-U", "--noconfirm", path], True)]
 
 
 class Aur(Pacman):

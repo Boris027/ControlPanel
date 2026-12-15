@@ -4,7 +4,7 @@ import json
 import os
 import re
 
-from .base import HOME, Manager, N_, apply_launchers, available, best_matches, desktop_apps, item, query, run, which
+from .base import HOME, Manager, N_, apply_launchers, available, best_matches, commands_in, desktop_apps, item, query, run, which
 
 
 def _store_name(path):
@@ -15,11 +15,12 @@ def _store_name(path):
     return (m.group(1), m.group(2)) if m else (base, "")
 
 
+def _launchers(paths):
+    return [f for p in paths for f in sorted(glob.glob(f"{p}/share/applications/*.desktop"))]
+
+
 def _launcher(paths):
-    found = []
-    for p in paths:
-        found += glob.glob(f"{p}/share/applications/*.desktop")
-    return next(iter(desktop_apps(found).values()), None)
+    return next(iter(desktop_apps(_launchers(paths)).values()), None)
 
 
 FEATURES = ("--extra-experimental-features", "nix-command flakes")
@@ -75,7 +76,7 @@ class Nix(Manager):
             items.append(apply_launchers(it, entry) if entry else it)
         return items
 
-    def steps(self, items, data_paths=None):
+    def steps(self, items, data_paths=None, clean=True):
         out = []
         prof = [i for i in items if i.extra.get("mode") == "profile"]
         if prof:
@@ -117,6 +118,12 @@ class Nix(Manager):
     def install_paths(self, it):
         return it.get("extra", {}).get("paths", [])
 
+    def run_commands(self, it):
+        return [c for path in self.install_paths(it) for c in commands_in(path + "/bin", it["pkg"])]
+
+    def launchers(self, it):
+        return _launchers(self.install_paths(it))
+
 
 class Guix(Manager):
     id = "guix"
@@ -151,3 +158,6 @@ class Guix(Manager):
 
     def install_paths(self, it):
         return [it["extra"]["path"]] if it.get("extra", {}).get("path") else []
+
+    run_commands = Nix.run_commands
+    launchers = Nix.launchers

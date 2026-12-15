@@ -485,7 +485,7 @@ class SystemWindow(Adw.Window):
 
     def copy(self):
         self.get_clipboard().set(report(self.info, connected_monitors()))
-        self.toasts.add_toast(Adw.Toast(title=_("Copied")))
+        self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Copied")))
 
 
 def open_window(parent):

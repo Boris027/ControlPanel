@@ -211,8 +211,8 @@ class Commands(unittest.TestCase):
 
     def test_uninstall(self):
         self.assertEqual(self.remove(prog("apt", "foo"), prog("rpm", "a.x86_64", package="a"), prog("rpm", "b.noarch")),
-                         [["pkexec", "dnf", "remove", "-y", "a.x86_64", "b.noarch"],
-                          ["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "remove", "-y", "foo"]])
+                         [["pkexec", "dnf", "remove", "-y", "--setopt=clean_requirements_on_remove=True", "a.x86_64", "b.noarch"],
+                          ["pkexec", "env", "DEBIAN_FRONTEND=noninteractive", "apt-get", "remove", "-y", "--auto-remove", "foo"]])
         self.assertEqual(self.remove(prog("aur", "yay-bin")), [["pkexec", "pacman", "-Rs", "--noconfirm", "yay-bin"]])
         self.assertEqual(self.remove(prog("brew", "jq")), [["env", "HOMEBREW_NO_AUTO_UPDATE=1", "brew", "uninstall",
                                                             "--formula", "jq"]])
@@ -237,7 +237,7 @@ class Commands(unittest.TestCase):
     def test_successful_command_that_removed_nothing(self):
         step = backend.build_steps([prog("portage", "a/b")])[0]
         out = SimpleNamespace(returncode=0, stdout=">>> No packages selected for removal by depclean", stderr="")
-        with mock.patch.object(backend, "_run", lambda argv: out):
+        with mock.patch.object(backend, "run_on_host", lambda argv: out):
             res = backend.run_step(step)
         self.assertEqual((res.ok, res.done), (False, []))
 
@@ -283,7 +283,7 @@ class Commands(unittest.TestCase):
 
     def test_commands_get_a_predictable_environment(self):
         with mock.patch.object(backend, "SANDBOXED", False), mock.patch.dict(os.environ, {"LANGUAGE": "es", "LC_ALL": "es_ES"}):
-            out = backend._run(["sh", "-c", 'echo "$LC_ALL[$LANGUAGE]"; cat']).stdout
+            out = backend.run_on_host(["sh", "-c", 'echo "$LC_ALL[$LANGUAGE]"; cat']).stdout
         self.assertEqual(out, "C.UTF-8[]\n")
 
 
@@ -306,7 +306,7 @@ class HomeFolder(unittest.TestCase):
         return path
 
     def run_script(self, home, script, payload=None):
-        p = subprocess.run([sys.executable, "-"], input=backend._bundle(script, payload), capture_output=True,
+        p = subprocess.run([sys.executable, "-"], input=backend.bundle(script, payload), capture_output=True,
                            text=True, env=dict(os.environ, HOME=home))
         self.assertTrue(p.stdout, p.stderr)
         return json.loads(p.stdout)

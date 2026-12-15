@@ -164,7 +164,7 @@ class SourcesDialog(Adw.Dialog):
 
     def _changed(self, sources, message):
         self._show(sources)
-        self.overlay.add_toast(Adw.Toast(title=message))
+        self.overlay.add_toast(Adw.Toast(use_markup=False, title=message))
         self.win.sources_changed()
 
 

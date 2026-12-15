@@ -259,7 +259,7 @@ class Sources(Base):
         def fake(argv, timeout=None, input=None):
             ran.append(" ".join(argv))
             return SimpleNamespace(returncode=0, stdout=self.LIST if argv[1] == "remotes" else "", stderr="")
-        self.patch(backend, "_run", fake)
+        self.patch(backend, "run_on_host", fake)
         self.patch(backend, "SYSTEM", {})
         backend.add_flatpak_source("new", "https://x.org/new.flatpakrepo")
         self.assertIn("flatpak remote-add --user new https://x.org/new.flatpakrepo", ran)

@@ -10,22 +10,37 @@ gi.require_version("GdkPixbuf", "2.0")
 from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk  # noqa: E402
 
 import backend  # noqa: E402
+import boxes_ui  # noqa: E402
 import exchange  # noqa: E402
 import install_ui  # noqa: E402
+import package_ui  # noqa: E402
+import repair_ui  # noqa: E402
 import reset_ui  # noqa: E402
 import updates_ui  # noqa: E402
 import sysinfo_window  # noqa: E402
+from boxes_ui import is_boxes  # noqa: E402
 from install_ui import is_install  # noqa: E402
 from pm import registry  # noqa: E402
 from pm.base import Manager  # noqa: E402
+from repair_ui import is_repair  # noqa: E402
 from updates_ui import is_updates  # noqa: E402
 from i18n import LANGUAGES, N_, _, ngettext, save_settings, load_settings  # noqa: E402
 
 CATEGORY_BLURB = {
-    "unused": N_("Libraries and runtimes that nothing installed needs anymore (what autoremove and "
-                 "flatpak uninstall --unused would clean up). Safe to remove."),
+    "unused": N_("Libraries and runtimes that were installed for other programs and that nothing needs anymore. Only what can "
+                 "really be removed is listed. Safe to remove."),
     "packages": N_("Every package of your distribution, libraries included. Be careful in here."),
 }
+
+
+def has_list(category):
+    """Does this sidebar section show a list of programs that can be searched, sorted and selected?"""
+    return not is_install(category) and not is_page(category)
+
+
+def is_page(category):
+    """A section with a page of its own, without anything that can be searched?"""
+    return is_repair(category) or is_boxes(category)
 
 
 def build_categories():
@@ -276,7 +291,8 @@ class StatCard(Gtk.Box):
         self.append(cap)
 
 
-class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.ApplicationWindow):
+class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, package_ui.PackageMixin, repair_ui.RepairMixin,
+                         boxes_ui.BoxesMixin, Adw.ApplicationWindow):
     def __init__(self, app, replaces=None, open_at=None):
         """`replaces`: a window in another language whose scan results are taken over instead of scanning again."""
         super().__init__(application=app, title=_("Control Panel"), default_width=1060, default_height=700,
@@ -296,6 +312,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
         self._words = []
         self._init_updates()
         self._init_install()
+        self._init_packages()
+        self._init_boxes()
 
         self.store = Gio.ListStore.new(Program)
         self.filter = Gtk.CustomFilter.new(self._match)
@@ -335,6 +353,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
         self.tools_menu = Gio.Menu()  # filled after the scan: only tools that exist on this system
         menu.append_section(None, self.tools_menu)
         sec_x = Gio.Menu()
+        sec_x.append(_("Open Package File…"), "win.open-package")
         sec_x.append(_("Export Programs…"), "win.export")
         sec_x.append(_("Import Programs…"), "win.import")
         menu.append_section(None, sec_x)
@@ -444,6 +463,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
         self.stack.add_named(self.error, "error")
         self._build_update_pages()
         self._build_install_page()
+        self._build_repair_page()
+        self._build_boxes_page()
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         body.append(hero)
@@ -488,22 +509,23 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
             self.add_action(act)
             return act
 
-        add("refresh", lambda *_: (self._reload_catalogue(), self.load()))
+        add("refresh", lambda *_: (self._reload_catalogue(), self.load(), is_boxes(self.category) and self.reload_boxes()))
         self.sort_action = add("sort", self._on_sort, "s", GLib.Variant.new_string("name"))
         add("clean-flatpak", lambda *_: self.clean_flatpak())
+        add("open-package", lambda *_: self.choose_package())
         add("export", lambda *_: exchange.open_export(self))
         add("import", lambda *_: exchange.open_import(self))
         add("shortcuts", lambda *_: self._show_shortcuts())
         add("system-info", lambda *_: sysinfo_window.open_window(self))
         add("preferences", lambda *_: self.show_preferences())
         add("search", lambda *_: self.find_entry.grab_focus() if is_install(self.category)
-            else self.search_btn.set_active(not self.search_btn.get_active()))
-        add("select", lambda *_: None if is_install(self.category)
-            else self.select_btn.set_active(not self.select_btn.get_active()))
+            else has_list(self.category) and self.search_btn.set_active(not self.search_btn.get_active()))
+        add("select", lambda *_: has_list(self.category) and self.select_btn.set_active(not self.select_btn.get_active()))
         app = self.get_application()
         app.set_accels_for_action("win.refresh", ["<Primary>r", "F5"])
         app.set_accels_for_action("win.search", ["<Primary>f"])
         app.set_accels_for_action("win.select", ["<Primary>s"])
+        app.set_accels_for_action("win.open-package", ["<Primary>o"])
         app.set_accels_for_action("win.preferences", ["<Primary>comma"])
         app.set_accels_for_action("win.system-info", ["<Primary>i"])
 
@@ -514,7 +536,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
             self._scan_again = True
             return
         self._scanning = True
-        if self.system is None or not is_install(self.category):  # keep the search results in view
+        if self.system is None or has_list(self.category):  # keep the search results in view
             self.stack.set_visible_child_name("loading")
         self.set_select_mode(False)
 
@@ -538,10 +560,11 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
             self.stack.set_visible_child_name("error")
             return False
         for mid in data["errors"]:
-            self.toasts.add_toast(Adw.Toast(title=_("Couldn’t read {name} packages").format(
+            self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Couldn’t read {name} packages").format(
                 name=registry.BY_ID[mid].label)))
         self._show(data["system"], [Program(d) for d in data["items"]])
         self.check_if_due()
+        self.offer_file_types()
         return False
 
     def _show(self, system, programs):
@@ -564,7 +587,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
         self._update_view()
 
     def _all_categories(self):
-        return self._install_categories() + self._update_categories() + build_categories()
+        installed = [c for c in build_categories() if c[0] != "distrobox" or not self.boxes_enabled]  # that has a section of its own
+        return self._install_categories() + self._update_categories() + self._repair_categories() + installed + self._box_categories()
 
     def _refresh_categories(self):
         """After a section was switched on or off: rebuild the sidebar without navigating anywhere."""
@@ -578,13 +602,14 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
             self._quiet = False
 
     def _sidebar_header(self, row, before):
-        """Headings "Installed", "Updates" and "New" – only if there is more than the first."""
-        if not self.updates_enabled and not self.install_enabled:
+        """Headings "New", "Updates", "Installed" and "Distrobox" – only if there is more than the first."""
+        if not self.updates_enabled and not self.install_enabled and not self.boxes_enabled and not backend.can_repair():
             row.set_header(None)
             return
 
         def part(r):
-            return _("New") if is_install(r.cat_id) else _("Updates") if is_updates(r.cat_id) else _("Installed")
+            return _("New") if is_install(r.cat_id) else _("Updates") if is_updates(r.cat_id) or is_repair(r.cat_id) \
+                else "Distrobox" if is_boxes(r.cat_id) else _("Installed")
         if before is not None and part(before) == part(row):
             row.set_header(None)
             return
@@ -604,7 +629,10 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
             box.append(Gtk.Image(icon_name=icon))
             lbl = Gtk.Label(label=title, xalign=0, hexpand=True)
             box.append(lbl)
-            cnt = Gtk.Label(label=str(count), visible=not is_install(cid))
+            cnt = Gtk.Label(label=str(count), visible=has_list(cid))
+            if is_boxes(cid):
+                self._boxes_count = cnt
+                self._count_boxes()
             cnt.add_css_class("sidebar-count")
             box.append(cnt)
             row.set_child(box)
@@ -628,7 +656,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
     def _on_category_selected(self, _lb, row):
         if row is None:
             return
-        if self.select_mode and (is_updates(row.cat_id) != is_updates(self.category) or is_install(row.cat_id)):
+        if self.select_mode and (is_updates(row.cat_id) != is_updates(self.category) or not has_list(row.cat_id)):
             self.set_select_mode(False)  # programs to remove and programs to update don't mix
         self.category = row.cat_id
         _cid, title, _icon, self._predicate = next(c for c in self.categories if c[0] == self.category)
@@ -641,6 +669,11 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
         self.clean_btn.set_visible(self.category == "unused")
         self._set_updates_mode(is_updates(self.category))
         self._set_install_mode(is_install(self.category))
+        if is_page(self.category):
+            for w in (self.hero, self.select_btn, self.search_btn, self.sort_btn):
+                w.set_visible(False)
+            self.search_btn.set_active(False)
+            self.search_bar.set_key_capture_widget(None)
         self.filter.changed(Gtk.FilterChange.DIFFERENT)
         self._update_view()
         if not self._quiet:
@@ -671,6 +704,13 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
     def _update_view(self):
         if is_install(self.category):
             self._update_install_view()
+            return
+        if is_boxes(self.category):
+            self._update_boxes_view()
+            return
+        if is_repair(self.category):
+            if self.system is not None:
+                self.stack.set_visible_child_name(self.category)
             return
         n = self.filtered.get_n_items()
         total, big = 0, None
@@ -772,12 +812,16 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
             r.add_css_class("property")
             group.add(r)
         page.append(group)
+        run_group = None
+        if p.kind != "unused":
+            run_group = Adw.PreferencesGroup(title=_("Run from a terminal"), margin_top=12)
+            page.append(run_group)
         loc_group = Adw.PreferencesGroup(title=_("Locations"), margin_top=12)
         loading = Adw.ActionRow(title=_("Looking for files…"))
         loading.add_prefix(Adw.Spinner(width_request=16, height_request=16))
         loc_group.add(loading)
         page.append(loc_group)
-        self._fill_locations(p, loc_group, loading)
+        self._fill_locations(p, loc_group, loading, run_group)
         if backend.can_reset(p):
             reset = Gtk.Button(label=_("Reset App…"), halign=Gtk.Align.CENTER, margin_top=18,
                                tooltip_text=_("Delete its data and settings, but keep it installed"))
@@ -794,7 +838,28 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
         dlg.set_child(tv)
         dlg.present(self)
 
-    def _fill_locations(self, p, group, placeholder):
+    def _fill_commands(self, group, commands):
+        """The command that starts a program, others it has, and a button to copy each of them."""
+        shown = 6
+        for n, command in enumerate(commands[:shown]):
+            row = Adw.ActionRow(title=GLib.markup_escape_text(command), title_selectable=True,
+                                subtitle=_("Starts the program") if n == 0 else "")
+            row.add_css_class("monospace")
+            copy = Gtk.Button(icon_name="edit-copy-symbolic", valign=Gtk.Align.CENTER, tooltip_text=_("Copy"))
+            copy.add_css_class("flat")
+            copy.connect("clicked", lambda _b, c=command: (self.get_clipboard().set(c),
+                                                           self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Copied")))))
+            row.add_suffix(copy)
+            group.add(row)
+        if len(commands) > shown:
+            more = Adw.ExpanderRow(title=_("{n} more commands").format(n=len(commands) - shown))
+            more.add_row(Gtk.Label(label="  ".join(commands[shown:]), wrap=True, xalign=0, selectable=True, margin_top=12,
+                                   margin_bottom=12, margin_start=12, margin_end=12))
+            group.add(more)
+        if not commands:
+            group.add(Adw.ActionRow(title=_("It has no command"), subtitle=_("Other programs use it, or it only works in the background.")))
+
+    def _fill_locations(self, p, group, placeholder, run_group=None):
         def worker():
             try:
                 res = backend.locate([p])[p.key]
@@ -804,6 +869,10 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
 
         def done(res):
             group.remove(placeholder)
+            if run_group and "run" in res:
+                self._fill_commands(run_group, res["run"])
+            elif run_group:
+                run_group.set_visible(False)
             added = False
             for title, key in ((_("Installed in"), "install"), (_("Your data"), "data")):
                 for e in res.get(key, []):
@@ -821,7 +890,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
                     group.add(row)
                     added = True
             if not added:
-                group.add(Adw.ActionRow(title=res.get("error") or _("No install folder or user data found")))
+                group.add(Adw.ActionRow(title=GLib.markup_escape_text(res.get("error", "")) or _("No install folder or user data found")))
             return False
 
         threading.Thread(target=worker, daemon=True).start()
@@ -845,12 +914,14 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
             box.append(b)
             return b
 
+        if backend.can_run(p):
+            item(_("Run"), lambda: self.run_program(p))
         item(_("Show Details"), lambda: self.show_details(p))
         item(_("Open Install Location"), lambda: self.open_location(p, "install"))
         if p.kind != "unused":
             item(_("Open Data Folder"), lambda: self.open_location(p, "data"))
         item(_("Copy Package Name"), lambda: (self.get_clipboard().set(p.pkg),
-                                           self.toasts.add_toast(Adw.Toast(title=_("Copied")))))
+                                           self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Copied")))))
         box.append(Gtk.Separator(margin_top=4, margin_bottom=4))
         if backend.can_reset(p):
             item(_("Reset App…"), lambda: reset_ui.confirm_reset(self, p), destructive=True)
@@ -859,6 +930,21 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
         pop.set_child(box)
         pop.connect("closed", lambda *_: GLib.idle_add(pop.unparent))
         pop.popup()
+
+    def run_program(self, p):
+        self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Starting {name}…").format(name=p.name), timeout=2))
+        info = Gio.AppInfo.create_from_commandline("true", p.name, Gio.AppInfoCreateFlags.SUPPORTS_STARTUP_NOTIFICATION)
+        token = self.get_display().get_app_launch_context().get_startup_notify_id(info, []) or ""
+        hint = _("Press Enter to close this window.")
+
+        def done(problem, err):
+            problem = err or problem
+            if problem:
+                exchange.show_problems(self, _("{name} couldn’t be started").format(name=p.name), log=problem)
+            elif problem == "":
+                self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("{name} has nothing that can be started").format(name=p.name)))
+
+        exchange.in_background(lambda: backend.run_program(p, hint, token), done)
 
     def open_location(self, p, kind):
         def worker():
@@ -870,7 +956,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
 
         def done(res):
             if not res:
-                self.toasts.add_toast(Adw.Toast(title=_("No install folder found") if kind == "install"
+                self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("No install folder found") if kind == "install"
                                                 else _("No data folder found for this program")))
             else:
                 for e in res[:3]:
@@ -952,6 +1038,15 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
 
             threading.Thread(target=locate_worker, daemon=True).start()
 
+        clean_row = None
+        if backend.can_clean(items):
+            clean_row = Adw.SwitchRow(title=_("Also remove unused dependencies"), active=True,
+                                      subtitle=_("Only what was installed for other programs and nothing needs anymore"))
+            clean_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+            clean_list.add_css_class("boxed-list")
+            clean_list.append(clean_row)
+            box.append(clean_list)
+
         preview_items = [i for i in items if registry.BY_ID[i.source].preview_supported]
         if preview_items:
             status = Gtk.Box(spacing=10)
@@ -960,17 +1055,28 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
             status.append(spin)
             status.append(status_lbl)
             box.append(status)
-            dlg.set_response_enabled("remove", False)
+            latest = [0]  # the switch can change while the package manager is still busy with the last question
 
-            def worker():
+            def start_preview(*_args):
+                latest[0] += 1
+                dlg.set_response_enabled("remove", False)
+                spin.set_visible(True)
+                for css in ("error", "warning"):
+                    status_lbl.remove_css_class(css)
+                status_lbl.set_label(_("Checking what else would be removed…"))
+                threading.Thread(target=worker, args=(latest[0], clean_row is None or clean_row.get_active()), daemon=True).start()
+
+            def worker(number, clean):
                 try:
-                    res = backend.preview_removal(preview_items)
+                    res = backend.preview_removal(preview_items, clean)
                 except Exception:  # noqa: BLE001
                     res = None
-                GLib.idle_add(show_preview, res)
+                GLib.idle_add(show_preview, number, res)
 
-            def show_preview(extra):
-                status.remove(spin)
+            def show_preview(number, extra):
+                if number != latest[0]:
+                    return False
+                spin.set_visible(False)
                 locked = {p.extra.get("package", p.pkg) for p in self.programs if p.protected}
                 vital = [nm for nm, r in extra or [] if nm.split(":")[0] in locked]
                 if vital:
@@ -992,13 +1098,20 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
                     if unused:
                         parts.append(_("{n} dependency(ies) no longer needed:").format(n=len(unused)) + "\n  "
                                      + ", ".join(unused[:25]) + (" …" if len(unused) > 25 else ""))
+                        programs = sorted({p.name for p in self.programs if p.kind == "app"
+                                           and p.extra.get("package", p.pkg) in {u.split(":")[0] for u in unused}})
+                        if programs:
+                            parts.append(_("These are programs you may use yourself: {names}").format(names=", ".join(programs)))
+                            status_lbl.add_css_class("warning")
                     status_lbl.set_label("\n".join(parts))
                     if dep:
                         status_lbl.add_css_class("warning")
                 dlg.set_response_enabled("remove", True)
                 return False
 
-            threading.Thread(target=worker, daemon=True).start()
+            start_preview()
+            if clean_row:
+                clean_row.connect("notify::active", start_preview)
 
         dlg.set_extra_child(box)
 
@@ -1009,16 +1122,16 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
                     for it, path, chk in data_checks:
                         if chk.get_active():
                             paths.setdefault(it.key, []).append(path)
-                self.start_uninstall(items, paths)
+                self.start_uninstall(items, paths, clean_row is not None and clean_row.get_active())
 
         dlg.connect("response", on_response)
         dlg.present(self)
 
-    def start_uninstall(self, items, data_paths):
-        lock = self.lock_system()
+    def start_uninstall(self, items, data_paths, clean):
+        steps = backend.build_steps(items, data_paths, clean)
+        lock = self.begin_work()
         if lock is None:
             return
-        steps = backend.build_steps(items, data_paths)
         dlg = Adw.Dialog(can_close=False, content_width=360)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=32, margin_bottom=32,
                       margin_start=24, margin_end=24)
@@ -1029,23 +1142,29 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
         dlg.set_child(box)
         dlg.present(self)
 
-        def worker():
-            results = []
+        results = []
+
+        def work():
             for s in steps:
                 GLib.idle_add(label.set_label, _("Removing {label}…").format(label=exchange.short(s.label)))
                 results.append(backend.run_step(s))
             gone = [i for r in results for i in r.done]
+            for s in backend.build_clean_steps(gone) if clean else []:
+                GLib.idle_add(label.set_label, _("Removing unused dependencies…"))
+                results.append(backend.run_step(s))
             data_step = backend.build_data_step(gone, data_paths) if data_paths else None
             if data_step:
                 GLib.idle_add(label.set_label, _("Deleting leftover data…"))
                 results.append(backend.run_step(data_step))
-            lock.close()
-            GLib.idle_add(self._finish_uninstall, dlg, results)
 
-        threading.Thread(target=worker, daemon=True).start()
+        def done(_res, err):
+            self.end_work(lock)
+            dlg.force_close()
+            self._finish_uninstall(results, err)
 
-    def _finish_uninstall(self, dlg, results):
-        dlg.force_close()
+        exchange.in_background(work, done)
+
+    def _finish_uninstall(self, results, err):
         removed = sum(len(r.done) for r in results)
         gone = {i for r in results for i in r.done}
         if any(u.installed in gone for u in self.updates):  # nothing left to update there
@@ -1053,15 +1172,14 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
             self._store_updates()
         failed = [r for r in results if not r.ok]
         if removed:
-            self.toasts.add_toast(Adw.Toast(title=ngettext("Uninstalled {n} program", "Uninstalled {n} programs",
+            self.toasts.add_toast(Adw.Toast(use_markup=False, title=ngettext("Uninstalled {n} program", "Uninstalled {n} programs",
                                                          removed).format(n=removed)))
-        if failed:
+        if failed or err:
             exchange.show_problems(
                 self, _("Some programs couldn’t be uninstalled"), "\n".join(f"• {r.step.label}" for r in failed)[:600],
-                "\n\n".join(r.output or _("The command failed without output "
-                                         "(the password prompt may have been cancelled).") for r in failed))
+                "\n\n".join([r.output or _("The command failed without output "
+                                         "(the password prompt may have been cancelled).") for r in failed] + ([err] if err else [])))
         self.load()
-        return False
 
     def clean_flatpak(self):
         dlg = Adw.AlertDialog(heading=_("Remove unused runtimes?"),
@@ -1073,21 +1191,20 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
         dlg.set_close_response("cancel")
 
         def on_response(_d, r):
-            if r != "go":
+            lock = self.begin_work() if r == "go" else None
+            if lock is None:
                 return
 
-            def worker():
-                res = backend.remove_unused_flatpak_runtimes()
-                GLib.idle_add(done, res)
-
-            def done(res):
-                msg = _("Unused runtimes removed") if res.ok else _("Couldn’t remove unused runtimes")
-                self.toasts.add_toast(Adw.Toast(title=msg))
+            def done(res, err):
+                self.end_work(lock)
+                if err or not res.ok:
+                    exchange.show_problems(self, _("Couldn’t remove unused runtimes"), "", err or res.output)
+                else:
+                    self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Unused runtimes removed")))
                 self.load()
-                return False
 
-            self.toasts.add_toast(Adw.Toast(title=_("Removing unused runtimes…")))
-            threading.Thread(target=worker, daemon=True).start()
+            self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Removing unused runtimes…")))
+            exchange.in_background(backend.remove_unused_flatpak_runtimes, done)
 
         dlg.connect("response", on_response)
         dlg.present(self)
@@ -1107,6 +1224,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
 
         page.add(self._updates_preferences())
         page.add(self._install_preferences(dlg))
+        page.add(self._boxes_preferences())
+        page.add(self._file_type_preferences())
         page.add(self._tray_preferences())
 
         lang_group = Adw.PreferencesGroup(title=_("Language"),
@@ -1154,7 +1273,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, Adw.A
 
     def _show_shortcuts(self):
         body = "\n".join([f"Ctrl+F   {_('Search')}", f"Ctrl+S   {_('Select several programs')}",
-                          f"Ctrl+R / F5   {_('Rescan')}", f"Ctrl+I   {_('System Information')}", f"Ctrl+,   {_('Preferences')}", f"Ctrl+Q   {_('Quit')}"])
+                          f"Ctrl+O   {_('Open Package File')}", f"Ctrl+R / F5   {_('Rescan')}", f"Ctrl+I   {_('System Information')}", f"Ctrl+,   {_('Preferences')}", f"Ctrl+Q   {_('Quit')}"])
         dlg = Adw.AlertDialog(heading=_("Keyboard Shortcuts"), body=body)
         dlg.add_response("ok", _("Close"))
         dlg.present(self)

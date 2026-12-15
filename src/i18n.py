@@ -22,7 +22,6 @@ LANGUAGES = [
 ]
 
 _catalog = {}
-_current = "en"
 
 
 def _po_dir():
@@ -83,9 +82,8 @@ def system_language():
 
 def set_language(code):
     """Load a language. `code` is a LANGUAGES code or 'system'."""
-    global _catalog, _current
+    global _catalog
     resolved = system_language() if code in (None, "", "system") else code
-    _current = resolved
     _catalog = {}
     d = _po_dir()
     if d and resolved != "en":
@@ -95,10 +93,6 @@ def set_language(code):
                 _catalog = parse_po(path)
             except OSError:
                 _catalog = {}
-
-
-def current_language():
-    return _current
 
 
 def _(msgid):

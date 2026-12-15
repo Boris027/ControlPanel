@@ -360,7 +360,7 @@ class InstallMixin(discover_ui.DiscoverMixin):
             if err:
                 exchange.show_problems(self, _("Couldn’t add Flathub"), "", err)
             else:
-                self.toasts.add_toast(Adw.Toast(title=_("Flathub was added")))
+                self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Flathub was added")))
                 self.sources_changed()
 
         name, _title, url, _text = sources_ui.KNOWN[0]
@@ -482,7 +482,7 @@ class InstallMixin(discover_ui.DiscoverMixin):
                                    _(hint) if hint else "", output)
         else:
             self._added.add(p.key)
-            self.toasts.add_toast(Adw.Toast(title=ngettext("Installed {n} program", "Installed {n} programs", 1).format(n=1)
+            self.toasts.add_toast(Adw.Toast(use_markup=False, title=ngettext("Installed {n} program", "Installed {n} programs", 1).format(n=1)
                                             + f": {p.name}"))
             if any(backend.needs_restart(r) for r in results):
                 self.restart_needed = True

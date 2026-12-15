@@ -16,14 +16,23 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
   dependencies and Flatpak runtimes in one click.
 - **Export and import**: save your programs, optionally with their data, into one `.cpbackup` file and bring them
   back on a new machine or after a reinstall.
+- **Open package files**: double-click an .rpm, .deb, .flatpak, .AppImage… to see what it needs and install it. Packages made
+  for another distribution are recognised and refused, with a search for the right one.
+- **Find the command**: the details of a program show how to start it from a terminal.
+- **Repair updates** (Nobara): retry a failed update or repair the system with Nobara's own tools.
 - **Update** (optional, switched on in Preferences): see the available updates of your system and programs, and
   install all of them or just the ones you pick. Checked daily, weekly, monthly or only when you ask.
+- **Update by itself** (optional): install everything that needs no password in the background, and get a notification about the rest.
+- **Distrobox** (optional, switched on in Preferences): run Ubuntu, Debian, Arch, Fedora and others inside your system, each in its own
+  box. New releases appear in the list by themselves. Create, update, open a terminal or the folder, delete the data, uninstall. Distrobox is included; only Podman (or Docker) has to
+  be on your system.
 - **Tray icon** (optional): check for updates and install them without opening the window. Uses little memory.
 - **Install** (optional, switched on in Preferences): search everything your package managers offer, filter by RPM,
   Flatpak, Snap, AUR… and install with one click. Or discover popular and new ones on Flathub, page by page. Only programs made for your system are shown.
 - **Know your computer**: a *System Information* window with your operating system, processor, graphics, memory,
   motherboard, displays, storage, network and drivers, plus live load and temperatures.
 - **Reset a Flatpak**: delete only its data and settings, so it opens like the first time.
+- **Run** any installed program with a right-click.
 - **Explore**: right-click for details, install folder, data folder, package name.
 - Seven languages (English, Español, Français, Deutsch, Italiano, Português (Brasil), Русский) and light/dark mode.
 
@@ -32,7 +41,7 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
 Download `ControlPanel-<version>-x86_64.flatpak` from the Releases page, then:
 
 ```sh
-flatpak install --user ControlPanel-1.5.0-x86_64.flatpak
+flatpak install --user ControlPanel-1.8.0-x86_64.flatpak
 flatpak run dev.controlpanel.Programs
 ```
 
@@ -67,7 +76,10 @@ detected (those in this table). The sidebar then also has an *Updates* part. Bel
 | Flatpak, Snap, Homebrew, NPM (any distribution) | their own update command | yes |
 
 AUR updates are listed, but have to be installed in a terminal. Not covered: Slackware, AppImage, Nix, Guix, pipx, uv,
-Cargo, Distrobox, SteamOS system updates, firmware, and upgrades to a new release of your distribution.
+Cargo, SteamOS system updates, firmware, and upgrades to a new release of your distribution. Distrobox containers are updated in their own section.
+
+**Automatic updates** (*Install updates automatically*) cover what needs no password: usually Flatpak, Homebrew, per-user NPM and the
+Distrobox boxes. System packages always need your password, so you are notified instead.
 
 ## Installing new programs
 
@@ -89,7 +101,7 @@ Switch on *Show the Install section* in Preferences. A search asks every source 
 AppCenter, COSMIC, GNOME Nightly) or any other by its `.flatpakrepo` address. Snap has a single store, which is used where
 `snapd` is installed.
 
-Not covered: SteamOS system packages (read-only system; Flatpak works), AppImage (there is no common catalogue), and
+Not covered: SteamOS system packages (read-only system; Flatpak works), AppImage (there is no common catalogue, but a downloaded file can be opened), and
 pipx, uv, Cargo and NPM, whose catalogues mix programs with libraries that can't be installed as programs.
 
 ## Permissions (why the Flatpak needs host access)
@@ -97,7 +109,7 @@ pipx, uv, Cargo and NPM, whose catalogues mix programs with libraries that can't
 A sandboxed app cannot remove programs outside its own sandbox. The Flatpak therefore asks for
 `--talk-name=org.freedesktop.Flatpak`, which lets it run commands on the host through
 `flatpak-spawn --host`. It uses that to run the package managers listed below, `pkexec`, `rm`,
-`xdg-open`, `nvidia-smi` (if you have an NVIDIA card) and its own Python helper scripts (so the host needs Python 3.8 or newer). Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+`xdg-open`, Podman or Docker, the included Distrobox (if you use the Distrobox section), your terminal, `gio` (to start programs), `nvidia-smi` (if you have an NVIDIA card) and its own Python helper scripts (so the host needs Python 3.8 or newer). Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Supported systems
 
@@ -146,9 +158,11 @@ python3 tests/test_updates.py
 python3 tests/test_background.py
 python3 tests/test_reset.py
 python3 tests/test_search.py
+python3 tests/test_packages.py
+python3 tests/test_boxes.py
 ```
 
-They need neither GTK nor a real package manager (sample output and temporary folders) and change nothing on your system.
+They need neither a display nor a real package manager (sample output and temporary folders) and change nothing on your system.
 
 ## Documentation
 
@@ -160,4 +174,4 @@ They need neither GTK nor a real package manager (sample output and temporary fo
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The Flatpak also contains [Distrobox](https://github.com/89luca89/distrobox), unchanged, under the GPL-3.0.

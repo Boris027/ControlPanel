@@ -8,11 +8,9 @@ backend.py prepends PAYLOAD_JSON = '...' ({mode, ...}) to this script; the resul
 
 A .cpbackup may come from anywhere, so reading one treats every field as untrusted.
 """
-import ast
 import io
 import json
 import os
-import re
 import shutil
 import stat
 import sys
@@ -21,7 +19,7 @@ import tempfile
 import time
 
 from pm import registry
-from pm.base import HOME, distro_info, is_safe_data_path, run
+from pm.base import HOME, distro_info, is_safe_data_path, real_path
 
 PAYLOAD = json.loads(PAYLOAD_JSON)  # noqa: F821
 APPIMAGE_DIR = os.path.join(HOME, "Applications")
@@ -30,22 +28,6 @@ EXT = ".cpbackup"
 
 class UserError(Exception):
     """A problem with a message that is meant for the user."""
-
-
-def real_path(path):
-    """A sandboxed file chooser returns a document-portal path; ask the portal which real file it stands for."""
-    m = re.match(r"/run/(?:user/\d+/doc|flatpak/doc)/([^/]+)/([^/]+)$", path)
-    if not m:
-        return path
-    out = run(["gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Documents", "--object-path",
-               "/org/freedesktop/portal/documents", "--method", "org.freedesktop.portal.Documents.Info", m.group(1)],
-              timeout=15)
-    lit = re.match(r"""\((b(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"))""", out)
-    if lit:
-        real = os.fsdecode(ast.literal_eval(lit.group(1)).rstrip(b"\0"))
-        if os.path.basename(real) == m.group(2):
-            return real
-    return path
 
 
 # ------------------------------------------------------------------- export

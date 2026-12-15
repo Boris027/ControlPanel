@@ -27,7 +27,9 @@ def main():
             errors[m.id] = f"{type(exc).__name__}: {exc}"
             return []
         try:
-            return items + m.scan_unused(items, system)
+            # What has a launcher may be used even if no other program needs it: that isn't for us to call unused.
+            programs = {"unused:" + i["key"] for i in items if i["kind"] == "app"}
+            return items + [u for u in m.scan_unused(items, system) if u["key"] not in programs]
         except Exception as exc:
             errors[m.id] = f"{type(exc).__name__}: {exc}"
             return items

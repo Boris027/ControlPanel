@@ -2,7 +2,7 @@
 import json
 import os
 
-from .base import Manager, N_, available, best_matches, item, mark_unused, query, run, update, which
+from .base import Manager, N_, available, best_matches, commands_in, item, mark_unused, query, run, update, which
 
 
 class Brew(Manager):
@@ -73,7 +73,17 @@ class Brew(Manager):
                 out.append((list(self.update_cmd) + [flag] + [i.pkg.split(":")[-1] for i in group], group))
         return out
 
-    def steps(self, items, data_paths=None):
+    cleans = True
+
+    def clean_steps(self, items):
+        return [(["env", "HOMEBREW_NO_AUTO_UPDATE=1", "brew", "autoremove"], False)]
+
+    def run_commands(self, it):
+        if it.get("extra", {}).get("cask"):
+            return []
+        return commands_in(f"{self._prefix()}/opt/{it['pkg']}/bin", it["pkg"])
+
+    def steps(self, items, data_paths=None, clean=True):
         env = ["env", "HOMEBREW_NO_AUTO_UPDATE=1", "brew", "uninstall"]
         out = []
         formulae = [i for i in items if not i.extra.get("cask")]

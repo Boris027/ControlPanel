@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.8.0 – 2026-12-15
+### Added
+- **Run** in the right-click menu of installed programs. Programs without a window open in a terminal.
+- The distributions for a new box are **looked up**: new releases appear by themselves, versions that get no more updates disappear, and
+  each distribution has a list of its versions. New: CentOS Stream, Amazon Linux, Wolfi.
+### Changed
+- *Distrobox* is a heading of its own in the sidebar, like *Installed*, with the number of boxes.
+- The list of boxes shows the version of the distribution.
+### Fixed
+- A new box could be made from an old image that was still on the disk. Now the current one is downloaded, if there is a connection.
+- Uninstalling an older box could delete the newer image of the same distribution and leave its own on the disk.
+- If a box couldn't be set up, the details only said "An error occurred". Now they show why.
+- *Run from a terminal* showed a wrong command for programs whose launcher contains an escaped “$”.
+
+## 1.7.0 – 2026-12-15
+### Added
+- **Distrobox** section (switch it on in Preferences): other Linux distributions inside yours. Create a box from eleven distributions or any
+  other image, update it, open a terminal in it or its folder, stop it, delete its data, uninstall it. Distrobox is included in the Flatpak;
+  it needs Podman (which can be installed from the section) or Docker.
+- **Install updates automatically**: everything that needs no password, in the background. You are notified about the rest.
+- **Update boxes automatically**.
+- *Update Everything* in the tray menu also updates the boxes, if the section is on.
+### Fixed
+- The window could be closed while programs were being uninstalled, imported or cleaned up, which could interrupt it.
+- Importing programs and removing unused runtimes didn't wait for updates that were being installed in the background.
+- If something unexpected went wrong while uninstalling, the progress window never closed.
+- Messages were empty if the name of the program contained “&” or “<”.
+- Several package files opened at once were forgotten if an update was running.
+- Colour codes of some tools showed up in the details.
+
+## 1.6.0 – 2026-12-15
+### Added
+- **Open package files**: double-click an .rpm, .deb, .flatpak, .flatpakref, .flatpakrepo, .AppImage, .snap, .pkg.tar.zst, .apk,
+  .xbps or .eopkg file (or use *Open Package File…*, Ctrl+O) to see what it is, which other packages it needs, and install it
+  without a terminal. Explains what is wrong with a file that can't be installed: missing dependencies, conflicts, damaged,
+  wrong processor, made for another distribution. Control Panel asks once if it should open these files; see Preferences.
+- **Repair updates** section on Nobara: `nobara-sync retry-update`, `nobara-sync repair` and the report of the last failed update.
+- **Run from a terminal** in the details of a program: the command that starts it, with a copy button.
+- **Also remove unused dependencies** when uninstalling (on by default), now also for Flatpak, APT, Zypper, XBPS and Homebrew.
+### Changed
+- *Unused dependencies* only lists what can really be removed. Programs with a launcher are no longer listed there.
+### Fixed
+- Unused Flatpak runtimes couldn't be removed if the same runtime was also installed, and used, in the other installation
+  (user or system).
+- Removing something from the system installation of Flatpak failed where that needs a password.
+
 ## 1.5.0 – 2026-12-14
 ### Added
 - **Reset App…** for Flatpaks (right-click, or at the bottom of the details): deletes only the program's data and settings, so that it

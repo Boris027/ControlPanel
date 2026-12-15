@@ -6,8 +6,8 @@ import re
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
-from .base import (Manager, N_, apply_launchers, available, best_matches, dirs_from_filelist, desktop_apps, item, mark_unused, ostree_booted, query,
-                   run, read_text, update, with_arch, which)
+from .base import (Manager, N_, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item, mark_unused, need,
+                   ostree_booted, parse_size, query, run, read_text, update, with_arch, which)
 
 
 def protected_rpms():
@@ -20,6 +20,20 @@ def protected_rpms():
     if out and " " not in out:
         names.add(out)
     return names
+
+
+def removable_rpms(items, argv):
+    """The `items` that can really be removed: alone or together, without taking along anything that is still needed."""
+    def check(group):
+        wanted = {i["pkg"].rsplit(".", 1)[0] for i in group}
+        _code, text = ask(argv([i["pkg"] for i in group]))
+        removed = [name for name, _role in rpm_preview(text)]
+        return bool(removed) and set(removed) <= wanted
+
+    if not items or check(items):
+        return items
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return [i for i, ok in zip(items, pool.map(lambda i: check([i]), items)) if ok]
 
 
 def launcher_owners():
@@ -99,6 +113,55 @@ def search_dnf(source, words, tool="dnf"):
             for name, summary, arch, epoch, version, release, size, repo in best_matches(words, rows.values())]
 
 
+# ------------------------------------------------------------------ .rpm files
+FILE_FMT = "\\t".join("%{" + tag + "}" for tag in ("NAME", "EPOCH", "VERSION", "RELEASE", "ARCH", "SIZE", "LICENSE", "VENDOR",
+                                                 "SOURCERPM", "SUMMARY")) + "\\n"
+
+
+def rpm_file(path):
+    """file_info() from the header of an .rpm file, without what it needs."""
+    code, text = ask(["rpm", "-qp", "--nosignature", "--qf", FILE_FMT, path])
+    cols = next((line.split("\t") for line in text.splitlines() if line.count("\t") == 9), None)
+    if code or not cols:
+        return file_info(os.path.basename(path), error="damaged", detail=text)
+    name, epoch, version, release, arch, size, license_, vendor, source, summary = ["" if c == "(none)" else c for c in cols]
+    evr = f"{epoch}:{version}-{release}" if epoch not in ("", "0") else f"{version}-{release}"
+    installed = run(["rpm", "-q", "--qf", "%{EPOCH}:%{VERSION}-%{RELEASE}\n", f"{name}.{arch}"])
+    installed = [line.replace("(none):", "") for line in installed.splitlines() if " " not in line]
+    info = file_info(name, version=evr, summary=summary, arch=arch, size=size, license=license_, publisher=vendor,
+                     installed=re.sub(r"^0:", "", installed[-1]) if installed else "")
+    _code, check = ask(["rpm", "-K", path])
+    result = check.rpartition(": ")[2]  # "digests signatures OK"; in capitals what is not: "digests SIGNATURES NOT OK"
+    info["signed"] = "signatures" in result
+    if "DIGESTS" in result:
+        info.update(error="damaged", detail=check)
+    elif not source:
+        info["error"] = "source"  # a .src.rpm: the source code of a program
+    return info
+
+
+_SECTIONS = {"Installing": "install", "Installing dependencies": "install", "Installing weak dependencies": "install",
+             "Upgrading": "upgrade", "Downgrading": "downgrade", "Reinstalling": "reinstall", "Removing": "remove",
+             "Removing dependent packages": "remove", "Removing unused dependencies": "remove"}
+
+
+def rpm_transaction(text):
+    """[need(…)] for every package in the table that "dnf --assumeno" prints."""
+    found, status = [], None
+    for line in text.splitlines():
+        head = line.strip().rstrip(":")
+        if not line.startswith(" ") and line.rstrip().endswith(":"):
+            status = _SECTIONS.get(head)
+        elif status and re.match(r"\s+\S", line):
+            cols = line.split()
+            if len(cols) >= 6 and cols[0] != "replacing":
+                found.append(need(cols[0], status, re.sub(r"^0:", "", cols[2]), parse_size(" ".join(cols[4:6])), arch=cols[1],
+                                  local="commandline" in cols[3].lower()))
+        elif not line.strip():
+            status = None
+    return found
+
+
 class RpmBase(Manager):
     system = True
     app_detect = True
@@ -108,9 +171,8 @@ class RpmBase(Manager):
     def pkg_name(self, it):
         return it.extra.get("package", it.pkg.rsplit(".", 1)[0])
 
-    def install_paths(self, it):
-        name = it["extra"].get("package", it["pkg"])
-        return dirs_from_filelist(run(["rpm", "-ql", name], timeout=30).splitlines(), name)
+    def file_list(self, it):
+        return run(["rpm", "-ql", it["pkg"]], timeout=30).splitlines()
 
 
 class Dnf(RpmBase):
@@ -129,7 +191,9 @@ class Dnf(RpmBase):
     def scan(self, system):
         # Nobara asks not to use dnf for updates: its own tool also applies repository changes and fixes.
         tool = which("nobara-sync")
-        system["nobara"] = (2 if "--package" in read_text(tool) else 1) if tool else 0
+        source = read_text(tool) if tool else ""
+        system["nobara"] = (2 if "--package" in source else 1) if tool else 0
+        system["nobara_repair"] = "retry-update" in source and "repair" in source  # version 2 of its updater
         with ThreadPoolExecutor(1) as pool:  # both take more than a second, and neither needs the other
             unneeded = pool.submit(self._unneeded)
             items = rpm_items(self.id)
@@ -183,8 +247,11 @@ class Dnf(RpmBase):
         for name in self._unneeded() if self._unneeded_names is None else self._unneeded_names:
             it = by_pkg.get(name)
             if it and not it["protected"]:
-                out.append(mark_unused(it))
-        return out
+                out.append(it)
+        return [mark_unused(it) for it in self.removable(out, system)]
+
+    def removable(self, items, system):
+        return removable_rpms(items, lambda names: ["dnf", "remove", "--assumeno", *self._clean(False), *names])
 
     install_cmd = ("dnf", "install", "-y")
 
@@ -194,11 +261,42 @@ class Dnf(RpmBase):
     def search(self, words, system):
         return search_dnf(self.id, words)
 
-    def steps(self, items, data_paths=None):
-        return [(["dnf", "remove", "-y"] + self.names(items), items)]
+    cleans = True
 
-    def preview_argv(self, items):
-        return ["dnf", "remove", "--assumeno"] + self.names(items)
+    @staticmethod
+    def _clean(on):
+        return [f"--setopt=clean_requirements_on_remove={on}"]  # both DNF 4 and 5; the default can be changed in dnf.conf
+
+    def steps(self, items, data_paths=None, clean=True):
+        return [(["dnf", "remove", "-y", *self._clean(clean)] + self.names(items), items)]
+
+    def preview_argv(self, items, clean=True):
+        return ["dnf", "remove", "--assumeno", *self._clean(clean)] + self.names(items)
+
+    def inspect_file(self, path, fmt, system):
+        info = rpm_file(path)
+        if info["error"]:
+            return info
+        first = None
+        for action in ("install", "downgrade", "reinstall"):
+            _code, text = ask(["dnf", action, "--assumeno", path])
+            first = first or text
+            changes = rpm_transaction(text)
+            if changes or not info["installed"] or diagnose(text)[0] != "failed":
+                break
+        own = next((c for c in changes if (c["name"], c["arch"]) == (info["name"], info["arch"]) and c["local"]), None)
+        if own is None:
+            info["detail"] = first
+            info["error"], info["needs"] = diagnose(first)
+            return info
+        info["relation"] = {"upgrade": "newer", "downgrade": "older", "reinstall": "same"}.get(own["status"], "new")
+        info["needs"] = [c for c in changes if c is not own]
+        info["facts"] = {"action": action}
+        return info
+
+    def file_steps(self, path, info, system):
+        action = info["facts"].get("action")
+        return [(["dnf", action if action in ("downgrade", "reinstall") else "install", "-y", path], True)]
 
     def parse_preview(self, text):
         return rpm_preview(text)
@@ -286,11 +384,47 @@ class Zypper(RpmBase):
             return [(["transactional-update", "--non-interactive", "pkg", "install"], [self.install_name(e)], [e])]
         return super().get_steps(e, system)
 
-    def steps(self, items, data_paths=None):
-        return [(["zypper", "--non-interactive", "remove"] + self.names(items), items)]
+    cleans = True
 
-    def preview_argv(self, items):
-        return ["zypper", "--non-interactive", "remove", "--dry-run"] + self.names(items)
+    def steps(self, items, data_paths=None, clean=True):
+        return [(["zypper", "--non-interactive", "remove", *self._clean(clean)] + self.names(items), items)]
+
+    @staticmethod
+    def _clean(on):
+        return ["--clean-deps" if on else "--no-clean-deps"]
+
+    def preview_argv(self, items, clean=True):
+        return ["zypper", "--non-interactive", "remove", "--dry-run", *self._clean(clean)] + self.names(items)
+
+    def inspect_file(self, path, fmt, system):
+        info = rpm_file(path)
+        if info["error"]:
+            return info
+        if info["installed"]:
+            order = run(["zypper", "--terse", "versioncmp", info["version"], info["installed"]]).strip()
+            info["relation"] = {"1": "newer", "-1": "older", "0": "same"}.get(order, "newer")
+        _code, text = ask(["zypper", "--non-interactive", "--no-refresh", "install", "--dry-run", "--allow-unsigned-rpm",
+                           *self._replace(info), path])
+        for head, names in re.findall(r"^The following (.+):\n((?:  .*\n)+)", text, re.M):
+            status = next((s for word, s in (("going to be installed", "install"), ("upgraded", "upgrade"),
+                                             ("downgraded", "downgrade"), ("REMOVED", "remove")) if word in head), None)
+            if status:
+                info["needs"] += [need(n, status) for n in names.split() if n != info["name"]]
+        if not info["needs"] and re.search(r"^Problem|nothing provides|not (?:found|installable)", text, re.M):
+            info["detail"] = text
+            info["error"], info["needs"] = diagnose(text)
+        return info
+
+    @staticmethod
+    def _replace(info):
+        return {"same": ["--force"], "older": ["--oldpackage"]}.get(info["relation"], [])
+
+    def file_steps(self, path, info, system):
+        # The dialog has said if the file isn't signed, and there is nobody who could answer Zypper's question.
+        options = ["--allow-unsigned-rpm", *self._replace(info)]
+        if re.search("microos|aeon|kalpa", system.get("id", "")):
+            return [(["transactional-update", "--non-interactive", "pkg", "install", *options, path], True)]
+        return [([*self.install_cmd, *options, path], True)]
 
     def parse_preview(self, text):
         out, grab = [], False
@@ -396,11 +530,29 @@ class RpmOstree(Manager):
 
     install_cmd = ("rpm-ostree", "install", "--idempotent")
 
-    def steps(self, items, data_paths=None):
+    def steps(self, items, data_paths=None, clean=True):
         return [(["rpm-ostree", "uninstall"] + [i.extra["package"] for i in items], items)]
+
+    def inspect_file(self, path, fmt, system):
+        info = rpm_file(path)
+        if info["error"]:
+            return info
+        if info["arch"] not in ("noarch", "i686", os.uname().machine):
+            info["error"] = "arch"
+        elif info["installed"]:
+            info["relation"] = "same" if info["installed"] == info["version"] else "newer"
+        wanted = [line.split(" ")[0] for line in run(["rpm", "-qp", "--nosignature", "--requires", path]).splitlines()
+                  if line and not line.startswith(("rpmlib(", "("))]
+        # Whether a source has them is only known once rpm-ostree tries, which needs the administrator.
+        _code, text = ask(["rpm", "-q", "--whatprovides", *dict.fromkeys(wanted)]) if wanted else (0, "")
+        info["needs"] = [need(name, "install") for name in re.findall(r"^no package provides (.+)$", text, re.M)]
+        return info
+
+    def file_steps(self, path, info, system):
+        return [(["rpm-ostree", "install", "--idempotent", path], True)]
 
     def pkg_name(self, it):
         return it.extra.get("package", it.pkg)
 
-    def install_paths(self, it):
-        return RpmBase.install_paths(self, it)
+    def file_list(self, it):
+        return RpmBase.file_list(self, it)

@@ -6,31 +6,39 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/main.py:87
+#: src/boxes.py:196
+msgid "Use only letters, digits, “-”, “_” and “.”, and start with a letter or digit."
+msgstr "Use apenas letras, números, “-”, “_” e “.”, e comece com uma letra ou um número."
+
+#: src/boxes.py:198
+msgid "There already is a box with this name."
+msgstr "Já existe uma caixa com este nome."
+
+#: src/main.py:92
 msgid "Control Panel"
 msgstr "Painel de controle"
 
-#: src/main.py:88
+#: src/main.py:93
 msgid "See, uninstall, export and import every program on your system, whichever package manager it came from."
 msgstr "Veja, desinstale, exporte e importe todos os programas do seu sistema, seja qual for o gerenciador de pacotes de origem."
 
-#: src/main.py:90
+#: src/main.py:95
 msgid "Control Panel contributors"
 msgstr "Colaboradores do Painel de controle"
 
-#: src/pm/appimage.py:11
+#: src/pm/appimage.py:94
 msgid "AppImage files are deleted permanently."
 msgstr "Os arquivos AppImage são excluídos permanentemente."
 
-#: src/pm/arch.py:138
+#: src/pm/arch.py:171
 msgid "AUR packages"
 msgstr "Pacotes AUR"
 
-#: src/pm/arch.py:141
+#: src/pm/arch.py:174
 msgid "Packages built from the Arch User Repository (installed with yay, paru…). They are removed with pacman."
 msgstr "Pacotes criados a partir do Arch User Repository (instalados com yay, paru…). São removidos com o pacman."
 
-#: src/pm/base.py:135
+#: src/pm/base.py:153
 msgid "Your programs or package lists are out of date. Install all available updates first, then try again."
 msgstr "Seus programas ou listas de pacotes estão desatualizados. Instale primeiro todas as atualizações disponíveis e tente novamente."
 
@@ -42,15 +50,15 @@ msgstr "O Homebrew não remove uma fórmula de que outras fórmulas instaladas p
 msgid "Python applications installed with pipx."
 msgstr "Aplicativos Python instalados com pipx."
 
-#: src/pm/devtools.py:49
+#: src/pm/devtools.py:52
 msgid "Command-line tools installed with “uv tool install”."
 msgstr "Ferramentas de linha de comando instaladas com “uv tool install”."
 
-#: src/pm/devtools.py:78
+#: src/pm/devtools.py:86
 msgid "Rust programs installed with “cargo install”."
 msgstr "Programas Rust instalados com “cargo install”."
 
-#: src/pm/devtools.py:105
+#: src/pm/devtools.py:116
 msgid "Global Node.js packages installed with “npm install -g”."
 msgstr "Pacotes globais do Node.js instalados com “npm install -g”."
 
@@ -62,165 +70,185 @@ msgstr "O contêiner e tudo o que está guardado nele são excluídos. Sua pasta
 msgid "Distrobox containers. Uninstalling one deletes the container."
 msgstr "Contêineres do Distrobox. Desinstalar um deles exclui o contêiner."
 
-#: src/pm/flatpak.py:166
+#: src/pm/flatpak.py:218
 msgid "Most installed"
 msgstr "Mais instalados"
 
-#: src/pm/flatpak.py:166
+#: src/pm/flatpak.py:218
 msgid "Trending"
 msgstr "Em alta"
 
-#: src/pm/flatpak.py:166
+#: src/pm/flatpak.py:218
 msgid "New"
 msgstr "Novo"
 
-#: src/pm/flatpak.py:167
+#: src/pm/flatpak.py:219
 msgid "Recently updated"
 msgstr "Atualizados recentemente"
 
-#: src/pm/nix.py:32
+#: src/pm/formats.py:20
+msgid "Flatpak source"
+msgstr "Fonte do Flatpak"
+
+#: src/pm/nix.py:33
 msgid "Only your own Nix profile is changed. Packages from configuration.nix can't be removed here."
 msgstr "Apenas o seu próprio perfil Nix é alterado. Pacotes do configuration.nix não podem ser removidos aqui."
 
-#: src/pm/nix.py:33
+#: src/pm/nix.py:34
 msgid "Packages installed in your Nix profile (nix profile / nix-env)."
 msgstr "Pacotes instalados no seu perfil Nix (nix profile / nix-env)."
 
-#: src/pm/nix.py:125
+#: src/pm/nix.py:132
 msgid "Packages installed in your Guix profile."
 msgstr "Pacotes instalados no seu perfil Guix."
 
-#: src/pm/others.py:187
+#: src/pm/others.py:251
 msgid "Portage only removes a package that no other installed package needs."
 msgstr "O Portage só remove um pacote se nenhum outro pacote instalado precisar dele."
 
-#: src/pm/others.py:229
+#: src/pm/others.py:293
 msgid "Portage builds many packages from source, so this can take hours."
 msgstr "O Portage compila muitos pacotes a partir do código-fonte, então isso pode levar horas."
 
-#: src/pm/others.py:282
+#: src/pm/others.py:345
 msgid "Packages that depend on the removed ones are removed too."
 msgstr "Pacotes que dependem dos removidos também são removidos."
 
-#: src/pm/others.py:343
+#: src/pm/others.py:427
 msgid "Slackware packages"
 msgstr "Pacotes Slackware"
 
-#: src/pm/others.py:346
+#: src/pm/others.py:430
 msgid "Slackware doesn’t install the other packages this one may need."
 msgstr "O Slackware não instala os outros pacotes de que este possa precisar."
 
-#: src/pm/rpmdb.py:119
+#: src/pm/rpmdb.py:181
 msgid "RPM apps"
 msgstr "Aplicativos RPM"
 
-#: src/pm/rpmdb.py:323
+#: src/pm/rpmdb.py:457
 msgid "Layered packages are removed in a new deployment; the change applies after a reboot."
 msgstr "Pacotes em camadas são removidos em uma nova implantação; a mudança vale após reiniciar."
 
-#: src/pm/rpmdb.py:324
+#: src/pm/rpmdb.py:458
 msgid "Packages layered on top of the base image. Reboot to apply changes."
 msgstr "Pacotes adicionados sobre a imagem base. Reinicie para aplicar as mudanças."
 
-#: src/pm/rpmdb.py:329
+#: src/pm/rpmdb.py:463
 msgid "The package is added to the next version of your system image. You can use it after a restart."
 msgstr "O pacote é adicionado à próxima versão da imagem do sistema. Você poderá usá-lo após reiniciar."
 
-#: src/pm/rpmdb.py:366
+#: src/pm/rpmdb.py:500
 msgid "The whole system image is updated at once, next to the running one. It is used after a restart, and the previous version stays available in the boot menu."
 msgstr "A imagem inteira do sistema é atualizada de uma vez, ao lado da que está em uso. Ela será usada após reiniciar, e a versão anterior continua disponível no menu de inicialização."
 
-#: src/pm/snap.py:66
+#: src/pm/snap.py:67
 msgid "Featured snaps"
 msgstr "Snaps em destaque"
 
-#: src/service.py:75
+#: src/service.py:76
 msgid "Looking for updates…"
 msgstr "Procurando atualizações…"
 
-#: src/service.py:77
+#: src/service.py:78
 msgid "Restart your computer to finish updating."
 msgstr "Reinicie o computador para concluir a atualização."
 
-#: src/service.py:82
+#: src/service.py:83
 msgid "Couldn’t check for updates"
 msgstr "Não foi possível verificar atualizações"
 
-#: src/service.py:83
+#: src/service.py:84
 msgid "Everything is up to date"
 msgstr "Está tudo atualizado"
 
-#: src/service.py:83
+#: src/service.py:84
 msgid "Not checked for updates yet"
 msgstr "Atualizações ainda não verificadas"
 
-#: src/service.py:89
+#: src/service.py:90
 msgid "Open Control Panel"
 msgstr "Abrir o Painel de controle"
 
-#: src/service.py:96
+#: src/service.py:99
 msgid "Quit"
 msgstr "Sair"
 
-#: src/service.py:157
-msgid "Not now"
-msgstr "Agora não"
-
-#: src/service.py:157
-msgid "Control Panel is installing or removing something. Try again when it is finished."
-msgstr "O Painel de controle está instalando ou removendo algo. Tente novamente quando terminar."
-
-#: src/service.py:80
+#: src/service.py:81
 msgid "{n} update available"
 msgstr "{n} atualização disponível"
 
-#: src/service.py:80
+#: src/service.py:81
 msgid "{n} updates available"
 msgstr "{n} atualizações disponíveis"
 
-#: src/service.py:94
+#: src/service.py:96
 msgid "Check for Updates"
 msgstr "Verificar atualizações"
 
-#: src/service.py:95
+#: src/service.py:97
 msgid "Update Everything"
 msgstr "Atualizar tudo"
 
-#: src/service.py:197
+#: src/service.py:173
+msgid "Not now"
+msgstr "Agora não"
+
+#: src/service.py:173
+msgid "Control Panel is installing or removing something. Try again when it is finished."
+msgstr "O Painel de controle está instalando ou removendo algo. Tente novamente quando terminar."
+
+#: src/service.py:224
 msgid "Open"
 msgstr "Abrir"
 
-#: src/service.py:209
+#: src/service.py:236
 msgid "Installing programs"
 msgstr "Instalando programas"
 
-#: src/service.py:73
+#: src/service.py:74
 msgid "Updating {label}…"
 msgstr "Atualizando {label}…"
 
-#: src/service.py:160
+#: src/service.py:176
 msgid "This system can’t be updated from Control Panel."
 msgstr "Este sistema não pode ser atualizado pelo Painel de controle."
 
-#: src/service.py:164
+#: src/service.py:179
+msgid "Some boxes couldn’t be updated"
+msgstr "Não foi possível atualizar algumas caixas"
+
+#: src/service.py:183
 msgid "Some updates couldn’t be installed"
 msgstr "Algumas atualizações não puderam ser instaladas"
 
-#: src/service.py:174
+#: src/service.py:197
 msgid "Click to see them, or choose “Update Everything” in the tray menu."
 msgstr "Clique para vê-las ou escolha “Atualizar tudo” no menu do ícone."
 
-#: src/service.py:171
+#: src/service.py:192
+msgid "Your boxes were updated too."
+msgstr "Suas caixas também foram atualizadas."
+
+#: src/service.py:194
 msgid "No updates were found."
 msgstr "Nenhuma atualização encontrada."
 
-#: src/service.py:168
+#: src/service.py:186
 msgid "Installed {n} update"
 msgstr "{n} atualização instalada"
 
-#: src/service.py:168
+#: src/service.py:186
 msgid "Installed {n} updates"
 msgstr "{n} atualizações instaladas"
+
+#: src/service.py:188
+msgid "{n} more needs your password. Click to see it."
+msgstr "Mais {n} precisa da sua senha. Clique para ver."
+
+#: src/service.py:188
+msgid "{n} more need your password. Click to see them."
+msgstr "Mais {n} precisam da sua senha. Clique para ver."
 
 #: src/state.py:16
 msgid "Once a day"
@@ -237,6 +265,338 @@ msgstr "Uma vez por mês"
 #: src/state.py:17
 msgid "Only when I ask"
 msgstr "Só quando eu pedir"
+
+#: src/ui/boxes_ui.py:391
+msgid "The box and every program installed in it are deleted. This can’t be undone."
+msgstr "A caixa e todos os programas instalados nela são excluídos. Isso não pode ser desfeito."
+
+#: src/ui/boxes_ui.py:81
+msgid "Update All"
+msgstr "Atualizar tudo"
+
+#: src/ui/boxes_ui.py:83
+msgid "New Box…"
+msgstr "Nova caixa…"
+
+#: src/ui/boxes_ui.py:232
+msgid "Update"
+msgstr "Atualizar"
+
+#: src/ui/boxes_ui.py:233
+msgid "Stop"
+msgstr "Parar"
+
+#: src/ui/boxes_ui.py:234
+msgid "Delete Data…"
+msgstr "Excluir dados…"
+
+#: src/ui/boxes_ui.py:235
+msgid "Uninstall…"
+msgstr "Desinstalar…"
+
+#: src/ui/boxes_ui.py:264
+msgid "Image"
+msgstr "Imagem"
+
+#: src/ui/boxes_ui.py:265
+msgid "Status"
+msgstr "Status"
+
+#: src/ui/boxes_ui.py:266
+msgid "Installed"
+msgstr "Instalado"
+
+#: src/ui/boxes_ui.py:267
+msgid "Size of the system"
+msgstr "Tamanho do sistema"
+
+#: src/ui/boxes_ui.py:272
+msgid "Folder"
+msgstr "Pasta"
+
+#: src/ui/boxes_ui.py:279
+msgid "Command"
+msgstr "Comando"
+
+#: src/ui/boxes_ui.py:290
+msgid "Open Terminal"
+msgstr "Abrir terminal"
+
+#: src/ui/boxes_ui.py:309
+msgid "The box didn’t start. Press Enter to close this window."
+msgstr "A caixa não iniciou. Pressione Enter para fechar esta janela."
+
+#: src/ui/boxes_ui.py:332
+msgid "Finished without problems"
+msgstr "Concluído sem problemas"
+
+#: src/ui/boxes_ui.py:335
+msgid "Stopping {label}…"
+msgstr "Parando {label}…"
+
+#: src/ui/boxes_ui.py:335
+msgid "The box couldn’t be stopped"
+msgstr "Não foi possível parar a caixa"
+
+#: src/ui/boxes_ui.py:339
+msgid "Installing {label}…"
+msgstr "Instalando {label}…"
+
+#: src/ui/boxes_ui.py:339
+msgid "Podman couldn’t be installed"
+msgstr "Não foi possível instalar o Podman"
+
+#: src/ui/boxes_ui.py:344
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: src/ui/boxes_ui.py:360
+msgid "Delete Data"
+msgstr "Apagar dados"
+
+#: src/ui/boxes_ui.py:367
+msgid "Deleting leftover data…"
+msgstr "Excluindo dados remanescentes…"
+
+#: src/ui/boxes_ui.py:402
+msgid "Uninstall"
+msgstr "Desinstalar"
+
+#: src/ui/boxes_ui.py:50
+msgid "Show the Distrobox section"
+msgstr "Mostrar a seção Distrobox"
+
+#: src/ui/boxes_ui.py:50
+msgid "Use other Linux distributions inside yours, each in its own box. Distrobox is included in this app."
+msgstr "Use outras distribuições Linux dentro da sua, cada uma em sua própria caixa. O Distrobox já vem incluído neste aplicativo."
+
+#: src/ui/boxes_ui.py:55
+msgid "Update boxes automatically"
+msgstr "Atualizar as caixas automaticamente"
+
+#: src/ui/boxes_ui.py:56
+msgid "As often as updates are looked for, otherwise once a week. Uses the icon in the system tray."
+msgstr "Com a mesma frequência da busca por atualizações; caso contrário, uma vez por semana. Usa o ícone na bandeja do sistema."
+
+#: src/ui/boxes_ui.py:88
+msgid "Each box is another Linux distribution inside yours. You can install programs in it without changing your system."
+msgstr "Cada caixa é outra distribuição Linux dentro da sua. Você pode instalar programas nela sem alterar o seu sistema."
+
+#: src/ui/boxes_ui.py:174
+msgid "Couldn’t read the boxes"
+msgstr "Não foi possível ler as caixas"
+
+#: src/ui/boxes_ui.py:175
+msgid "Try Again"
+msgstr "Tentar novamente"
+
+#: src/ui/boxes_ui.py:211
+msgid "Running"
+msgstr "Em execução"
+
+#: src/ui/boxes_ui.py:211
+msgid "Stopped"
+msgstr "Parada"
+
+#: src/ui/boxes_ui.py:220
+msgid "Open Folder"
+msgstr "Abrir pasta"
+
+#: src/ui/boxes_ui.py:239
+msgid "More"
+msgstr "Mais"
+
+#: src/ui/boxes_ui.py:269
+msgid "Home folder"
+msgstr "Pasta pessoal"
+
+#: src/ui/boxes_ui.py:272
+msgid "Open in file manager"
+msgstr "Abrir no gerenciador de arquivos"
+
+#: src/ui/boxes_ui.py:275
+msgid "Size"
+msgstr "Tamanho"
+
+#: src/ui/boxes_ui.py:278
+msgid "Run from a terminal"
+msgstr "Executar no terminal"
+
+#: src/ui/boxes_ui.py:279
+msgid "Copy"
+msgstr "Copiar"
+
+#: src/ui/boxes_ui.py:384
+msgid "Also delete its home folder"
+msgstr "Excluir também a pasta pessoal dela"
+
+#: src/ui/boxes_ui.py:388
+msgid "Also delete the downloaded image"
+msgstr "Excluir também a imagem baixada"
+
+#: src/ui/boxes_ui.py:388
+msgid "It is only needed to make the same box again. It stays if another box uses it."
+msgstr "Só é necessária para criar a mesma caixa de novo. Ela é mantida se outra caixa a usar."
+
+#: src/ui/boxes_ui.py:393
+msgid "Your home folder is not touched."
+msgstr "Sua pasta pessoal não é alterada."
+
+#: src/ui/boxes_ui.py:397
+msgid "Removing {label}…"
+msgstr "Removendo {label}…"
+
+#: src/ui/boxes_ui.py:398
+msgid "The box couldn’t be uninstalled"
+msgstr "Não foi possível desinstalar a caixa"
+
+#: src/ui/boxes_ui.py:407
+msgid "New Box"
+msgstr "Nova caixa"
+
+#: src/ui/boxes_ui.py:412
+msgid "Create"
+msgstr "Criar"
+
+#: src/ui/boxes_ui.py:418
+msgid "The distribution is downloaded and set up, which can take several minutes and needs 1 to 4 GB of disk space."
+msgstr "A distribuição é baixada e preparada, o que pode levar vários minutos e precisa de 1 a 4 GB de espaço em disco."
+
+#: src/ui/boxes_ui.py:421
+msgid "Distribution"
+msgstr "Distribuição"
+
+#: src/ui/boxes_ui.py:422
+msgid "Version"
+msgstr "Versão"
+
+#: src/ui/boxes_ui.py:423
+msgid "Address of the image"
+msgstr "Endereço da imagem"
+
+#: src/ui/boxes_ui.py:424
+msgid "Name"
+msgstr "Nome"
+
+#: src/ui/boxes_ui.py:432
+msgid "Give it a home folder of its own"
+msgstr "Dar a ela uma pasta pessoal própria"
+
+#: src/ui/boxes_ui.py:434
+msgid "Use the NVIDIA driver of this computer"
+msgstr "Usar o driver NVIDIA deste computador"
+
+#: src/ui/boxes_ui.py:435
+msgid "For games and other programs that need the graphics card"
+msgstr "Para jogos e outros programas que precisam da placa de vídeo"
+
+#: src/ui/boxes_ui.py:506
+msgid "Creating {label}…"
+msgstr "Criando {label}…"
+
+#: src/ui/boxes_ui.py:506
+msgid "The box couldn’t be created"
+msgstr "Não foi possível criar a caixa"
+
+#: src/ui/boxes_ui.py:45
+msgid "Boxes"
+msgstr "Caixas"
+
+#: src/ui/boxes_ui.py:181
+msgid "Boxes are run by Podman, which has to be installed on your system."
+msgstr "As caixas funcionam com o Podman, que precisa estar instalado no seu sistema."
+
+#: src/ui/boxes_ui.py:269
+msgid "Only this box uses it. Your own files are still reachable from inside."
+msgstr "Só esta caixa a usa. Seus próprios arquivos continuam acessíveis de dentro dela."
+
+#: src/ui/boxes_ui.py:270
+msgid "This box uses your own home folder, so its data can’t be deleted separately."
+msgstr "Esta caixa usa a sua própria pasta pessoal, por isso os dados dela não podem ser excluídos separadamente."
+
+#: src/ui/boxes_ui.py:300
+msgid "Opening a terminal…"
+msgstr "Abrindo um terminal…"
+
+#: src/ui/boxes_ui.py:306
+msgid "Couldn’t open a terminal"
+msgstr "Não foi possível abrir um terminal"
+
+#: src/ui/boxes_ui.py:336
+msgid "{name} was stopped"
+msgstr "{name} foi parada"
+
+#: src/ui/boxes_ui.py:357
+msgid "Everything in this folder is deleted: the settings, logins and files of the box. The box and the programs installed in it stay. This can’t be undone."
+msgstr "Tudo nesta pasta é excluído: as configurações, os logins e os arquivos da caixa. A caixa e os programas instalados nela permanecem. Isso não pode ser desfeito."
+
+#: src/ui/boxes_ui.py:360
+msgid "Delete the data of {name}?"
+msgstr "Excluir os dados de {name}?"
+
+#: src/ui/boxes_ui.py:373
+msgid "The data couldn’t be deleted"
+msgstr "Não foi possível excluir os dados"
+
+#: src/ui/boxes_ui.py:402
+msgid "Uninstall {name}?"
+msgstr "Desinstalar {name}?"
+
+#: src/ui/boxes_ui.py:180
+msgid "Podman is missing"
+msgstr "O Podman não está instalado"
+
+#: src/ui/boxes_ui.py:186
+msgid "It is only included in the Flatpak of this app."
+msgstr "Ele só vem incluído no Flatpak deste aplicativo."
+
+#: src/ui/boxes_ui.py:189
+msgid "Choose a distribution to make your first one."
+msgstr "Escolha uma distribuição para criar a primeira."
+
+#: src/ui/boxes_ui.py:359
+msgid "The box is stopped first."
+msgstr "Antes, a caixa é parada."
+
+#: src/ui/boxes_ui.py:398
+msgid "{name} was uninstalled"
+msgstr "{name} foi desinstalada"
+
+#: src/ui/boxes_ui.py:482
+msgid "Off: programs in the box share the settings in your own home folder"
+msgstr "Desativado: os programas da caixa compartilham as configurações da sua própria pasta pessoal"
+
+#: src/ui/boxes_ui.py:507
+msgid "{name} is ready"
+msgstr "{name} está pronta"
+
+#: src/ui/boxes_ui.py:183
+msgid "Install Podman"
+msgstr "Instalar o Podman"
+
+#: src/ui/boxes_ui.py:185
+msgid "Distrobox is missing"
+msgstr "O Distrobox não está instalado"
+
+#: src/ui/boxes_ui.py:188
+msgid "No boxes yet"
+msgstr "Nenhuma caixa ainda"
+
+#: src/ui/boxes_ui.py:306
+msgid "No terminal program could be started. You can open one yourself and type:"
+msgstr "Nenhum terminal pôde ser iniciado. Você pode abrir um e digitar:"
+
+#: src/ui/boxes_ui.py:460
+msgid "Another image…"
+msgstr "Outra imagem…"
+
+#: src/ui/boxes_ui.py:280
+msgid "Copied"
+msgstr "Copiado"
+
+#: src/ui/boxes_ui.py:375
+msgid "The data of {name} was deleted"
+msgstr "Os dados de {name} foram excluídos"
 
 #: src/ui/discover_ui.py:12
 msgid "Music and video"
@@ -287,10 +647,6 @@ msgid "Installations in the last month"
 msgstr "Instalações no último mês"
 
 #: src/ui/discover_ui.py:61
-msgid "Installed"
-msgstr "Instalado"
-
-#: src/ui/discover_ui.py:61
 msgid "Install"
 msgstr "Instalar"
 
@@ -317,10 +673,6 @@ msgstr "{n} por mês"
 #: src/ui/discover_ui.py:118
 msgid "Discover"
 msgstr "Descobrir"
-
-#: src/ui/discover_ui.py:240
-msgid "Try Again"
-msgstr "Tentar novamente"
 
 #: src/ui/discover_ui.py:212
 msgid "Page {n} of {total}"
@@ -366,7 +718,7 @@ msgstr "Importar programas"
 msgid "Import"
 msgstr "Importar"
 
-#: src/ui/exchange.py:253
+#: src/ui/exchange.py:256
 msgid "Starting…"
 msgstr "Iniciando…"
 
@@ -438,15 +790,15 @@ msgstr "Escolha um arquivo neste computador."
 msgid "Restore app data and settings"
 msgstr "Restaurar dados e configurações dos aplicativos"
 
-#: src/ui/exchange.py:266
+#: src/ui/exchange.py:269
 msgid "Restoring files…"
 msgstr "Restaurando arquivos…"
 
-#: src/ui/exchange.py:276
+#: src/ui/exchange.py:280
 msgid "Some things couldn’t be imported"
 msgstr "Alguns itens não puderam ser importados"
 
-#: src/ui/exchange.py:285
+#: src/ui/exchange.py:289
 msgid "data restored"
 msgstr "dados restaurados"
 
@@ -470,27 +822,23 @@ msgstr "{size} de dados"
 msgid "{size} saved. Files with the same name in your home folder are replaced."
 msgstr "{size} salvos. Arquivos com o mesmo nome na sua pasta pessoal são substituídos."
 
-#: src/ui/exchange.py:258
-msgid "Installing {label}…"
-msgstr "Instalando {label}…"
-
-#: src/ui/exchange.py:283
+#: src/ui/exchange.py:287
 msgid "Installed {n} program"
 msgstr "{n} programa instalado"
 
-#: src/ui/exchange.py:283
+#: src/ui/exchange.py:287
 msgid "Installed {n} programs"
 msgstr "{n} programas instalados"
 
-#: src/ui/exchange.py:287
+#: src/ui/exchange.py:291
 msgid "{n} files skipped"
 msgstr "{n} arquivos ignorados"
 
-#: src/ui/exchange.py:294
+#: src/ui/exchange.py:298
 msgid "The command failed without output (the password prompt may have been cancelled)."
 msgstr "O comando falhou sem saída (o pedido de senha pode ter sido cancelado)."
 
-#: src/ui/exchange.py:297
+#: src/ui/exchange.py:301
 msgid "Restoring files failed:"
 msgstr "Falha ao restaurar os arquivos:"
 
@@ -513,10 +861,6 @@ msgstr "Não foi possível pesquisar em algumas fontes"
 #: src/ui/install_ui.py:453
 msgid "AUR packages are made by other users and nobody checks them. Look at the build script and only install what you trust."
 msgstr "Os pacotes do AUR são feitos por outros usuários e ninguém os verifica. Veja o script de compilação e instale apenas aquilo em que você confia."
-
-#: src/ui/install_ui.py:464
-msgid "Cancel"
-msgstr "Cancelar"
 
 #: src/ui/install_ui.py:98
 msgid "Install programs"
@@ -565,10 +909,6 @@ msgstr "Origem"
 #: src/ui/install_ui.py:409
 msgid "Package"
 msgstr "Pacote"
-
-#: src/ui/install_ui.py:409
-msgid "Version"
-msgstr "Versão"
 
 #: src/ui/install_ui.py:410
 msgid "To download"
@@ -670,9 +1010,285 @@ msgstr "Não foi possível pesquisar em {names}."
 msgid "Flathub was added"
 msgstr "Flathub adicionado"
 
-#: src/ui/reset_ui.py:15
-msgid "Delete Data"
-msgstr "Apagar dados"
+#: src/ui/package_ui.py:14
+msgid "This file is damaged or incomplete. Download it again."
+msgstr "Este arquivo está danificado ou incompleto. Baixe-o novamente."
+
+#: src/ui/package_ui.py:15
+msgid "The file can’t be opened. It may have been moved or deleted, or you may not be allowed to read it."
+msgstr "Não foi possível abrir o arquivo. Ele pode ter sido movido ou excluído, ou você não tem permissão para lê-lo."
+
+#: src/ui/package_ui.py:16
+msgid "This isn’t a package that can be installed."
+msgstr "Este não é um pacote que possa ser instalado."
+
+#: src/ui/package_ui.py:17
+msgid "The name of this file doesn’t fit its contents. Rename it so that it ends in “{ending}”, then open it again."
+msgstr "O nome deste arquivo não corresponde ao conteúdo. Renomeie-o para que termine em “{ending}” e abra-o novamente."
+
+#: src/ui/package_ui.py:18
+msgid "This is an app for Android. It can’t be installed on this system."
+msgstr "Este é um aplicativo para Android. Ele não pode ser instalado neste sistema."
+
+#: src/ui/package_ui.py:19
+msgid "This package only contains the source code of a program. Look for the one without “src” in its name."
+msgstr "Este pacote contém apenas o código-fonte de um programa. Procure o que não tem “src” no nome."
+
+#: src/ui/package_ui.py:20
+msgid "This package is made for {systems}. Installing it on {system} could damage your system, so look for a version of the program that is made for yours."
+msgstr "Este pacote foi feito para {systems}. Instalá-lo no {system} poderia danificar o seu sistema, então procure uma versão do programa feita para o seu."
+
+#: src/ui/package_ui.py:22
+msgid "{name} isn’t installed on your system, and it is needed to install this file."
+msgstr "{name} não está instalado no seu sistema e é necessário para instalar este arquivo."
+
+#: src/ui/package_ui.py:23
+msgid "This package is made for another type of processor ({arch}). Look for a version for yours."
+msgstr "Este pacote foi feito para outro tipo de processador ({arch}). Procure uma versão para o seu."
+
+#: src/ui/package_ui.py:24
+msgid "It needs other packages that none of your package sources have."
+msgstr "Ele precisa de outros pacotes que nenhuma das suas fontes de pacotes tem."
+
+#: src/ui/package_ui.py:25
+msgid "It doesn’t go together with something that is installed on your system."
+msgstr "Ele não é compatível com algo que está instalado no seu sistema."
+
+#: src/ui/package_ui.py:26
+msgid "Your package manager can’t install this file."
+msgstr "O seu gerenciador de pacotes não consegue instalar este arquivo."
+
+#: src/ui/package_ui.py:31
+msgid "Reinstall"
+msgstr "Reinstalar"
+
+#: src/ui/package_ui.py:31
+msgid "Install Older Version"
+msgstr "Instalar versão anterior"
+
+#: src/ui/package_ui.py:32
+msgid "Replace"
+msgstr "Substituir"
+
+#: src/ui/package_ui.py:29
+msgid "Missing dependencies"
+msgstr "Dependências ausentes"
+
+#: src/ui/package_ui.py:29
+msgid "Will be removed"
+msgstr "Será removido"
+
+#: src/ui/package_ui.py:29
+msgid "Will be installed too"
+msgstr "Também será instalado"
+
+#: src/ui/package_ui.py:30
+msgid "Will be updated too"
+msgstr "Também será atualizado"
+
+#: src/ui/package_ui.py:30
+msgid "Will be replaced by an older version"
+msgstr "Será substituído por uma versão anterior"
+
+#: src/ui/package_ui.py:47
+msgid "The password wasn’t entered, so nothing was changed."
+msgstr "A senha não foi digitada, então nada foi alterado."
+
+#: src/ui/package_ui.py:62
+msgid "Packages"
+msgstr "Pacotes"
+
+#: src/ui/package_ui.py:91
+msgid "Install Package"
+msgstr "Instalar pacote"
+
+#: src/ui/package_ui.py:94
+msgid "Reading the package…"
+msgstr "Lendo o pacote…"
+
+#: src/ui/package_ui.py:165
+msgid "File"
+msgstr "Arquivo"
+
+#: src/ui/package_ui.py:165
+msgid "Type"
+msgstr "Tipo"
+
+#: src/ui/package_ui.py:166
+msgid "Installed now"
+msgstr "Instalado agora"
+
+#: src/ui/package_ui.py:168
+msgid "License"
+msgstr "Licença"
+
+#: src/ui/package_ui.py:277
+msgid "Package files"
+msgstr "Arquivos de pacotes"
+
+#: src/ui/package_ui.py:278
+msgid "Open package files with Control Panel"
+msgstr "Abrir arquivos de pacotes com o Painel de controle"
+
+#: src/ui/package_ui.py:279
+msgid "A double click on an .rpm, .deb, .flatpak, .AppImage… shows what is in it and installs it."
+msgstr "Um clique duplo em um .rpm, .deb, .flatpak, .AppImage… mostra o que há nele e o instala."
+
+#: src/ui/package_ui.py:318
+msgid "Not Now"
+msgstr "Agora não"
+
+#: src/ui/package_ui.py:319
+msgid "Use Control Panel"
+msgstr "Usar o Painel de controle"
+
+#: src/ui/package_ui.py:150
+msgid "This file isn’t signed, so nobody can tell who made it. Only install it if you trust the place you got it from."
+msgstr "Este arquivo não é assinado, então ninguém pode dizer quem o criou. Instale-o apenas se confiar no lugar de onde veio."
+
+#: src/ui/package_ui.py:153
+msgid "Only install files from places you trust."
+msgstr "Instale apenas arquivos de lugares em que você confia."
+
+#: src/ui/package_ui.py:155
+msgid "The file is moved to the folder “Applications” in your home folder and added to your menu."
+msgstr "O arquivo é movido para a pasta “Applications” na sua pasta pessoal e adicionado ao menu."
+
+#: src/ui/package_ui.py:297
+msgid "Couldn’t change what opens package files"
+msgstr "Não foi possível alterar o que abre os arquivos de pacotes"
+
+#: src/ui/package_ui.py:315
+msgid "Open package files with Control Panel?"
+msgstr "Abrir arquivos de pacotes com o Painel de controle?"
+
+#: src/ui/package_ui.py:315
+msgid "When you open an .rpm, .deb, .flatpak, .AppImage or another package, you see here what it needs and can install it without any commands. You can change this in Preferences."
+msgstr "Ao abrir um .rpm, .deb, .flatpak, .AppImage ou outro pacote, você vê aqui do que ele precisa e pode instalá-lo sem nenhum comando. Você pode mudar isso nas Preferências."
+
+#: src/ui/package_ui.py:77
+msgid "Open Package File"
+msgstr "Abrir arquivo de pacote"
+
+#: src/ui/package_ui.py:162
+msgid "{version} (older than this file)"
+msgstr "{version} (mais antiga que este arquivo)"
+
+#: src/ui/package_ui.py:162
+msgid "{version} (the same version)"
+msgstr "{version} (a mesma versão)"
+
+#: src/ui/package_ui.py:163
+msgid "{version} (newer than this file)"
+msgstr "{version} (mais nova que este arquivo)"
+
+#: src/ui/package_ui.py:177
+msgid "Show details"
+msgstr "Mostrar detalhes"
+
+#: src/ui/package_ui.py:182
+msgid "Already added"
+msgstr "Já adicionada"
+
+#: src/ui/package_ui.py:223
+msgid "Everything it needs is already installed."
+msgstr "Tudo de que ele precisa já está instalado."
+
+#: src/ui/package_ui.py:242
+msgid "This would also remove protected system packages: {names}"
+msgstr "Isso também removeria pacotes protegidos do sistema: {names}"
+
+#: src/ui/package_ui.py:182
+msgid "Add Source"
+msgstr "Adicionar fonte"
+
+#: src/ui/package_ui.py:187
+msgid "Search for {name}"
+msgstr "Procurar {name}"
+
+#: src/ui/package_ui.py:265
+msgid "{name} was added"
+msgstr "{name} foi adicionado"
+
+#: src/ui/repair_ui.py:34
+msgid "The report of the last failed update may say more."
+msgstr "O relatório da última atualização com falha pode dizer mais."
+
+#: src/ui/repair_ui.py:10
+msgid "Retry the update"
+msgstr "Tentar a atualização novamente"
+
+#: src/ui/repair_ui.py:10
+msgid "Retry"
+msgstr "Tentar novamente"
+
+#: src/ui/repair_ui.py:11
+msgid "Try this first after an update failed. It checks your system, rebuilds the files needed to start it, and prepares a fresh update."
+msgstr "Tente isto primeiro depois que uma atualização falhar. Verifica o sistema, recria os arquivos necessários para iniciá-lo e prepara uma nova atualização."
+
+#: src/ui/repair_ui.py:13
+msgid "Repair the system"
+msgstr "Reparar o sistema"
+
+#: src/ui/repair_ui.py:13
+msgid "Repair"
+msgstr "Reparar"
+
+#: src/ui/repair_ui.py:14
+msgid "If that isn’t enough. It compares all your packages with those of Nobara and updates, replaces or adds what doesn’t fit. This can take a while and download a lot."
+msgstr "Se isso não bastar. Compara todos os seus pacotes com os do Nobara e atualiza, substitui ou adiciona o que não corresponde. Pode demorar e baixar muitos dados."
+
+#: src/ui/repair_ui.py:28
+msgid "There is nothing to retry: no failed update is waiting. If you still have problems, use “Repair the system”."
+msgstr "Não há nada para tentar novamente: nenhuma atualização com falha está pendente. Se ainda tiver problemas, use “Reparar o sistema”."
+
+#: src/ui/repair_ui.py:33
+msgid "Another update is running. Wait until it is finished, then try again."
+msgstr "Outra atualização está em andamento. Espere terminar e tente novamente."
+
+#: src/ui/repair_ui.py:30
+msgid "Your previous system has to be restored first. Run this in a terminal and restart when it asks you to:"
+msgstr "Primeiro é preciso restaurar o sistema anterior. Execute isto em um terminal e reinicie quando ele pedir:"
+
+#: src/ui/repair_ui.py:47
+msgid "Repair updates"
+msgstr "Reparar atualizações"
+
+#: src/ui/repair_ui.py:50
+msgid "If an update of Nobara failed or left problems behind, these tools of its updater can fix them."
+msgstr "Se uma atualização do Nobara falhou ou deixou problemas, estas ferramentas do atualizador dele podem corrigi-los."
+
+#: src/ui/repair_ui.py:63
+msgid "Report of the last failed update"
+msgstr "Relatório da última atualização com falha"
+
+#: src/ui/repair_ui.py:65
+msgid "Show"
+msgstr "Mostrar"
+
+#: src/ui/repair_ui.py:64
+msgid "What went wrong and what Nobara advises to do."
+msgstr "O que deu errado e o que o Nobara aconselha fazer."
+
+#: src/ui/repair_ui.py:93
+msgid "Everything is prepared. The packages are installed during the restart."
+msgstr "Tudo está pronto. Os pacotes são instalados durante a reinicialização."
+
+#: src/ui/repair_ui.py:105
+msgid "Couldn’t read the report"
+msgstr "Não foi possível ler o relatório"
+
+#: src/ui/repair_ui.py:76
+msgid "Don’t turn off the computer until it is finished."
+msgstr "Não desligue o computador até terminar."
+
+#: src/ui/repair_ui.py:82
+msgid "Running {label}…"
+msgstr "Executando {label}…"
+
+#: src/ui/repair_ui.py:89
+msgid "“{name}” didn’t work"
+msgstr "“{name}” não funcionou"
 
 #: src/ui/reset_ui.py:11
 msgid "This deletes its settings, logins and everything else it has saved in its own folder. The program stays installed and opens like the first time. This can’t be undone."
@@ -841,10 +1457,6 @@ msgstr "Remover {name}"
 #: src/ui/sources_ui.py:117
 msgid "Add {name}"
 msgstr "Adicionar {name}"
-
-#: src/ui/sources_ui.py:136
-msgid "{name} was added"
-msgstr "{name} foi adicionado"
 
 #: src/ui/sources_ui.py:160
 msgid "Couldn’t remove {name}"
@@ -1111,10 +1723,6 @@ msgid "{n} adapters"
 msgstr "{n} adaptadores"
 
 #: src/ui/sysinfo_window.py:143
-msgid "Status"
-msgstr "Status"
-
-#: src/ui/sysinfo_window.py:143
 msgid "Model"
 msgstr "Modelo"
 
@@ -1141,10 +1749,6 @@ msgstr "Ligado há {time}"
 #: src/ui/sysinfo_window.py:456
 msgid "{used} of {total} in use"
 msgstr "{used} de {total} em uso"
-
-#: src/ui/sysinfo_window.py:488
-msgid "Copied"
-msgstr "Copiado"
 
 #: src/ui/sysinfo_window.py:107
 msgid "Supported"
@@ -1182,527 +1786,539 @@ msgstr "Cabo"
 msgid "{used} of {total}"
 msgstr "{used} de {total}"
 
-#: src/ui/updates_ui.py:121
+#: src/ui/updates_ui.py:163
 msgid "A small helper keeps running after you close this window, and starts when you log in. It looks for updates, can install them, and opens this window."
 msgstr "Um pequeno assistente continua em execução depois que você fecha esta janela e inicia quando você entra na sessão. Ele procura atualizações, pode instalá-las e abre esta janela."
 
-#: src/ui/updates_ui.py:106
+#: src/ui/updates_ui.py:123
 msgid "You can always look yourself with “Check for Updates”."
 msgstr "Você sempre pode procurar com “Verificar atualizações”."
 
-#: src/ui/updates_ui.py:165
-msgid "Update All"
-msgstr "Atualizar tudo"
-
-#: src/ui/updates_ui.py:199
+#: src/ui/updates_ui.py:247
 msgid "Update Selected"
 msgstr "Atualizar selecionados"
 
-#: src/ui/updates_ui.py:199
+#: src/ui/updates_ui.py:247
 msgid "Uninstall Selected"
 msgstr "Desinstalar selecionados"
 
-#: src/ui/updates_ui.py:250
+#: src/ui/updates_ui.py:298
 msgid "Updates"
 msgstr "Atualizações"
 
-#: src/ui/updates_ui.py:389
-msgid "Don’t turn off the computer until it is finished."
-msgstr "Não desligue o computador até terminar."
-
-#: src/ui/updates_ui.py:398
-msgid "Update"
-msgstr "Atualizar"
-
-#: src/ui/updates_ui.py:98
+#: src/ui/updates_ui.py:115
 msgid "Show the Updates section"
 msgstr "Mostrar a seção Atualizações"
 
-#: src/ui/updates_ui.py:104
+#: src/ui/updates_ui.py:121
 msgid "Look for updates"
 msgstr "Procurar atualizações"
 
-#: src/ui/updates_ui.py:119
+#: src/ui/updates_ui.py:127
+msgid "Install updates automatically"
+msgstr "Instalar atualizações automaticamente"
+
+#: src/ui/updates_ui.py:137
+msgid "First choose how often to look for updates."
+msgstr "Primeiro escolha com que frequência buscar atualizações."
+
+#: src/ui/updates_ui.py:137
+msgid "Everything that needs no password, for example Flatpaks. For the rest you get a notification. Uses the icon in the system tray."
+msgstr "Tudo o que não precisa de senha, por exemplo Flatpaks. Para o restante, você recebe uma notificação. Usa o ícone na bandeja do sistema."
+
+#: src/ui/updates_ui.py:161
 msgid "Background"
 msgstr "Segundo plano"
 
-#: src/ui/updates_ui.py:120
+#: src/ui/updates_ui.py:162
 msgid "Show an icon in the system tray"
 msgstr "Mostrar um ícone na bandeja do sistema"
 
-#: src/ui/updates_ui.py:124
+#: src/ui/updates_ui.py:166
 msgid "Your desktop doesn’t show tray icons at the moment. On GNOME, install the extension “AppIndicator and KStatusNotifierItem Support”."
 msgstr "Seu ambiente não mostra ícones de bandeja no momento. No GNOME, instale a extensão “AppIndicator and KStatusNotifierItem Support”."
 
-#: src/ui/updates_ui.py:150
+#: src/ui/updates_ui.py:197
 msgid "Check for new versions of your system and programs, and install them here."
 msgstr "Procure novas versões do seu sistema e dos seus programas e instale-as aqui."
 
-#: src/ui/updates_ui.py:179
+#: src/ui/updates_ui.py:227
 msgid "Checking for updates…"
 msgstr "Verificando atualizações…"
 
-#: src/ui/updates_ui.py:179
+#: src/ui/updates_ui.py:227
 msgid "This can take a minute."
 msgstr "Isso pode levar um minuto."
 
-#: src/ui/updates_ui.py:186
+#: src/ui/updates_ui.py:234
 msgid "All updates"
 msgstr "Todas as atualizações"
 
-#: src/ui/updates_ui.py:196
+#: src/ui/updates_ui.py:244
 msgid "Programs"
 msgstr "Programas"
 
-#: src/ui/updates_ui.py:197
+#: src/ui/updates_ui.py:245
 msgid "Disk space used"
 msgstr "Espaço em disco usado"
 
-#: src/ui/updates_ui.py:198
+#: src/ui/updates_ui.py:246
 msgid "Last checked"
 msgstr "Última verificação"
 
-#: src/ui/updates_ui.py:198
+#: src/ui/updates_ui.py:246
 msgid "Biggest"
 msgstr "Maior"
 
-#: src/ui/updates_ui.py:209
+#: src/ui/updates_ui.py:257
 msgid "For {names}, this shows what your system already knows. “Check for Updates” looks for newer versions and asks for your password."
 msgstr "Para {names}, isto mostra o que seu sistema já sabe. “Verificar atualizações” procura versões mais novas e pede sua senha."
 
-#: src/ui/updates_ui.py:433
-msgid "Show details"
-msgstr "Mostrar detalhes"
+#: src/ui/updates_ui.py:531
+msgid "The section “Repair updates” has tools that can fix this."
+msgstr "A seção “Reparar atualizações” tem ferramentas que podem corrigir isso."
 
-#: src/ui/updates_ui.py:490
+#: src/ui/updates_ui.py:542
 msgid "Please wait until the installation is finished."
 msgstr "Aguarde até que a instalação termine."
 
-#: src/ui/updates_ui.py:92
+#: src/ui/updates_ui.py:95
 msgid "Updates are being installed in the background. Please wait."
 msgstr "Atualizações estão sendo instaladas em segundo plano. Aguarde."
 
-#: src/ui/updates_ui.py:148
+#: src/ui/updates_ui.py:195
 msgid "Not available: {system} can’t be updated from this app."
 msgstr "Indisponível: {system} não pode ser atualizado por este aplicativo."
 
-#: src/ui/updates_ui.py:137
+#: src/ui/updates_ui.py:184
 msgid "Couldn’t change the background service"
 msgstr "Não foi possível alterar o serviço em segundo plano"
 
-#: src/ui/updates_ui.py:287
+#: src/ui/updates_ui.py:336
 msgid "The password prompt may have been cancelled."
 msgstr "A solicitação de senha pode ter sido cancelada."
 
-#: src/ui/updates_ui.py:375
+#: src/ui/updates_ui.py:424
 msgid "Update {name}?"
 msgstr "Atualizar {name}?"
 
-#: src/ui/updates_ui.py:376
+#: src/ui/updates_ui.py:425
 msgid "Install {n} updates?"
 msgstr "Instalar {n} atualizações?"
 
-#: src/ui/updates_ui.py:383
+#: src/ui/updates_ui.py:432
 msgid "{name} can only update everything together, so all of its updates are included."
 msgstr "{name} só pode atualizar tudo junto, então todas as suas atualizações estão incluídas."
 
-#: src/ui/updates_ui.py:236
+#: src/ui/updates_ui.py:284
 msgid "Press “Check for Updates” to look for them."
 msgstr "Pressione “Verificar atualizações” para procurá-las."
 
-#: src/ui/updates_ui.py:317
+#: src/ui/updates_ui.py:366
 msgid "Couldn’t check {name} for updates"
 msgstr "Não foi possível verificar atualizações de {name}"
 
-#: src/ui/window.py:25
-msgid "Libraries and runtimes that nothing installed needs anymore (what autoremove and flatpak uninstall --unused would clean up). Safe to remove."
-msgstr "Bibliotecas e runtimes de que nada instalado precisa mais (o que autoremove e flatpak uninstall --unused limpariam). Podem ser removidos com segurança."
+#: src/ui/window.py:30
+msgid "Libraries and runtimes that were installed for other programs and that nothing needs anymore. Only what can really be removed is listed. Safe to remove."
+msgstr "Bibliotecas e ambientes que foram instalados para outros programas e dos quais nada mais precisa. Só aparece o que realmente pode ser removido. É seguro remover."
 
-#: src/ui/window.py:27
+#: src/ui/window.py:32
 msgid "Every package of your distribution, libraries included. Be careful in here."
 msgstr "Todos os pacotes da sua distribuição, incluindo bibliotecas. Tenha cuidado aqui."
 
-#: src/ui/window.py:34
+#: src/ui/window.py:938
+msgid "Press Enter to close this window."
+msgstr "Pressione Enter para fechar esta janela."
+
+#: src/ui/window.py:49
 msgid "All programs"
 msgstr "Todos os programas"
 
-#: src/ui/window.py:338
+#: src/ui/window.py:356
+msgid "Open Package File…"
+msgstr "Abrir arquivo de pacote…"
+
+#: src/ui/window.py:357
 msgid "Export Programs…"
 msgstr "Exportar programas…"
 
-#: src/ui/window.py:339
+#: src/ui/window.py:358
 msgid "Import Programs…"
 msgstr "Importar programas…"
 
-#: src/ui/window.py:343
+#: src/ui/window.py:362
 msgid "Preferences"
 msgstr "Preferências"
 
-#: src/ui/window.py:344
+#: src/ui/window.py:363
 msgid "Keyboard Shortcuts"
 msgstr "Atalhos de teclado"
 
-#: src/ui/window.py:345
+#: src/ui/window.py:364
 msgid "About Control Panel"
 msgstr "Sobre o Painel de controle"
 
-#: src/ui/window.py:848
+#: src/ui/window.py:919
 msgid "Show Details"
 msgstr "Ver detalhes"
 
-#: src/ui/window.py:849
+#: src/ui/window.py:920
 msgid "Open Install Location"
 msgstr "Abrir local de instalação"
 
-#: src/ui/window.py:852
+#: src/ui/window.py:923
 msgid "Copy Package Name"
 msgstr "Copiar nome do pacote"
 
-#: src/ui/window.py:857
-msgid "Uninstall…"
-msgstr "Desinstalar…"
-
-#: src/ui/window.py:896
-msgid "Uninstall"
-msgstr "Desinstalar"
-
-#: src/ui/window.py:1071
+#: src/ui/window.py:1189
 msgid "Remove Unused"
 msgstr "Remover não usados"
 
-#: src/ui/window.py:43
+#: src/ui/window.py:58
 msgid "Unused dependencies"
 msgstr "Dependências não usadas"
 
-#: src/ui/window.py:46
+#: src/ui/window.py:61
 msgid "System packages"
 msgstr "Pacotes do sistema"
 
-#: src/ui/window.py:332
+#: src/ui/window.py:350
 msgid "Programs & Features"
 msgstr "Programas e recursos"
 
-#: src/ui/window.py:348
+#: src/ui/window.py:367
 msgid "Main menu"
 msgstr "Menu principal"
 
-#: src/ui/window.py:362
+#: src/ui/window.py:381
 msgid "Select several (Ctrl+S)"
 msgstr "Selecionar vários (Ctrl+S)"
 
-#: src/ui/window.py:365
+#: src/ui/window.py:384
 msgid "Search (Ctrl+F)"
 msgstr "Pesquisar (Ctrl+F)"
 
-#: src/ui/window.py:369
-msgid "Name"
-msgstr "Nome"
-
-#: src/ui/window.py:369
+#: src/ui/window.py:388
 msgid "Size (largest first)"
 msgstr "Tamanho (maior primeiro)"
 
-#: src/ui/window.py:370
+#: src/ui/window.py:389
 msgid "Install date (newest first)"
 msgstr "Data de instalação (mais recente primeiro)"
 
-#: src/ui/window.py:373
+#: src/ui/window.py:392
 msgid "Sort by"
 msgstr "Ordenar por"
 
-#: src/ui/window.py:375
+#: src/ui/window.py:394
 msgid "Rescan (Ctrl+R)"
 msgstr "Analisar novamente (Ctrl+R)"
 
-#: src/ui/window.py:381
+#: src/ui/window.py:400
 msgid "Search by name or package…"
 msgstr "Pesquisar por nome ou pacote…"
 
-#: src/ui/window.py:407
+#: src/ui/window.py:426
 msgid "Remove All Unused…"
 msgstr "Remover todos os não usados…"
 
-#: src/ui/window.py:433
+#: src/ui/window.py:452
 msgid "Scanning your system…"
 msgstr "Analisando seu sistema…"
 
-#: src/ui/window.py:434
+#: src/ui/window.py:453
 msgid "Detecting your distribution and its package managers"
 msgstr "Detectando sua distribuição e seus gerenciadores de pacotes"
 
-#: src/ui/window.py:437
+#: src/ui/window.py:456
 msgid "Nothing found"
 msgstr "Nada encontrado"
 
-#: src/ui/window.py:438
+#: src/ui/window.py:457
 msgid "Couldn’t scan the system"
 msgstr "Não foi possível analisar o sistema"
 
-#: src/ui/window.py:555
+#: src/ui/window.py:578
 msgid "Remove Unused Flatpak Runtimes"
 msgstr "Remover runtimes Flatpak não usados"
 
-#: src/ui/window.py:760
-msgid "Size"
-msgstr "Tamanho"
-
-#: src/ui/window.py:765
-msgid "Image"
-msgstr "Imagem"
-
-#: src/ui/window.py:765
+#: src/ui/window.py:805
 msgid "Tap"
 msgstr "Tap"
 
-#: src/ui/window.py:766
-msgid "Folder"
-msgstr "Pasta"
-
-#: src/ui/window.py:775
+#: src/ui/window.py:819
 msgid "Locations"
 msgstr "Locais"
 
-#: src/ui/window.py:851
+#: src/ui/window.py:918
+msgid "Run"
+msgstr "Executar"
+
+#: src/ui/window.py:922
 msgid "Open Data Folder"
 msgstr "Abrir pasta de dados"
 
-#: src/ui/window.py:856
+#: src/ui/window.py:927
 msgid "Reset App…"
 msgstr "Redefinir aplicativo…"
 
-#: src/ui/window.py:893
+#: src/ui/window.py:979
 msgid "You’ll be asked for your password to remove system packages."
 msgstr "Sua senha será solicitada para remover pacotes do sistema."
 
-#: src/ui/window.py:894
+#: src/ui/window.py:980
 msgid "This removes the program from your system."
 msgstr "Isso remove o programa do seu sistema."
 
-#: src/ui/window.py:1060
+#: src/ui/window.py:1179
 msgid "Some programs couldn’t be uninstalled"
 msgstr "Alguns programas não puderam ser desinstalados"
 
-#: src/ui/window.py:1067
+#: src/ui/window.py:1185
 msgid "Remove unused runtimes?"
 msgstr "Remover runtimes não usados?"
 
-#: src/ui/window.py:1068
+#: src/ui/window.py:1186
 msgid "Deletes Flatpak runtimes and extensions that no installed app needs anymore. This is safe and usually frees several gigabytes."
 msgstr "Exclui runtimes e extensões Flatpak de que nenhum aplicativo instalado precisa mais. É seguro e geralmente libera vários gigabytes."
 
-#: src/ui/window.py:1097
+#: src/ui/window.py:1214
 msgid "General"
 msgstr "Geral"
 
-#: src/ui/window.py:1101
+#: src/ui/window.py:1218
 msgid "Processor, graphics, memory, motherboard, storage and drivers"
 msgstr "Processador, gráficos, memória, placa-mãe, armazenamento e drivers"
 
-#: src/ui/window.py:1112
+#: src/ui/window.py:1231
 msgid "Language"
 msgstr "Idioma"
 
-#: src/ui/window.py:1113
+#: src/ui/window.py:1232
 msgid "Choose the language of this app. It changes immediately."
 msgstr "Escolha o idioma deste aplicativo. A mudança é imediata."
 
-#: src/ui/window.py:1123
+#: src/ui/window.py:1242
 msgid "Appearance"
 msgstr "Aparência"
 
-#: src/ui/window.py:1125
+#: src/ui/window.py:1244
 msgid "Color scheme"
 msgstr "Esquema de cores"
 
-#: src/ui/window.py:123
+#: src/ui/window.py:138
 msgid "Runtime"
 msgstr "Runtime"
 
-#: src/ui/window.py:123
+#: src/ui/window.py:138
 msgid "Dependency"
 msgstr "Dependência"
 
-#: src/ui/window.py:228
+#: src/ui/window.py:243
 msgid "Protected system package"
 msgstr "Pacote protegido do sistema"
 
-#: src/ui/window.py:715
+#: src/ui/window.py:755
 msgid "{n} selected"
 msgstr "{n} selecionados"
 
-#: src/ui/window.py:762
+#: src/ui/window.py:802
 msgid "Installation"
 msgstr "Instalação"
 
-#: src/ui/window.py:762
+#: src/ui/window.py:802
 msgid "Remote"
 msgstr "Remoto"
 
-#: src/ui/window.py:764
+#: src/ui/window.py:804
 msgid "Files"
 msgstr "Arquivos"
 
-#: src/ui/window.py:783
+#: src/ui/window.py:827
 msgid "Delete its data and settings, but keep it installed"
 msgstr "Apaga os dados e as configurações, mas mantém o aplicativo instalado"
 
-#: src/ui/window.py:808
+#: src/ui/window.py:877
 msgid "Installed in"
 msgstr "Instalado em"
 
-#: src/ui/window.py:808
+#: src/ui/window.py:877
 msgid "Your data"
 msgstr "Seus dados"
 
-#: src/ui/window.py:917
+#: src/ui/window.py:1003
 msgid "Also delete app data and settings"
 msgstr "Excluir também os dados e configurações do aplicativo"
 
-#: src/ui/window.py:917
+#: src/ui/window.py:1003
 msgid "Looking for leftover data…"
 msgstr "Procurando dados remanescentes…"
 
-#: src/ui/window.py:959
+#: src/ui/window.py:1043
+msgid "Also remove unused dependencies"
+msgstr "Remover também as dependências não usadas"
+
+#: src/ui/window.py:1044
+msgid "Only what was installed for other programs and nothing needs anymore"
+msgstr "Só o que foi instalado para outros programas e de que nada mais precisa"
+
+#: src/ui/window.py:1054
 msgid "Checking what else would be removed…"
 msgstr "Verificando o que mais seria removido…"
 
-#: src/ui/window.py:1040
-msgid "Deleting leftover data…"
-msgstr "Excluindo dados remanescentes…"
+#: src/ui/window.py:1153
+msgid "Removing unused dependencies…"
+msgstr "Removendo dependências não usadas…"
 
-#: src/ui/window.py:1084
-msgid "Unused runtimes removed"
-msgstr "Runtimes não usados removidos"
-
-#: src/ui/window.py:1084
-msgid "Couldn’t remove unused runtimes"
-msgstr "Não foi possível remover os runtimes não usados"
-
-#: src/ui/window.py:1116
+#: src/ui/window.py:1235
 msgid "Same as the system"
 msgstr "Igual ao sistema"
 
-#: src/ui/window.py:37
+#: src/ui/window.py:52
 msgid "{name} apps"
 msgstr "Aplicativos {name}"
 
-#: src/ui/window.py:693
+#: src/ui/window.py:733
 msgid "All tidy!"
 msgstr "Tudo em ordem!"
 
-#: src/ui/window.py:694
+#: src/ui/window.py:734
 msgid "Nothing installed here"
 msgstr "Nada instalado aqui"
 
-#: src/ui/window.py:696
+#: src/ui/window.py:736
 msgid "No unused dependencies were found."
 msgstr "Nenhuma dependência não usada foi encontrada."
 
-#: src/ui/window.py:950
+#: src/ui/window.py:846
+msgid "Starts the program"
+msgstr "Inicia o programa"
+
+#: src/ui/window.py:860
+msgid "It has no command"
+msgstr "Não tem nenhum comando"
+
+#: src/ui/window.py:860
+msgid "Other programs use it, or it only works in the background."
+msgstr "Outros programas o usam, ou ele só funciona em segundo plano."
+
+#: src/ui/window.py:1036
 msgid "No leftover data found"
 msgstr "Nenhum dado remanescente encontrado"
 
-#: src/ui/window.py:982
+#: src/ui/window.py:1088
 msgid "Couldn’t check what else would be removed."
 msgstr "Não foi possível verificar o que mais seria removido."
 
-#: src/ui/window.py:1089
+#: src/ui/window.py:1201
+msgid "Couldn’t remove unused runtimes"
+msgstr "Não foi possível remover os runtimes não usados"
+
+#: src/ui/window.py:1206
 msgid "Removing unused runtimes…"
 msgstr "Removendo runtimes não usados…"
 
-#: src/ui/window.py:1126
+#: src/ui/window.py:1245
 msgid "Light"
 msgstr "Claro"
 
-#: src/ui/window.py:1126
+#: src/ui/window.py:1245
 msgid "Dark"
 msgstr "Escuro"
 
-#: src/ui/window.py:1156
+#: src/ui/window.py:1275
 msgid "Search"
 msgstr "Pesquisar"
 
-#: src/ui/window.py:1156
+#: src/ui/window.py:1275
 msgid "Select several programs"
 msgstr "Selecionar vários programas"
 
-#: src/ui/window.py:1157
+#: src/ui/window.py:1276
 msgid "Rescan"
 msgstr "Analisar novamente"
 
-#: src/ui/window.py:225
+#: src/ui/window.py:240
 msgid "Update it in a terminal: {command}"
 msgstr "Atualize em um terminal: {command}"
 
-#: src/ui/window.py:226
+#: src/ui/window.py:241
 msgid "Update {name}"
 msgstr "Atualizar {name}"
 
-#: src/ui/window.py:229
+#: src/ui/window.py:244
 msgid "Uninstall {name}"
 msgstr "Desinstalar {name}"
 
-#: src/ui/window.py:817
-msgid "Open in file manager"
-msgstr "Abrir no gerenciador de arquivos"
+#: src/ui/window.py:855
+msgid "{n} more commands"
+msgstr "Mais {n} comandos"
 
-#: src/ui/window.py:888
-msgid "Uninstall {name}?"
-msgstr "Desinstalar {name}?"
+#: src/ui/window.py:935
+msgid "Starting {name}…"
+msgstr "Iniciando {name}…"
 
-#: src/ui/window.py:889
+#: src/ui/window.py:943
+msgid "{name} couldn’t be started"
+msgstr "Não foi possível iniciar {name}"
+
+#: src/ui/window.py:975
 msgid "Uninstall {n} programs?"
 msgstr "Desinstalar {n} programas?"
 
-#: src/ui/window.py:984
+#: src/ui/window.py:1090
 msgid "Nothing else depends on this."
 msgstr "Nada mais depende disto."
 
-#: src/ui/window.py:1035
-msgid "Removing {label}…"
-msgstr "Removendo {label}…"
-
-#: src/ui/window.py:541
+#: src/ui/window.py:563
 msgid "Couldn’t read {name} packages"
 msgstr "Não foi possível ler os pacotes {name}"
 
-#: src/ui/window.py:824
+#: src/ui/window.py:893
 msgid "No install folder or user data found"
 msgstr "Nenhuma pasta de instalação ou dado de usuário encontrado"
 
-#: src/ui/window.py:873
+#: src/ui/window.py:959
 msgid "No install folder found"
 msgstr "Nenhuma pasta de instalação encontrada"
 
-#: src/ui/window.py:874
+#: src/ui/window.py:960
 msgid "No data folder found for this program"
 msgstr "Nenhuma pasta de dados encontrada para este programa"
 
-#: src/ui/window.py:944
+#: src/ui/window.py:1030
 msgid "{count} folder · {size} — turn on to choose what to delete"
 msgstr "{count} pasta · {size} — ative para escolher o que excluir"
 
-#: src/ui/window.py:944
+#: src/ui/window.py:1030
 msgid "{count} folders · {size} — turn on to choose what to delete"
 msgstr "{count} pastas · {size} — ative para escolher o que excluir"
 
-#: src/ui/window.py:977
-msgid "This would also remove protected system packages: {names}"
-msgstr "Isso também removeria pacotes protegidos do sistema: {names}"
-
-#: src/ui/window.py:1056
+#: src/ui/window.py:1175
 msgid "Uninstalled {n} program"
 msgstr "{n} programa desinstalado"
 
-#: src/ui/window.py:1056
+#: src/ui/window.py:1175
 msgid "Uninstalled {n} programs"
 msgstr "{n} programas desinstalados"
 
-#: src/ui/window.py:990
+#: src/ui/window.py:1203
+msgid "Unused runtimes removed"
+msgstr "Runtimes não usados removidos"
+
+#: src/ui/window.py:945
+msgid "{name} has nothing that can be started"
+msgstr "{name} não tem nada que possa ser iniciado"
+
+#: src/ui/window.py:1104
+msgid "These are programs you may use yourself: {names}"
+msgstr "Estes são programas que talvez você use: {names}"
+
+#: src/ui/window.py:1096
 msgid "{n} package(s) depend on it and will also be removed:"
 msgstr "{n} pacote(s) dependem disto e também serão removidos:"
 
-#: src/ui/window.py:993
+#: src/ui/window.py:1099
 msgid "{n} dependency(ies) no longer needed:"
 msgstr "{n} dependência(s) não mais necessária(s):"
 

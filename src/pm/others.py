@@ -2,9 +2,12 @@
 import glob
 import os
 import re
+import tarfile
+import xml.etree.ElementTree as ET
+import zipfile
 
-from .base import (OUTDATED, Manager, N_, apply_launchers, available, best_matches, desktop_apps, dirs_from_filelist, item, mark_unused, mtime, query, read_text, run,
-                   to_int, update, which)
+from .base import (OUTDATED, Manager, N_, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item, mark_unused, mtime,
+                   need, query, read_text, run, to_int, update, which)
 
 
 # ------------------------------------------------------------------------- apk
@@ -77,17 +80,47 @@ class Apk(Manager):
         return [update("apk", m.group(1), m.group(1), m.group(2), m.group(3)) for m in re.finditer(
             r"^(\S+)-(\S+-r\d+) .*\[upgradable from: \S+?-(\d\S*-r\d+)\]", query(["apk", "list", "--upgradable"]), re.M)]
 
-    def preview_argv(self, items):
+    def preview_argv(self, items, clean=True):
         return ["apk", "del", "--simulate"] + self.names(items)
 
     def parse_preview(self, text):
         return [(m.group(1), "dependent") for m in re.finditer(r"(?:Purging|Removing) (\S+) \(", text)]
 
-    def install_paths(self, it):
-        for r in self._records():
-            if r["P"] == it["pkg"]:
-                return dirs_from_filelist(r["files"], it["pkg"])
-        return []
+    def file_list(self, it):
+        return next((r["files"] for r in self._records() if r["P"] == it["pkg"]), [])
+
+    def inspect_file(self, path, fmt, system):
+        f, problem = {}, ""
+        try:
+            with tarfile.open(path, "r:gz", ignore_zeros=True) as tar:  # several archives, one after the other
+                for n, member in enumerate(tar):
+                    if member.name == ".PKGINFO":
+                        f = dict(re.findall(r"^(\w+) = (.*)$", tar.extractfile(member).read(1 << 20).decode("utf-8", "replace"), re.M))
+                    if f or n > 20:
+                        break
+        except (OSError, EOFError, tarfile.TarError) as exc:
+            problem = str(exc)
+        if not f.get("pkgname"):
+            return file_info(os.path.basename(path), error="damaged", detail=problem)
+        name, version = f["pkgname"], f.get("pkgver", "")
+        have = next((r.get("V", "") for r in self._records() if r["P"] == name), "")
+        info = file_info(name, version=version, summary=f.get("pkgdesc", ""), arch=f.get("arch", ""), size=f.get("size"),
+                         license=f.get("license", ""), installed=have)
+        if have:
+            order = run(["apk", "version", "-t", version, have]).strip()
+            info["relation"] = {"=": "same", "<": "older"}.get(order, "newer")
+        code, text = ask(["apk", "add", "--simulate", "--allow-untrusted", path])
+        if code:
+            info["detail"] = text
+            info["error"], info["needs"] = diagnose(text)
+        for verb, pkg, new in re.findall(r"^\(\d+/\d+\) (\w+) (\S+) \((?:\S+ -> )?([^)]+)\)", text, re.M):
+            if pkg != name:
+                info["needs"].append(need(pkg, {"Installing": "install", "Purging": "remove", "Downgrading": "downgrade"}.get(
+                    verb, "upgrade"), new))
+        return info
+
+    def file_steps(self, path, info, system):
+        return [(["apk", "add", "--allow-untrusted", path], True)]
 
 
 # ------------------------------------------------------------------------ xbps
@@ -97,7 +130,7 @@ class Xbps(Manager):
     system = True
     app_detect = True
     root = True
-    remove_cmd = ("xbps-remove", "-y")
+    cleans = True
     install_cmd = ("xbps-install", "-Sy")
 
     def detect(self, system):
@@ -159,9 +192,40 @@ class Xbps(Manager):
                 out.append(mark_unused(it))
         return out
 
-    def install_paths(self, it):
-        files = run(["xbps-query", "-f", it["pkg"]], timeout=30).splitlines()
-        return dirs_from_filelist([f.split(" ->")[0].strip() for f in files], it["pkg"])
+    def steps(self, items, data_paths=None, clean=True):
+        return [(["xbps-remove", "-y", *(["-R"] if clean else [])] + self.names(items), items)]
+
+    def file_list(self, it):
+        return [f.split(" ->")[0].strip() for f in run(["xbps-query", "-f", it["pkg"]], timeout=30).splitlines()]
+
+    # xbps only installs from repositories, so a temporary one is made for the file.
+    _INSTALL = ('d=$(mktemp -d) || exit 1; trap \'rm -rf "$d"\' EXIT; cp -- "$1" "$d/" && xbps-rindex -a "$d"/*.xbps >/dev/null && '
+                'shift && xbps-install --repository="$d" "$@"')
+
+    def inspect_file(self, path, fmt, system):
+        m = re.match(r"(.+)-([^-]+_\d+)\.([^.]+)\.xbps$", os.path.basename(path))
+        if not m:
+            return file_info(os.path.basename(path), error="name")
+        name, version, arch = m.groups()
+        have = re.match(r".+-([^-]+)$", run(["xbps-query", "-p", "pkgver", name]).strip())
+        info = file_info(name, version=version, arch=arch, installed=have.group(1) if have else "")
+        if have:
+            info["relation"] = {0: "same", 255: "older"}.get(ask(["xbps-uhelper", "cmpver", version, have.group(1)])[0], "newer")
+        if arch.split("-")[0] not in ("noarch", os.uname().machine):
+            info["error"] = "arch"
+            return info
+        code, text = ask(["sh", "-c", self._INSTALL, "sh", path, "-n", *(["-f"] if have else []), name])
+        if code:
+            info["detail"] = text
+            info["error"], info["needs"] = diagnose(text)
+        for pkgver, action in re.findall(r"^(\S+) (install|update|remove) ", text, re.M):
+            pkg, _sep, new = pkgver.rpartition("-")
+            if pkg != name:
+                info["needs"].append(need(pkg, "upgrade" if action == "update" else action, new))
+        return info
+
+    def file_steps(self, path, info, system):
+        return [(["sh", "-c", self._INSTALL, "sh", path, "-y", *(["-f"] if info["installed"] else []), info["name"]], True)]
 
 
 # --------------------------------------------------------------------- portage
@@ -264,9 +328,8 @@ class Portage(Manager):
             items.append(apply_launchers(it, entry))
         return items
 
-    def install_paths(self, it):
-        files = re.findall(r"^(?:obj|sym) (\S+)", read_text(f"{it['extra']['dir']}/CONTENTS"), re.M)
-        return dirs_from_filelist(files, it["pkg"].split("/")[1])
+    def file_list(self, it):
+        return re.findall(r"^(?:obj|sym) (\S+)", read_text(f"{it['extra']['dir']}/CONTENTS"), re.M)
 
 
 # ----------------------------------------------------------------------- eopkg
@@ -323,10 +386,31 @@ class Eopkg(Manager):
         return [update("eopkg", m.group(1), m.group(1), "", summary=m.group(2)) for m in
                 re.finditer(r"^(\S+) +- (.*)$", query(["eopkg", "list-upgrades", "--no-color"]), re.M)]
 
-    def install_paths(self, it):
-        xml = read_text(f"{EOPKG}/{it['extra']['dir']}/files.xml")
-        files = ["/" + p for p in re.findall(r"<Path>([^<]+)</Path>", xml)]
-        return dirs_from_filelist(files, it["pkg"])
+    def file_list(self, it):
+        return ["/" + p for p in re.findall(r"<Path>([^<]+)</Path>", read_text(f"{EOPKG}/{it['extra']['dir']}/files.xml"))]
+
+    def inspect_file(self, path, fmt, system):
+        try:
+            with zipfile.ZipFile(path) as z:
+                package = ET.fromstring(z.read("metadata.xml")).find("Package")
+            name, update_ = package.findtext("Name"), package.find("History/Update")
+        except (OSError, KeyError, AttributeError, ET.ParseError, zipfile.BadZipFile) as exc:
+            return file_info(os.path.basename(path), error="damaged", detail=str(exc))
+        version = f"{update_.findtext('Version')}-{update_.get('release')}" if update_ is not None else ""
+        folders = {p[0]: "-".join(p[1:]) for p in (d.rsplit("-", 2) for d in os.listdir(EOPKG)) if len(p) == 3}
+        wanted = [d.text for d in package.findall("RuntimeDependencies/Dependency") if d.text]
+        missing = [w for w in wanted if w not in folders]
+        offered = {line.split(" - ")[0].strip() for line in run(["eopkg", "list-available", "--no-color"]).splitlines()} if missing else set()
+        info = file_info(name, version=version, summary=package.findtext("Summary") or "", arch=package.findtext("Architecture") or "",
+                         size=package.findtext("InstalledSize"), license=package.findtext("License") or "", installed=folders.get(name, ""),
+                         needs=[need(w, "install" if w in offered else "missing") for w in missing])
+        info["relation"] = "new" if name not in folders else "same" if folders[name] == version else "newer"
+        if any(n["status"] == "missing" for n in info["needs"]):
+            info["error"] = "missing"
+        return info
+
+    def file_steps(self, path, info, system):
+        return [(["eopkg", "install", "-y", *(["--reinstall"] if info["relation"] == "same" else []), path], True)]
 
 
 # ------------------------------------------------------------------- slackware
@@ -393,7 +477,27 @@ class Slackware(Manager):
             items.append(apply_launchers(it, entry))
         return items
 
-    def install_paths(self, it):
+    def file_list(self, it):
         text = read_text(f"{SLACK}/{it['pkg']}")
-        files = ["/" + f for f in text.split("FILE LIST:", 1)[-1].splitlines() if f and not f.endswith("/")]
-        return dirs_from_filelist(files, it["extra"]["package"])
+        return ["/" + f for f in text.split("FILE LIST:", 1)[-1].splitlines() if f and not f.endswith("/")]
+
+    def inspect_file(self, path, fmt, system):
+        parts = os.path.basename(path).rsplit(".", 1)[0].rsplit("-", 3)
+        try:
+            with tarfile.open(path) as tar:
+                found = any(m.name in ("./", ".", "install", "install/slack-desc") for _n, m in zip(range(5000), tar))
+        except (OSError, EOFError, tarfile.TarError) as exc:
+            return file_info(os.path.basename(path), error="damaged", detail=str(exc))
+        if len(parts) != 4 or not found:
+            return file_info(os.path.basename(path), error="unknown")  # some other archive
+        name, version, arch, build = parts
+        have = next((os.path.basename(p) for p in glob.glob(f"{SLACK}/{glob.escape(name)}-*")
+                     if os.path.basename(p).rsplit("-", 3)[0] == name), "")
+        info = file_info(name, version=f"{version}-{build}", arch=arch, installed="-".join(have.rsplit("-", 3)[1::2]))
+        info["relation"] = "new" if not have else "same" if have == "-".join(parts) else "newer"
+        if arch not in ("noarch", "fw", os.uname().machine) and not (arch.startswith("i") and os.uname().machine == "x86_64"):
+            info["error"] = "arch"
+        return info
+
+    def file_steps(self, path, info, system):
+        return [(["upgradepkg", "--install-new", *(["--reinstall"] if info["relation"] == "same" else []), path], True)]

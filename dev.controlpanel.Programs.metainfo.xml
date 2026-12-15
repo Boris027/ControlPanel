@@ -12,6 +12,8 @@
       <li>Export your programs (with or without their data) and import them on another machine</li>
       <li>Optional Updates section for your system and programs</li>
       <li>Optional Install section: search and install programs from all package managers of your system</li>
+      <li>Open package files such as .rpm, .deb, .flatpak and .AppImage: see what they need and install them</li>
+      <li>Optional Distrobox section: use other Linux distributions inside yours</li>
       <li>System information: hardware, drivers, live load and temperatures</li>
       <li>Right-click to open a program's install folder or data folder</li>
       <li>Optionally delete a program's leftover data and settings when uninstalling</li>
@@ -21,6 +23,15 @@
   </description>
   <launchable type="desktop-id">dev.controlpanel.Programs.desktop</launchable>
   <releases>
+    <release version="1.8.0" date="2026-12-15">
+      <description><p>Run installed programs with a right-click. Distrobox has a heading of its own in the sidebar, and new versions of the distributions appear in its list by themselves.</p></description>
+    </release>
+    <release version="1.7.0" date="2026-12-15">
+      <description><p>Optional Distrobox section: create and manage other Linux distributions inside yours, with Distrobox included. Updates that need no password can be installed automatically. Fixes for uninstalling and importing.</p></description>
+    </release>
+    <release version="1.6.0" date="2026-12-15">
+      <description><p>Open and install package files (.rpm, .deb, .flatpak, .AppImage and more) with a list of what they need, see the terminal command of every program, remove unused dependencies when uninstalling, and repair failed updates on Nobara.</p></description>
+    </release>
     <release version="1.5.0" date="2026-12-14">
       <description><p>Reset a Flatpak: delete only its data and settings and keep it installed. Faster scanning, and better restart messages after updates.</p></description>
     </release>

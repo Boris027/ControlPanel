@@ -4,11 +4,13 @@ This package is used in two places: by the UI (labels, uninstall commands) and, 
 through `python3 -`, by the host-side scanner/locator (detection, listing, file locations).
 Keep it dependency-free (standard library only).
 """
+import ast
 import base64
 import glob
 import itertools
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import urllib.request
@@ -123,6 +125,22 @@ def is_safe_data_path(path):
     if parts[0] == ".local":
         return len(parts) == 3 and parts[1] in ("share", "state")
     return len(parts) == 1 and parts[0].startswith(".")
+
+
+def real_path(path):
+    """A sandboxed app sees the files it was given through the document portal; ask that which real file it stands for."""
+    m = re.match(r"/run/(?:user/\d+/doc|flatpak/doc)/([^/]+)/([^/]+)$", path)
+    if not m:
+        return path
+    out = run(["gdbus", "call", "--session", "--dest", "org.freedesktop.portal.Documents", "--object-path",
+               "/org/freedesktop/portal/documents", "--method", "org.freedesktop.portal.Documents.Info", m.group(1)],
+              timeout=15)
+    lit = re.match(r"""\((b(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"))""", out)
+    if lit:
+        real = os.fsdecode(ast.literal_eval(lit.group(1)).rstrip(b"\0"))
+        if os.path.basename(real) == m.group(2):
+            return real
+    return path
 
 
 def writable(path):
@@ -414,14 +432,112 @@ def dirs_from_filelist(files, name):
     return ranked
 
 
+# ---------------------------------------------------------- terminal commands
+_BIN = re.compile(r"/(?:usr/(?:local/)?(?:s?bin|games)|s?bin)/([^/]+)$")
+
+
+def _on_path(program):
+    """The shortest way to call a program: its name if a terminal finds exactly this file, else the whole path."""
+    name = os.path.basename(program)
+    found = which(name)
+    return name if found and os.path.realpath(found) == os.path.realpath(program) else program
+
+
+def exec_command(entry):
+    """The command line of a launcher, as it can be typed in a terminal ("" if it has none)."""
+    try:
+        # Such files also escape "$" and "`" in quotes, which shlex doesn't undo.
+        words = shlex.split(re.sub(r"\\([$`])", r"\1", entry.get("Exec", "").replace("\\\\", "\\")))
+    except ValueError:
+        return ""
+    words = [w.replace("%%", "%") for w in words if not re.fullmatch(r"%[a-zA-Z]|@@u?", w)]
+    if words[:1] == ["env"] and len(words) > 1 and "=" not in words[1]:
+        words = words[1:]
+    if words and os.path.isabs(words[0]):
+        words[0] = _on_path(words[0])
+    return shlex.join(words)
+
+
+def launchers_in(files):
+    return sorted(p for p in files if re.match(r"/(usr/(local/)?share|opt/.+)/applications/.+\.desktop$", p))
+
+
+def commands_from_files(files, name=""):
+    """What can be typed in a terminal to start a package with these files: its launcher first, then its programs."""
+    commands = [exec_command(e) for e in desktop_apps(launchers_in(files)).values()]
+    programs = [f for f in files if _BIN.search(f) and os.access(f, os.X_OK) and not os.path.isdir(f)]
+    base = name.lower()
+    programs.sort(key=lambda f: (os.path.basename(f).lower() != base, not os.path.basename(f).lower().startswith(base), f))
+    return list(dict.fromkeys(filter(None, commands + [_on_path(f) for f in programs])))
+
+
+def commands_in(folder, name=""):
+    """The programs in a folder, the one called like the package first."""
+    try:
+        files = sorted(os.listdir(folder), key=lambda f: (f != name, f))
+    except OSError:
+        return []
+    return [_on_path(f"{folder}/{f}") for f in files if os.access(f"{folder}/{f}", os.X_OK) and not os.path.isdir(f"{folder}/{f}")]
+
+
+# ------------------------------------------------------------- package files
+def need(name, status, version="", size=0, **fields):
+    """Another package that a package file needs or changes. `status`: install, upgrade, downgrade, remove or missing."""
+    return dict(fields, name=name, status=status, version=version, size=to_int(size))
+
+
+def file_info(name, *, title="", version="", summary="", arch="", size=0, icon=None, **fields):
+    """What a package file contains, for the dialog that installs it. Optional fields:
+    installed  the version that is installed now     relation  new, newer, same or older than that one
+    needs      [need(…)]                             error     why it can't be installed: damaged, arch, missing, conflict,
+    detail     what the package manager said                   source or failed
+    signed     True, False or None (doesn't say)     facts     what file_steps() has to know
+    """
+    return dict({"name": name, "title": title or name, "version": version, "summary": summary, "arch": arch,
+                 "size": to_int(size), "icon": icon, "installed": "", "relation": "new", "needs": [], "error": "",
+                 "detail": "", "signed": None, "facts": {}, "license": "", "publisher": ""}, **fields)
+
+
+def ask(cmd, timeout=300):
+    """(exit code, everything it printed) of a dry run, whose messages matter more than its success."""
+    try:
+        proc = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
+                              env=ENV, timeout=timeout, stdin=subprocess.DEVNULL)
+        return proc.returncode, proc.stdout
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return -1, str(exc)
+
+
+# What package managers say if a file needs something that no source has.
+_MISSING = re.compile(r"nothing provides '?(.+?)'? needed by|^ *\S+ : (?:Pre-)?Depends: (\S+(?: \([^)]*\))?) but|cannot resolve \"([^\"]+)\""
+                      r"|^  (\S+) \(no such package\)|(\S+) \(missing\)|MISSING: (\S+)|unresolvable dependency '?([^\s']+)", re.M)
+
+
+def diagnose(output):
+    """(error, needs) for the output of an installation that isn't possible."""
+    missing = list(dict.fromkeys(next(filter(None, m)) for m in _MISSING.findall(output)))
+    if missing:
+        return "missing", [need(name, "missing") for name in missing]
+    if re.search(r"does not have a compatible arch|does not match system|wrong architecture|invalid architecture"
+                 r"|architecture is not valid|different architecture", output, re.I):
+        return "arch", []
+    if re.search(r"conflicts? with|file conflicts|are in conflict|obsoletes|but .* is (?:to be )?installed", output, re.I):
+        return "conflict", []
+    if re.search(r"unexpected EOF|not an rpm|not a Debian format|could not open|invalid or corrupted|BAD signature|damaged"
+                 r"|truncated|digest mismatch|invalid checksum", output, re.I):
+        return "damaged", []
+    return "failed", []
+
+
 # ------------------------------------------------------------------ Manager
 class Manager:
     """One package manager. Subclass, fill in the class attributes, implement scan() and remove_cmd or steps().
 
-    Host-side (run by scanner/locator/updates/search): detect(), scan(), scan_unused(), check_updates(),
-    restart_pending(), search(), install_paths(), data_paths().
-    UI-side (pure, must not look at the file system): steps(), install_steps(), update_steps(), get_steps(),
-    can_search(), needs_root*(), preview_*, labels.
+    Host-side (run by scanner/locator/updates/search/package): detect(), scan(), scan_unused(), check_updates(),
+    restart_pending(), search(), file_list(), install_paths(), data_paths(), run_commands(), launchers(),
+    inspect_file().
+    UI-side (pure, must not look at the file system): steps(), clean_steps(), install_steps(), update_steps(), get_steps(),
+    file_steps(), can_search(), needs_root*(), preview_*, labels.
     `system` is the dict from distro_info(); scan() may add facts to it that the UI-side methods need later.
     """
     id = ""
@@ -433,6 +549,7 @@ class Manager:
     blurb = ""             # shown above the list
     note = ""              # shown in the uninstall confirmation
     root = False           # removal needs administrator rights
+    windowed = False       # run_commands() opens a window of its own, so it needs no terminal
     requires = ()          # executables of which at least one must exist (default detect())
     preview_supported = False
 
@@ -458,9 +575,16 @@ class Manager:
         """(pure)"""
         return False
 
-    def steps(self, items, data_paths=None):
+    # Can a removal take along the dependencies that nothing else needs? Then `clean` says if it should: either
+    # steps() does it, or clean_steps() returns further commands [(argv, root)] that run after the removal.
+    cleans = False
+
+    def steps(self, items, data_paths=None, clean=True):
         """Removal commands (no privilege escalation) as [(argv, items_it_removes)]."""
         return [(list(self.remove_cmd) + self.names(items), items)]
+
+    def clean_steps(self, items):
+        return []
 
     def refused(self, output):
         """True if the removal command exited successfully but says it removed nothing."""
@@ -470,7 +594,7 @@ class Manager:
         """Name as the package manager prints it (used to recognise targets in a preview)."""
         return it.pkg
 
-    def preview_argv(self, items):
+    def preview_argv(self, items, clean=True):
         return None
 
     def parse_preview(self, text):
@@ -566,9 +690,31 @@ class Manager:
         """(pure) Advice (marked for translation) for a failed installation, or ""."""
         return ""
 
-    # -- locations (host) ----------------------------------------------------------------
-    def install_paths(self, it):
+    # -- package files (.rpm, .deb…) that the user opens; see formats.py ---------------------
+    def inspect_file(self, path, fmt, system):
+        """(host) file_info() of a package file. Only reads it: nothing is installed, and nothing in it is run."""
+        raise NotImplementedError
+
+    def file_steps(self, path, info, system):
+        """(pure) Commands that install the file that inspect_file() described, as [(argv, needs root)]."""
         return []
+
+    # -- locations (host) ----------------------------------------------------------------
+    def file_list(self, it):
+        """All files of an installed package, where the package manager knows them."""
+        return []
+
+    def install_paths(self, it):
+        files = self.file_list(it)
+        return dirs_from_filelist(files, it["extra"].get("package") or it["pkg"].split("/")[-1]) if files else []
+
+    def run_commands(self, it):
+        """What to type in a terminal to start the program; the most likely command first."""
+        return commands_from_files(self.file_list(it), it["extra"].get("package") or it["pkg"].split("/")[-1])
+
+    def launchers(self, it):
+        """The .desktop files that may start the program."""
+        return launchers_in(self.file_list(it))
 
     def data_paths(self, it):
         if it.get("kind") == "app":

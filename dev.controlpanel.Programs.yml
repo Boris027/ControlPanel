@@ -15,6 +15,16 @@ finish-args:
   - --talk-name=org.kde.StatusNotifierWatcher
   - --talk-name=org.freedesktop.Notifications
 modules:
+  # The scripts behind the "Distrobox" section (GPL-3.0). They run on the host: see src/boxes.py.
+  - name: distrobox
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 distrobox distrobox-* -t /app/share/distrobox/
+      - install -Dm644 COPYING.md -t /app/share/licenses/distrobox/
+    sources:
+      - type: archive
+        url: https://github.com/89luca89/distrobox/archive/refs/tags/1.8.2.6.tar.gz
+        sha256: 693c85f44720f9c2be8691141eaa1dc2773ee37e63ae02fff8b838dcf54c413e
   - name: controlpanel
     buildsystem: simple
     build-commands:
@@ -26,6 +36,7 @@ modules:
       - install -Dm755 controlpanel.sh /app/bin/controlpanel
       - install -Dm644 dev.controlpanel.Programs.desktop -t /app/share/applications/
       - install -Dm644 dev.controlpanel.Programs.metainfo.xml -t /app/share/metainfo/
+      - install -Dm644 dev.controlpanel.Programs.mime.xml /app/share/mime/packages/dev.controlpanel.Programs.xml
       - install -Dm644 dev.controlpanel.Programs.svg dev.controlpanel.Programs-updates.svg -t /app/share/icons/hicolor/scalable/apps/
     sources:
       - type: dir

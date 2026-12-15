@@ -21,6 +21,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 APP_PATH = "/" + launcher.APP_ID.replace(".", "/")
 FIRST_CHECK = 90   # seconds after login: the network may not be ready
 LOOK_AGAIN = 1800  # the timer stands still while the computer sleeps, so look at the clock regularly
+INSTALLING = ("update", "auto", "boxes")  # modes of the worker that change something
 NOTES = "org.freedesktop.Notifications"
 XML = f"""<node><interface name="{launcher.SERVICE_ID}"><method name="Quit"/></interface></node>"""
 
@@ -29,7 +30,7 @@ class Service:
     def __init__(self, loop):
         self.loop = loop
         self.bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-        self.mode = None      # what the worker is doing: "check", "refresh" or "update"
+        self.mode = None      # what the worker is doing (see worker.py)
         self.step = ""        # what it is updating
         self.result = {}
         self.inhibit = None   # keeps the computer awake during an installation
@@ -69,7 +70,7 @@ class Service:
 
     # ---------------------------------------------------------------- tray
     def status(self, data):
-        if self.mode == "update":
+        if self.mode in INSTALLING:
             return _("Updating {label}…").format(label=self.step) if self.step else _("Looking for updates…")
         if self.mode:
             return _("Looking for updates…")
@@ -88,28 +89,38 @@ class Service:
         n = sum(1 for u in data["updates"] if not u["protected"])
         menu = [(_("Open Control Panel"), True, self.open_window)]
         text = ""
-        if self.updates_on:
+        if self.updates_on or self.mode:
             text = self.status(data)
+        if self.updates_on:
             idle = self.mode is None
             menu += [None, (text, False, None), (_("Check for Updates"), idle, lambda: self.run("refresh")),
-                     (_("Update Everything"), idle and (n > 0 or not data["time"]), lambda: self.run("update"))]
-        menu += [None, (_("Quit"), self.mode != "update", self.quit)]
+                     (_("Update Everything"), idle and bool(n or not data["time"] or self.settings.get("boxes")),
+                      lambda: self.run("update"))]
+        menu += [None, (_("Quit"), self.mode not in INSTALLING, self.quit)]
         icon = launcher.APP_ID + ("-updates" if n and self.updates_on else "")
         self.tray.update(icon, _("Control Panel"), text, menu)
 
     # ------------------------------------------------------------ schedule
     def tick(self):
-        if (self.updates_on and self.mode is None and time.monotonic() - self.started >= FIRST_CHECK - 1
-                and state.is_due(state.load(), state.interval(self.settings))):
-            self.run("check")
+        if self.mode is None and time.monotonic() - self.started >= FIRST_CHECK - 1:
+            self.run(self.due())
         return GLib.SOURCE_CONTINUE
 
+    def due(self):
+        """What the schedule asks for now, or None."""
+        data = state.load()
+        if state.is_auto_due(data, self.settings, "auto"):
+            return "auto"
+        if self.updates_on and state.is_due(data, state.interval(self.settings)):
+            return "check"
+        return "boxes" if state.is_auto_due(data, self.settings, "boxes") else None
+
     def run(self, mode):
-        """Start the worker: "check" (by schedule), "refresh" or "update" (the user asked)."""
-        if self.mode:
+        """Start the worker: "check", "auto" or "boxes" (by schedule), "refresh" or "update" (the user asked)."""
+        if self.mode or not mode:
             return
         self.mode, self.step, self.result = mode, "", {}
-        self.inhibit = self._inhibit() if mode == "update" else None
+        self.inhibit = self._inhibit() if mode in INSTALLING else None
         try:
             process = Gio.Subprocess.new([sys.executable, os.path.join(_HERE, "worker.py"), mode],
                                          Gio.SubprocessFlags.STDOUT_PIPE)
@@ -149,24 +160,36 @@ class Service:
             self.inhibit = None
         self.refresh()
         self._report(mode, result)
+        if mode in ("check", "auto") and self.due() == "boxes":  # otherwise they would wait for the next look at the clock
+            self.run("boxes")
 
     def _report(self, mode, result):
         """Tell the user – about a scheduled check only if there is something to update."""
         n = result.get("count", 0)
-        if result.get("busy"):
+        automatic = mode in ("auto", "boxes")
+        if automatic and (result.get("busy") or result.get("unsupported")):
+            pass  # it is tried again later
+        elif result.get("busy"):
             self.notify(_("Not now"), _("Control Panel is installing or removing something. Try again when it is finished."))
         elif result.get("unsupported"):
             if mode != "check":
                 self.notify(_("Couldn’t check for updates"), _("This system can’t be updated from Control Panel."))
-        elif mode == "update":
+        elif mode == "boxes":
+            if result.get("error") or result.get("failed"):
+                self.notify(_("Some boxes couldn’t be updated"), self._problems(result), "--boxes")
+        elif mode == "update" or (mode == "auto" and (result.get("installed") or result.get("failed"))):
             failed = result.get("failed") or []
             if result.get("error") or failed:
-                self.notify(_("Some updates couldn’t be installed"), result.get("error") or "\n".join(
-                    text.strip().splitlines()[0][:200] for text in failed), "--updates")
+                self.notify(_("Some updates couldn’t be installed"), self._problems(result), "--updates")
             elif result.get("installed"):
                 done = result["installed"]
                 self.notify(ngettext("Installed {n} update", "Installed {n} updates", done).format(n=done),
-                            _("Restart your computer to finish updating.") if result.get("restart") else "", "--updates")
+                            _("Restart your computer to finish updating.") if result.get("restart") else
+                            ngettext("{n} more needs your password. Click to see it.",
+                                     "{n} more need your password. Click to see them.", n).format(n=n)
+                            if automatic and n else "", "--updates")
+            elif result.get("boxes"):
+                self.notify(_("Everything is up to date"), _("Your boxes were updated too."))
             else:
                 self.notify(_("Everything is up to date"), _("No updates were found."))
         elif n:
@@ -180,6 +203,10 @@ class Service:
         elif result.get("error"):  # a scheduled check that couldn't even start: try again later
             print(result["error"], file=sys.stderr, flush=True)
             state.save(time=time.time(), errors={"": result["error"]})
+
+    @staticmethod
+    def _problems(result):
+        return result.get("error") or "\n".join(text.strip().splitlines()[0][:200] for text in result["failed"])
 
     # ------------------------------------------------------- notifications
     def notify(self, title, body="", *target):
@@ -219,7 +246,7 @@ class Service:
         if not launcher.name_has_owner(launcher.APP_ID):
             launcher.start(False, *args, token=token)
             return
-        self._window_action("show-updates" if "--updates" in args else "show", token)
+        self._window_action(next((f"show-{a[2:]}" for a in args if a in ("--updates", "--boxes")), "show"), token)
 
     def _window_action(self, action, token=""):
         data = {"activation-token": GLib.Variant("s", token)} if token else {}

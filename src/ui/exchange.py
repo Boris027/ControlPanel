@@ -32,7 +32,7 @@ def in_background(work, then):
     threading.Thread(target=worker, daemon=True).start()
 
 
-def _busy(win, text):
+def busy_dialog(win, text):
     dlg = Adw.Dialog(can_close=False, content_width=360)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=32, margin_bottom=32,
                   margin_start=24, margin_end=24)
@@ -112,7 +112,7 @@ def open_export(win):
     cands = sorted((p for p in pool if backend.exportable(p)),
                    key=lambda p: (registry.BY_ID[p.source].label, p.sort_name))
     if not cands:
-        win.toasts.add_toast(Adw.Toast(title=_("There are no programs to export here")))
+        win.toasts.add_toast(Adw.Toast(use_markup=False, title=_("There are no programs to export here")))
         return
     rows = [(p.name, f"{registry.BY_ID[p.source].label} · {p.version or '—'}", True, True) for p in cands]
     intro = _("Choose the programs to save. The file lists them so they can be installed again with Import; "
@@ -150,17 +150,17 @@ def open_export(win):
 
 
 def _run_export(win, items, with_data, path):
-    busy, _lbl = _busy(win, _("Exporting…"))
+    busy, _lbl = busy_dialog(win, _("Exporting…"))
 
     def finish(res, err):
         busy.force_close()
         if err:
             show_problems(win, _("Couldn’t export"), err)
             return
-        win.toasts.add_toast(Adw.Toast(title=_("Exported {n} programs · {size}").format(
+        win.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Exported {n} programs · {size}").format(
             n=res["entries"], size=GLib.format_size(res["size"]))))
         if res["skipped"]:
-            win.toasts.add_toast(Adw.Toast(title=_("{n} files couldn’t be read and were left out").format(
+            win.toasts.add_toast(Adw.Toast(use_markup=False, title=_("{n} files couldn’t be read and were left out").format(
                 n=res["skipped"])))
 
     in_background(lambda: backend.export_bundle(items, with_data, path), finish)
@@ -178,7 +178,7 @@ def open_import(win):
         if not path:
             show_problems(win, _("Couldn’t read this file"), _("Choose a file on this computer."))
             return
-        busy, _lbl = _busy(win, _("Reading…"))
+        busy, _lbl = busy_dialog(win, _("Reading…"))
 
         def show(man, err):
             busy.force_close()
@@ -250,7 +250,10 @@ def _import_dialog(win, path, manifest):
 
 def _run_import(win, path, picked, with_data):
     steps = backend.build_install_steps(picked)
-    busy, label = _busy(win, _("Starting…"))
+    lock = win.begin_work()
+    if lock is None:
+        return
+    busy, label = busy_dialog(win, _("Starting…"))
 
     def work():
         results = []
@@ -271,6 +274,7 @@ def _run_import(win, path, picked, with_data):
         return results, restored, err, len(files)
 
     def finish(res, err):
+        win.end_work(lock)
         busy.force_close()
         if err:
             show_problems(win, _("Some things couldn’t be imported"), err)
@@ -286,7 +290,7 @@ def _run_import(win, path, picked, with_data):
         if restored and restored["skipped"]:
             parts.append(_("{n} files skipped").format(n=restored["skipped"]))
         if parts:
-            win.toasts.add_toast(Adw.Toast(title=" · ".join(parts)))
+            win.toasts.add_toast(Adw.Toast(use_markup=False, title=" · ".join(parts)))
         failed, log = [], []
         for r in results:
             if not r.ok:

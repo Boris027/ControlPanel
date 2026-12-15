@@ -21,7 +21,7 @@ class Distrobox(Manager):
                                   extra={"id": cols[0], "status": cols[2], "image": cols[3]}))
         return items
 
-    def steps(self, items, data_paths=None):
+    def steps(self, items, data_paths=None, clean=True):
         # "yes |" answers the confirmation prompt on distrobox versions that ask despite --force.
         return [(["sh", "-c", 'yes | distrobox rm --force "$@"', "distrobox"] + self.names(items), items)]
 
@@ -35,3 +35,6 @@ class Distrobox(Manager):
 
     def data_paths(self, it):
         return []
+
+    def run_commands(self, it):
+        return [f"distrobox enter {it['pkg']}"]

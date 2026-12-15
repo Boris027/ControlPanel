@@ -123,3 +123,6 @@ flowboxchild.app-card:hover { background: alpha(currentColor, .09); }
 .card-icon.generic { color: alpha(currentColor, .55); }
 .card-note { opacity: .55; font-size: 0.78rem; font-feature-settings: "tnum"; }
 button.card-button { padding: 2px 14px; min-height: 26px; font-size: 0.86rem; }
+
+/* opening a package file */
+.package-error { padding: 12px; color: @error_color; }

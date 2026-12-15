@@ -39,7 +39,10 @@ cannot be removed here.
 
 ## Right-click menu
 
-*Show Details* · *Open Install Location* · *Open Data Folder* · *Copy Package Name* · *Reset App…* (Flatpak) · *Uninstall…*
+*Run* · *Show Details* · *Open Install Location* · *Open Data Folder* · *Copy Package Name* · *Reset App…* (Flatpak) · *Uninstall…*
+
+*Run* starts the program like your application menu does. Programs without a window open in a terminal, which stays open until you press
+Enter. Packages that aren't programs (libraries, for example) don't have this entry.
 
 Details also lists every install and data folder with its size and a button to open it in your file manager.
 RPM packages spread files across the system, so "install location" shows the package's main folder
@@ -117,9 +120,24 @@ has the part *Updates*: *All updates*, plus one entry per package manager that h
 - **Restart your computer** appears at the top when updates only take effect after a restart. The app never restarts
   by itself. On Nobara, core packages are prepared first and installed during that restart.
 - On Debian-based systems, configuration files you edited are kept as they are.
+- **Install updates automatically**: see below.
 - **AUR** packages are listed but greyed out: update them in a terminal, where you can review their build scripts.
 
 Save your work and close important programs before a big system update.
+
+### Automatic updates
+
+Switch on **Preferences → Install updates automatically**. As often as you chose to look for updates, Control Panel then installs
+everything that needs no password, without asking: usually Flatpaks, Homebrew and your own NPM programs. The
+[tray icon](#tray-icon) does this, so it is switched on too.
+
+- **System packages** (RPM, APT, Pacman…), Snaps and AUR packages need your password. You are notified when there are some, and install them
+  with one click.
+- You are also notified about what was installed, and if something failed. Without a connection it waits until there is one.
+- A program that is open keeps running in its old version until you start it again.
+- With *Only when I ask*, nothing is installed by itself.
+- [Distrobox boxes](#distrobox) have a switch of their own.
+- Control Panel itself isn't updated this way if you installed it from a `.flatpak` file: install the newer file.
 
 ## Tray icon
 
@@ -171,6 +189,50 @@ from the Snap Store if Snap is installed.
   Store; it appears by itself once `snapd` is installed.
 - The first search with Nix can take a minute or more.
 
+## Distrobox
+
+Off by default. Switch on **Preferences → Show the Distrobox section**. It then has a heading of its own at the end of the sidebar.
+
+A **box** is another Linux distribution inside yours. Use one to install programs that your distribution doesn't have, or to try things
+out: what you install in a box doesn't change your system. Distrobox itself is included in Control Panel. The boxes are run by
+**Podman**, which many distributions include; if it is missing, the section offers to install it. Docker works too.
+
+**Make a box**: press **New Box…**, choose a distribution and its version, and press *Create*. Only then is it downloaded and set up, which
+takes from one to several minutes and 1 to 4 GB. Nothing is on your computer before.
+
+- **New releases appear by themselves.** The section asks the servers of the images which versions there are, at most every six hours; F5 asks
+  at once. Versions that get no more updates disappear. Without a connection, you see the last known list. A new version can take a
+  few days to appear, until its image is published. Arch, Kali, openSUSE Tumbleweed, Void and Wolfi have no versions: you always get the current state.
+- A box stays on its version: *Update* doesn't turn Ubuntu 26.04 into 26.10. Make a new box for that.
+
+- **Another image…**: any image that works with Distrobox, by its full address (`quay.io/toolbx-images/debian-toolbox:12`).
+- **Give it a home folder of its own** (on): the settings of the programs in the box go to `~/distrobox/<name>`, not between your own. Switch
+  it off if the box should share your settings.
+- **Use the NVIDIA driver of this computer**: only shown if you have one.
+
+**Use a box**: the buttons in its row, or click it for everything else.
+
+| Action | What it does |
+|---|---|
+| **Open Terminal** | Opens your terminal inside the box. Install programs there with the tools of that distribution (`sudo apt install …`, `sudo dnf install …`, `sudo pacman -S …`); `sudo` needs no password. |
+| **Open Folder** | Shows the home folder of the box in your file manager. |
+| **Update** / **Update All** | Updates all packages in the box. One that wasn't running is stopped again afterwards. |
+| **Stop** | Closes everything that runs in it. It starts again when you open a terminal. |
+| **Delete Data…** | Empties the home folder of the box. The box and its programs stay. Not possible if it shares your own home folder. |
+| **Uninstall…** | Deletes the box and everything installed in it; if you want, also its home folder and the downloaded image. |
+
+**Update boxes automatically** in *Preferences* updates all of them as often as updates are looked for, otherwise once a week. It needs the
+tray icon, which is switched on too.
+
+Good to know:
+- **A box is not a wall.** Programs in it can read and change your own files, even if the box has a home folder of its own. Only install what you
+  trust.
+- To put a program of a box into your menu, type `distrobox-export --app <name>` in its terminal.
+- Boxes made with Distrobox itself are shown and can be used here, and the other way round. Those made with `--root` are not shown.
+- **Uninstall your boxes before you uninstall Control Panel together with its data**: they use the Distrobox files in
+  `~/.var/app/dev.controlpanel.Programs/data/distrobox` and don't start without them. Installing Control Panel again and opening the section
+  puts them back.
+
 ## System information (Ctrl+I)
 
 Also in the main menu and at the top of *Preferences*. It shows:
@@ -191,6 +253,8 @@ and serial numbers, MAC and IP addresses are never read. Anything your hardware 
 - **System Information**: opens the window described above.
 - **Show the Updates section**: see [Updates](#updates).
 - **Look for updates**: daily, weekly, monthly or only when you ask.
+- **Install updates automatically**: see [Automatic updates](#automatic-updates).
+- **Show the Distrobox section**, **Update boxes automatically**: see [Distrobox](#distrobox).
 - **Show an icon in the system tray**: see [Tray icon](#tray-icon).
 - **Show the Install section**: see [Install programs](#install-programs).
 - **Language**: *Same as the system* or any bundled language. The change is immediate.
@@ -206,6 +270,7 @@ Settings are stored in `~/.var/app/dev.controlpanel.Programs/config/controlpanel
 |------|--------|
 | Ctrl+F | Search |
 | Ctrl+S | Select several programs |
+| Ctrl+O | Open a package file |
 | Ctrl+R / F5 | Rescan |
 | Ctrl+I | System information |
 | Ctrl+, | Preferences |
@@ -229,6 +294,10 @@ Settings are stored in `~/.var/app/dev.controlpanel.Programs/config/controlpanel
   apps from Flatpak, Homebrew and Distrobox appear in their own sections. Layered changes need a reboot.
 - **NixOS**: only your own profile can be changed; packages in `configuration.nix` are declarative.
 
+- **A box can't be created**: open the details of the error message. Usually there is no connection, the disk is full, or the address of the
+  image is wrong. The development versions (Debian
+  Testing and Unstable) and very new releases can have broken packages for a few days. If it was created but its setup failed, open its terminal to try again, or uninstall it.
+- **No terminal opens**: none of the known ones was found. Set the variable `TERMINAL`, or copy the command from the details of the box.
 - **"Couldn't check for updates"**: check your connection, and that no other package tool is running. On Arch-based
   systems install `pacman-contrib`.
 - **"Couldn't search X"**: press *Details*. Usually there is no connection, or another package tool is running. Press Enter
@@ -243,7 +312,8 @@ Settings are stored in `~/.var/app/dev.controlpanel.Programs/config/controlpanel
 leftover data is limited to clearly app-specific folders in your home directory after you confirm.
 
 **Does it use the network?** The app itself sends nothing. The package managers it runs do what they always do:
-importing, installing and updating download programs, looking for updates contacts their servers, what you type in *Install programs* is sent to the
+importing, installing and updating download programs, looking for updates contacts their servers, the Distrobox section asks the Fedora registry, Quay and Docker Hub for the available
+versions, what you type in *Install programs* is sent to the
 AUR, the Snap store and Homebrew where you have them (RPM, Flatpak and the other sources are searched on your computer), and some (such as `dnf`) may refresh their package lists while scanning.
 
 **Why is a program's data not offered for deletion?** Folders are matched by exact name, and folders that several
@@ -251,3 +321,20 @@ programs share (such as `~/.config/systemd` or `~/.local/share/flatpak`) are nev
 
 **Why does the Flatpak need host access?** A sandboxed app cannot see or remove programs outside its sandbox.
 See the README for exactly which commands it runs.
+
+## Opening package files
+
+Double-click a package file, or choose *Open Package File…* in the main menu (Ctrl+O). You see what it is, what else will be
+installed, and what is missing. To let Control Panel open these files, switch on *Open package files with Control Panel* in
+Preferences; switching it off brings back the previous program.
+
+A package for another distribution (a .deb on Fedora, for example) isn't installed, because it could damage your system.
+*Search for…* looks for the same program in your own sources.
+
+## Starting a program from a terminal
+
+Click a program: *Run from a terminal* shows the command. Often it isn't the name of the program: OBS Studio is `obs`.
+
+## Repairing updates on Nobara
+
+*Repair updates* in the sidebar: use *Retry the update* first, and *Repair the system* if that isn't enough.

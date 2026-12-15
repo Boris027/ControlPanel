@@ -17,13 +17,13 @@ import launcher  # noqa: E402
 from i18n import _  # noqa: E402
 from launcher import APP_ID  # noqa: E402
 
-VERSION = "1.5.0"
+VERSION = "1.8.0"
 
 
 class ControlPanelApp(Adw.Application):
     def __init__(self, open_at=None):
         self.open_at = open_at  # sidebar section to start with
-        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
         settings = i18n.load_settings()
         i18n.set_language(settings.get("language", "system"))
 
@@ -41,7 +41,7 @@ class ControlPanelApp(Adw.Application):
         quit_ = Gio.SimpleAction.new("quit", None)
         quit_.connect("activate", self._quit)
         self.add_action(quit_)
-        for name, section in (("show", None), ("show-updates", "updates")):  # used by the background service
+        for name, section in (("show", None), ("show-updates", "updates"), ("show-boxes", "boxes")):  # used by the background service
             act = Gio.SimpleAction.new(name, None)
             act.connect("activate", lambda _a, _p, section=section: self._show(section))
             self.add_action(act)
@@ -60,6 +60,11 @@ class ControlPanelApp(Adw.Application):
         from window import ControlPanelWindow
         win = self.props.active_window or ControlPanelWindow(self, open_at=self.open_at)
         win.present()
+
+    def do_open(self, files, _n, _hint):
+        """Package files, opened from a file manager."""
+        self.activate()
+        self.props.active_window.open_packages(files)
 
     def _show(self, section):
         self.activate()
@@ -92,9 +97,9 @@ class ControlPanelApp(Adw.Application):
 
 
 def main():
-    # "--updates": started by a click on the notification about updates
-    args = [a for a in sys.argv if a != "--updates"]
-    return ControlPanelApp("updates" if len(args) < len(sys.argv) else None).run(args)
+    # "--updates" and "--boxes": started by a click on a notification
+    sections = [a[2:] for a in sys.argv if a in ("--updates", "--boxes")]
+    return ControlPanelApp(*sections[:1]).run([a for a in sys.argv if a not in ("--updates", "--boxes")])
 
 
 if __name__ == "__main__":

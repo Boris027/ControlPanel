@@ -23,6 +23,9 @@ src/ui/            the WINDOW, a process that ends when it is closed (GTK):
   sources_ui.py      the Package sources dialog (Flatpak remotes)
   exchange.py        the Export / Import dialogs
   reset_ui.py        the Reset App dialog (delete a Flatpak's data)
+  package_ui.py      opening package files (.rpm, .deb…)
+  repair_ui.py       the Repair updates section (Nobara)
+  boxes_ui.py        the Distrobox section
   sysinfo_window.py  the System Information window
   icons/, style.css  symbolic icons that icon themes don't have; styling
 src/main.py        starts the window: application, settings, language switching
@@ -32,12 +35,18 @@ src/worker.py      short-lived helper of the service: looks for updates or insta
 src/state.py       what window and service share: last check, schedule, installation lock
 src/launcher.py    starts window and service independently of each other, and the autostart entry
 src/backend.py     runs commands on the host, builds uninstall/install steps, preview, safety checks
+src/boxes.py       Distrobox: distributions, names, commands, and the copy of its scripts for the host (no GTK)
 src/pm/            one module per package manager (registry.py lists them, base.py has the shared helpers)
 src/live.py        live readings for System Information, read inside the sandbox
 src/i18n.py        translation loader (reads po/*.po) and settings file
 src/scanner.py     runs on the HOST: detects managers and inventories them
 src/locator.py     runs on the HOST: finds install folders and leftover user data
 src/transfer.py    runs on the HOST: writes/reads .cpbackup files
+src/package.py     runs on the HOST: describes a package file and what it needs
+src/boxinfo.py     runs on the HOST: lists boxes, deletes their data, opens a terminal in them
+src/distros.py     runs on the HOST: looks up the distributions and versions for a new box
+src/runner.py      runs on the HOST: starts an installed program
+src/filetypes.py   runs on the HOST: which program opens package files
 src/updates.py     runs on the HOST: lists available updates
 src/search.py      runs on the HOST: searches or browses one package manager for new programs
 src/sysinfo.py     runs on the HOST: describes the hardware, system and drivers
@@ -54,7 +63,7 @@ tools/extract_pot.py   regenerates po/controlpanel.pot and syncs the .po files
 - **Deleting is dangerous.** Anything that removes files must go through the safety checks in
   `pm/base.py` (`is_safe_data_path`) and must be confirmed by the user in a dialog first.
 - Keep `scanner.py`, `locator.py` and `pm/` dependency-free (standard library only): they run on the host's Python.
-- Run all four `python3 tests/test_*.py` files before sending a change; add a test with sample output for new parsers.
+- Run all `python3 tests/test_*.py` files before sending a change; add a test with sample output for new parsers.
 - Test with the real thing: `./run-dev.sh`, then try the dialogs. Never confirm an uninstall of something you need.
 
 ## Adding a package manager
@@ -91,7 +100,7 @@ class Foo(Manager):
 ```
 
 The sidebar section, uninstall dialog, details page, export and import pick it up automatically. Commands must never
-ask questions (there is no terminal). Keep `pm/` standard-library only and Python 3.8 compatible: `backend._bundle()`
+ask questions (there is no terminal). Keep `pm/` standard-library only and Python 3.8 compatible: `backend.bundle()`
 sends it to the host's Python.
 
 ## Pull requests

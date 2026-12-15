@@ -1,8 +1,9 @@
+import glob
 import json
 import os
 import re
 
-from .base import HOME, MAX_RESULTS, N_, PAGE, Manager, available, download, fetch_icons, item, query, run, update
+from .base import HOME, MAX_RESULTS, N_, PAGE, Manager, ask, available, download, fetch_icons, file_info, item, query, run, update
 
 
 class Snap(Manager):
@@ -34,7 +35,7 @@ class Snap(Manager):
         rows = [line.split() for line in query(["snap", "refresh", "--list"]).splitlines()[1:]]
         return [update("snap", cols[0], cols[0], cols[1]) for cols in rows if len(cols) >= 3]
 
-    def steps(self, items, data_paths=None):
+    def steps(self, items, data_paths=None, clean=True):
         # Without --purge snapd keeps a snapshot of the data, so it is used only when deleting data was asked for.
         # snap accepts --purge for one name at a time: loop, inside a single password prompt.
         data_paths = data_paths or {}
@@ -87,6 +88,29 @@ class Snap(Manager):
             icons[r["name"]] = next((m["url"] for m in info.get("media") or [] if m.get("type") == "icon"), None)
         fetch_icons(out, icons)
         return out, -(-len(found) // PAGE)
+
+    def inspect_file(self, path, fmt, system):
+        _code, text = ask(["snap", "info", "--verbose", path])
+        f = dict(re.findall(r"^\s*([a-z-]+):\s+(.+?)\s*$", text, re.M))
+        if not f.get("name"):
+            return file_info(os.path.basename(path), error="damaged", detail=text)
+        f = {k: v.strip("\"'") for k, v in f.items()}
+        version = f.get("version", "").split(" ")[0]
+        have = next((line.split()[1] for line in run(["snap", "list"]).splitlines()[1:] if line.split()[:1] == [f["name"]]), "")
+        # The store signs separately, so a file on its own never is.
+        return file_info(f["name"], version=version, summary=f.get("summary", ""), installed=have, signed=False,
+                         relation="new" if not have else "same" if have == version else "other",
+                         facts={"classic": f.get("confinement") == "classic"})
+
+    def file_steps(self, path, info, system):
+        return [(["snap", "install", "--dangerous", *(["--classic"] if info["facts"].get("classic") else []), path], True)]
+
+    def run_commands(self, it):
+        commands = sorted(p for p in os.listdir("/snap/bin") if p.split(".")[0] == it["pkg"]) if os.path.isdir("/snap/bin") else []
+        return commands or [f"snap run {it['pkg']}"]
+
+    def launchers(self, it):
+        return sorted(glob.glob(f"/var/lib/snapd/desktop/applications/{glob.escape(it['pkg'])}_*.desktop"))
 
     def install_paths(self, it):
         return [f"/snap/{it['pkg']}"]

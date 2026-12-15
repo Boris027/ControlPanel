@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Package files that the shared MIME database doesn't know. The other types are listed in src/pm/formats.py. -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-alpm-package">
+    <comment>Pacman package</comment>
+    <icon name="package-x-generic"/>
+    <glob pattern="*.pkg.tar.zst" weight="60"/>
+    <glob pattern="*.pkg.tar.xz" weight="60"/>
+    <glob pattern="*.pkg.tar.gz" weight="60"/>
+    <glob pattern="*.pkg.tar.bz2" weight="60"/>
+  </mime-type>
+  <mime-type type="application/x-xbps-package">
+    <comment>XBPS package</comment>
+    <icon name="package-x-generic"/>
+    <glob pattern="*.xbps"/>
+  </mime-type>
+  <mime-type type="application/x-eopkg-package">
+    <comment>eopkg package</comment>
+    <icon name="package-x-generic"/>
+    <glob pattern="*.eopkg"/>
+  </mime-type>
+</mime-info>
