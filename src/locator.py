@@ -32,8 +32,13 @@ def locate(it):
     except Exception as exc:
         print(f"locator: {it['key']}: {exc}", file=sys.stderr)
         commands = []
+    try:
+        data = m.data_paths(it)
+    except Exception as exc:
+        print(f"locator: {it['key']}: {exc}", file=sys.stderr)
+        data = []
     return {"install": [entry(p) for p in install if os.path.exists(p)],
-            "data": [entry(p) for p in m.data_paths(it) if os.path.exists(p) and is_safe_data_path(p)],
+            "data": [entry(p) for p in data if os.path.exists(p) and is_safe_data_path(p)],
             "run": commands}
 
 

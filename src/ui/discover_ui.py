@@ -63,6 +63,13 @@ class Card(Gtk.FlowBoxChild):
         self.button.set_css_classes(["pill-small", "card-button"] + ([] if have else ["suggested-action"]))
 
 
+def pill_box():
+    """A row of filter buttons that wraps to more lines when they don't fit (a plain box with old libadwaita)."""
+    if hasattr(Adw, "WrapBox"):
+        return Adw.WrapBox(child_spacing=6, line_spacing=6)
+    return Gtk.Box(spacing=6)
+
+
 class DiscoverMixin:
     """Part of ControlPanelWindow, next to InstallMixin. A place is None (the overview) or (manager id, section id)."""
 
@@ -77,7 +84,7 @@ class DiscoverMixin:
 
     # ------------------------------------------------------------------ UI
     def _build_discover(self):
-        self.section_box = Gtk.Box(spacing=6)
+        self.section_box = pill_box()
         self.category_btn = Gtk.MenuButton(label=_("Categories"))
         self.category_btn.add_css_class("kind-filter")
         browse = Gio.SimpleAction.new("category", GLib.VariantType.new("s"))
@@ -122,7 +129,7 @@ class DiscoverMixin:
                 self._section_buttons[place] = btn
                 self.section_box.append(btn)
                 if place is None:
-                    self.section_box.append(self.category_btn)  # near the start: the last buttons may need scrolling
+                    self.section_box.append(self.category_btn)  # near the start, where it is always seen
             menu = Gio.Menu()
             for cid, title in CATEGORIES:
                 if any(cid in m.categories for m in backend.browse_managers()):

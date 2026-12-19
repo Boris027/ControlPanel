@@ -1,5 +1,40 @@
 # Changelog
 
+## 1.9.0 – 2026-12-19
+### Added
+- **.deb packages on Fedora, .rpm packages on Debian/Ubuntu** are converted with alien when they are opened, then checked like
+  any other file (what they need, what they clash with, a newer C library) and installed with one click. If the tools for
+  that are missing, the dialog offers to install them. The install scripts of the package are left out unless you switch them
+  on after reading them; the original file isn't changed. Any .deb or .rpm can also be converted to the other format and saved
+  (**Convert to…**, **Save As…**).
+- **Install in a Box…**: a package file that your system can't install (a .deb or .rpm that can't be converted, an Arch, Alpine or
+  Void package) can be installed in a Distrobox box of a distribution it is made for: an existing one, or a new one that is made for
+  it. Its programs then appear in your menu. If Podman is missing, it is offered first.
+- **Boxes that are kept apart from your files** (the new default): such a box has its own home folder and can't see yours, nor your
+  other drives, so whatever is installed or saved in it stays in its folder. Its programs can still be in your menu. Switch it off in
+  *New Box* for a box that shares your home folder, as before.
+- If your system has a **newer Distrobox** than the one in the app, that one is used. The Flatpak manifest also tells
+  flatpak-external-data-checker about new Distrobox releases.
+### Changed
+- Control Panel only needs **Python 3.7** on the system now, and if `python3` is missing or too old it uses the newest Python that is
+  installed. If there is none, the window says so and offers to install it, instead of "Couldn't scan the system".
+- Packages that Control Panel itself needs (Python, Flatpak, polkit, the desktop portal) are protected like other critical packages.
+### Fixed
+- A box with "a home folder of its own" could still read and change everything in your home folder, because Distrobox always
+  mounts it: programs installed there could put their files between yours. New boxes are either kept apart for real or share it.
+- Launchers of programs exported from a box didn't start unless Distrobox was installed on the system, because they called
+  `distrobox-enter` without its path.
+- The filter buttons above *Install programs* had a scrollbar drawn over them, and the last ones were cut off. They wrap to a
+  second line now.
+- *Open Folder* and similar commands did nothing on systems without `xdg-open`. Now `gio` or the file manager is used too.
+- Deleting leftover data, *Reset App* and *Delete Data* of a box failed with "Permission denied" for files that belong to the
+  administrator (made with `sudo`), without asking for the password. Now they ask once and finish the job.
+- The same commands failed on folders without write permission, such as Go's module cache. They are deleted now.
+- Removing Flatpaks of the system installation said "not allowed for user" where polkit couldn't ask. It asks for the password now.
+- AppImages in a folder of the administrator (`/opt`…) couldn't be uninstalled. Now the password is asked for.
+- Uninstalling an AppImage could delete an icon of the system that its launcher pointed to. Only its own icon in the home folder is deleted.
+- One program whose data folders couldn't be looked up broke the lookup for all others in the uninstall dialog.
+
 ## 1.8.0 – 2026-12-15
 ### Added
 - **Run** in the right-click menu of installed programs. Programs without a window open in a terminal.

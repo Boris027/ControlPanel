@@ -75,6 +75,16 @@ class Reset(unittest.TestCase):
         self.assertTrue(os.path.exists(HOME + "/elsewhere/config/settings"))
         os.remove(self.data)
 
+    def test_read_only_folders_are_deleted_too(self):  # Go's module cache, for example
+        inner = self.data + "/cache/mod/a"
+        os.makedirs(inner)
+        with open(inner + "/f", "w", encoding="utf-8") as f:
+            f.write("x")
+        os.chmod(inner, 0o500)
+        os.chmod(os.path.dirname(inner), 0o000)
+        self.assertTrue(backend.reset(app(), self.data))
+        self.assertFalse(os.path.exists(self.data))
+
     def test_only_offered_for_flatpak_programs(self):
         self.assertTrue(backend.can_reset(app()))
         self.assertFalse(backend.can_reset(app(source="rpm")))
@@ -83,6 +93,57 @@ class Reset(unittest.TestCase):
         self.assertFalse(backend.can_reset(app("../x")))
         with mock.patch.dict(os.environ, FLATPAK_ID="org.example.App"):
             self.assertFalse(backend.can_reset(app()))
+
+
+class Delete(unittest.TestCase):
+    """The command that deletes leftover data (backend._DELETE)."""
+
+    def setUp(self):
+        p = mock.patch.object(backend, "SANDBOXED", False)
+        p.start()
+        self.addCleanup(p.stop)
+        self.folder = os.path.join(HOME, ".config", "someapp")
+        os.makedirs(self.folder + "/sub", exist_ok=True)
+        with open(self.folder + "/sub/file", "w", encoding="utf-8") as f:
+            f.write("x")
+
+    def test_deletes(self):
+        missing = os.path.join(HOME, ".local/share/gone")
+        res = backend.run_step(backend.delete_step("x", [self.folder, missing]))
+        self.assertTrue(res.ok, res.output)
+        self.assertFalse(os.path.exists(self.folder))
+
+    def test_never_through_a_link(self):
+        # The folder holding it is swapped for a link after the check in the window: the host refuses.
+        os.makedirs(HOME + "/real/someapp/sub")
+        os.symlink(HOME + "/real", HOME + "/.cache")
+        self.addCleanup(os.remove, HOME + "/.cache")
+        res = backend.run_step(backend.Step("x", ["sh", "-c", backend._DELETE, "sh", HOME, HOME + "/.cache/someapp"]))
+        self.assertFalse(res.ok)
+        self.assertIn("link", res.output)
+        self.assertTrue(os.path.isdir(HOME + "/real/someapp/sub"))
+
+    def test_refuses_unsafe_paths(self):
+        for path in (HOME, HOME + "/.config", "/etc", HOME + "/.ssh"):
+            with self.assertRaises(ValueError, msg=path):
+                backend.delete_step("x", [path])
+
+    def test_asks_for_the_password_only_if_something_is_left(self):
+        calls = []
+
+        def run(argv, timeout=None, input=None):
+            calls.append(argv[0])
+            return SimpleNamespace(returncode=1 if argv[0] != "pkexec" else 0, stdout="", stderr="Permission denied")
+
+        step = backend.delete_step("x", [self.folder])
+        with mock.patch.object(backend, "run_on_host", run), mock.patch.dict(backend.SYSTEM, pkexec="/usr/bin/pkexec",
+                                                                              root=False):
+            res = backend.run_step(step)
+        self.assertEqual((calls, res.ok), (["sh", "pkexec"], True))
+        calls.clear()
+        with mock.patch.object(backend, "run_on_host", run), mock.patch.dict(backend.SYSTEM, pkexec=None):
+            self.assertFalse(backend.run_step(step).ok)
+        self.assertEqual(calls, ["sh"])  # no pkexec: only the error
 
 
 if __name__ == "__main__":

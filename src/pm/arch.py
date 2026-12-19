@@ -7,7 +7,7 @@ import threading
 import urllib.parse
 import urllib.request
 
-from .base import (MAX_RESULTS, OUTDATED, Manager, N_, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item,
+from .base import (APP_NEEDS, MAX_RESULTS, OUTDATED, Manager, N_, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item,
                    mark_unused, mtime, need, parse_size, query, rank, read_text, run, update, which)
 
 LOCAL = "/var/lib/pacman/local"
@@ -44,7 +44,7 @@ def _read_pacman_db():
     protected = set(run(["pacman", "-Qgq", "base"]).split()) | {
         "pacman", "glibc", "bash", "systemd", "sudo", "coreutils", "filesystem", "linux", "linux-lts", "linux-zen",
         "linux-hardened", "linux-firmware", "grub", "base", "gcc-libs", "util-linux", "polkit", "flatpak",
-        "linux-cachyos", "linux-neptune"}
+        "linux-cachyos", "linux-neptune"} | APP_NEEDS
     base = read_text(f"/usr/lib/modules/{os.uname().release}/pkgbase").strip()
     if base:
         protected.add(base)

@@ -16,15 +16,20 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
   dependencies and Flatpak runtimes in one click.
 - **Export and import**: save your programs, optionally with their data, into one `.cpbackup` file and bring them
   back on a new machine or after a reinstall.
-- **Open package files**: double-click an .rpm, .deb, .flatpak, .AppImage… to see what it needs and install it. Packages made
-  for another distribution are recognised and refused, with a search for the right one.
+- **Open package files**: double-click an .rpm, .deb, .flatpak, .AppImage… to see what it needs and install it.
+- **Install .deb files on Fedora and .rpm files on Debian/Ubuntu**: they are converted with alien, checked against your system and
+  installed with one click. Their install scripts only run if you allow them after reading them, and any .deb/.rpm can be converted and
+  saved for another computer. Packages for other distributions (Arch, Alpine…) are refused, with a search for the right one.
+- **Install in a box what your system can't install**: an Arch, Alpine or Void package, or a .deb/.rpm that can't be converted, can go
+  into a Distrobox box of its own distribution. Its programs then appear in your menu.
 - **Find the command**: the details of a program show how to start it from a terminal.
 - **Repair updates** (Nobara): retry a failed update or repair the system with Nobara's own tools.
 - **Update** (optional, switched on in Preferences): see the available updates of your system and programs, and
   install all of them or just the ones you pick. Checked daily, weekly, monthly or only when you ask.
 - **Update by itself** (optional): install everything that needs no password in the background, and get a notification about the rest.
 - **Distrobox** (optional, switched on in Preferences): run Ubuntu, Debian, Arch, Fedora and others inside your system, each in its own
-  box. New releases appear in the list by themselves. Create, update, open a terminal or the folder, delete the data, uninstall. Distrobox is included; only Podman (or Docker) has to
+  box. New releases appear in the list by themselves. Boxes are kept apart from your files unless you choose to share your home folder.
+  Create, update, open a terminal or the folder, delete the data, uninstall. Distrobox is included; only Podman (or Docker) has to
   be on your system.
 - **Tray icon** (optional): check for updates and install them without opening the window. Uses little memory.
 - **Install** (optional, switched on in Preferences): search everything your package managers offer, filter by RPM,
@@ -140,6 +145,10 @@ managers that aren't installed are simply not shown.
 | NPM (global) | `npm` | `npm uninstall -g` | only if the prefix isn't writable |
 | Distrobox | `distrobox` | `distrobox rm --force` (deletes the container) | no |
 
+Control Panel needs Python 3.7 or newer on the system (the newest installed one is used; if there is none, it offers to install it),
+Flatpak and, for administrator actions, polkit. It works on Wayland and X11 and with any desktop: folders open with `xdg-open`, `gio` or the
+file manager, and terminals are found among the common ones of GNOME, KDE, XFCE, Cinnamon, MATE, LXQt and others.
+
 Root actions go through `pkexec` (polkit), or run directly when the app itself already runs as root. On NixOS only your user
 profile can be changed; packages from `configuration.nix` are declarative. On image-based systems the read-only
 base image is not listed; use rpm-ostree for layered packages.
@@ -159,6 +168,7 @@ python3 tests/test_background.py
 python3 tests/test_reset.py
 python3 tests/test_search.py
 python3 tests/test_packages.py
+python3 tests/test_convert.py
 python3 tests/test_boxes.py
 ```
 

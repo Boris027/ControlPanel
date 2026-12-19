@@ -39,6 +39,11 @@ SEARCH_PATH = os.pathsep.join(dict.fromkeys(os.environ.get("PATH", "/usr/bin:/bi
 ENV["PATH"] = SEARCH_PATH
 
 
+# What Control Panel itself needs on the host, under the names that package managers give them: never removed from here.
+APP_NEEDS = {"python3", "python", "dev-lang/python", "flatpak", "sys-apps/flatpak", "polkit", "polkitd", "pkexec",
+             "policykit-1", "sys-auth/polkit", "xdg-desktop-portal", "sys-apps/xdg-desktop-portal"}
+
+
 def N_(text):
     """Marks a string for translation (extracted into the .pot file); translated by the UI."""
     return text

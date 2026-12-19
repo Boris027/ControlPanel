@@ -206,8 +206,10 @@ takes from one to several minutes and 1 to 4 GB. Nothing is on your computer bef
 - A box stays on its version: *Update* doesn't turn Ubuntu 26.04 into 26.10. Make a new box for that.
 
 - **Another image…**: any image that works with Distrobox, by its full address (`quay.io/toolbx-images/debian-toolbox:12`).
-- **Give it a home folder of its own** (on): the settings of the programs in the box go to `~/distrobox/<name>`, not between your own. Switch
-  it off if the box should share your settings.
+- **Keep it apart from your files** (on): the box gets its own home folder, `~/distrobox/<name>`, and can't see yours or your other drives
+  (`/mnt`, `/media`). Everything that is installed, saved or set up in it stays in that folder, which you can open from your computer with
+  *Open Folder*. Its programs can still be put into your menu. Switch it off if the programs in the box should use your own home folder,
+  files and settings. This can't be changed later; make a new box instead.
 - **Use the NVIDIA driver of this computer**: only shown if you have one.
 
 **Use a box**: the buttons in its row, or click it for everything else.
@@ -225,8 +227,10 @@ takes from one to several minutes and 1 to 4 GB. Nothing is on your computer bef
 tray icon, which is switched on too.
 
 Good to know:
-- **A box is not a wall.** Programs in it can read and change your own files, even if the box has a home folder of its own. Only install what you
-  trust.
+- **A box is not a wall.** A box that shares your home folder can read and change all your files. One that is kept apart can't, but it still
+  shares the screen, sound, network and `/tmp` with your system, so it isn't a complete sandbox either. Only install what you trust.
+- On image-based systems (Silverblue, Bazzite…) Distrobox always shows `/var/home` inside boxes, so there a box can't be kept apart from your
+  files; the dialog says so.
 - To put a program of a box into your menu, type `distrobox-export --app <name>` in its terminal.
 - Boxes made with Distrobox itself are shown and can be used here, and the other way round. Those made with `--root` are not shown.
 - **Uninstall your boxes before you uninstall Control Panel together with its data**: they use the Distrobox files in
@@ -285,6 +289,7 @@ Settings are stored in `~/.var/app/dev.controlpanel.Programs/config/controlpanel
   looking at the installed copy. Rebuild it (see BUILDING.md) or close it and use `./run-dev.sh`.
 - **Password prompt never appears**: you need a polkit authentication agent (every normal desktop has one),
   and `pkexec` must be installed. Without it, root actions fail with a clear message; run them in a terminal.
+- **"Control Panel needs Python 3.7 or newer"**: press *Install Python*, or install `python3` with your package manager and press *Try Again*.
 - **A package manager is missing from the sidebar**: the app only shows what it can find. User-level tools are
   searched in `~/.cargo/bin`, `~/.local/bin`, Linuxbrew, `~/.nix-profile`, Guix, Volta and nvm. If yours lives
   elsewhere, add it to your login `PATH`.
@@ -330,6 +335,10 @@ Preferences; switching it off brings back the previous program.
 
 A package for another distribution (a .deb on Fedora, for example) isn't installed, because it could damage your system.
 *Search for…* looks for the same program in your own sources.
+
+If the file can't be installed on your system, *Install in a Box…* puts it into a Distrobox box of a distribution it is made for: one you
+already have (one that is kept apart from your files is preferred), or a new one that is kept apart (that downloads a few hundred megabytes).
+Its programs then appear in your menu. The package's install scripts run in the box; only do this with packages you trust.
 
 ## Starting a program from a terminal
 

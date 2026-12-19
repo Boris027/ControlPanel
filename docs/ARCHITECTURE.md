@@ -83,6 +83,15 @@ environment, because `flatpak-spawn` doesn't forward the app's own:
 - `LC_ALL=C.UTF-8` and an empty `LANGUAGE` keep output untranslated; otherwise parsing fails on non-English systems.
 - There is no stdin, so a command that asks a question fails instead of hanging forever.
 
+The scripts that run on the host (`bundle()`) need Python 3.7 or newer, and nothing beyond its standard library. `backend.host_python()`
+looks for it once: `python3` if it is new enough, otherwise the newest `python3.N` in the `PATH`. If there is none, the scan raises
+`HostPythonMissing` and the error page offers `python_install_steps()`, the package of the package manager that is there. The code that runs
+on the host is checked against the grammar of Python 3.7 (no `|` for dicts, no `removeprefix`…). Python, Flatpak, polkit and the desktop
+portal are in `base.APP_NEEDS`, which every manager adds to its protected packages.
+
+`backend.open_path()` opens folders with `xdg-open`, then `gio open`, then the `org.freedesktop.FileManager1` interface of the file manager,
+so it works on desktops without xdg-utils.
+
 ## Scanning
 
 `backend.scan()` builds one script (`pm/*.py` + `scanner.py`, see `backend._bundle`), pipes it into the host's
@@ -112,10 +121,18 @@ prefixes `pkexec` where root is needed (unless the app already runs as root).
   on its own. Flatpak is asked per installation: the same runtime can be used in one and unused in the other.
 - Some tools exit successfully without removing anything; `refused()` recognises that.
 - Leftover data is deleted last, and only for programs that were really removed.
+- **Deleting folders** (leftover data, *Reset App*) always goes through `backend.delete_step()`. Its host script makes folders without write
+  permission writable first (Go's module cache, for example) and checks, right before deleting, that the folder holding each path really is
+  where its name says and not behind a link. If something is left, typically files that `sudo` made, the step has `root_retry`: `run_step()`
+  runs the same script once more through `pkexec`, so the user is asked for the password instead of getting "Permission denied".
+- Flatpak changes the system installation through polkit. Where polkit can't ask, Flatpak only says "system operation … not allowed for
+  user"; removals then retry through `pkexec` (`_admin_retry()`). Update steps never do, because automatic updates must not ask.
+- AppImages in a folder the user can't write to (`/opt`…) are deleted through `pkexec`, all in one prompt (`extra["root"]` from the scan).
+  Only an icon inside the home folder is deleted with an AppImage, never a shared one of the system.
 
 **Resetting** (`backend.reset()`) deletes the data of one Flatpak that stays installed. The folder comes from the locator on the host,
-passes `is_safe_data_path()` and must be named exactly like the program. The same host command that deletes it first checks
-`flatpak ps`, because an open program would write its old settings again. Our own app is excluded: it is always running.
+passes `is_safe_data_path()` and must be named exactly like the program. Right before deleting it checks `flatpak ps`, because an open
+program would write its old settings again. Our own app is excluded: it is always running.
 
 ## Updates
 
@@ -168,9 +185,43 @@ The desktop file registers the MIME types in `pm/formats.py`; the ones that shar
 - `formats.recognise()` compares name and first bytes. A manager's `inspect_file()` then describes the file (`base.file_info()`) from
   its header and a dry run (`dnf install --assumeno`, `apt-get -s`, `pacman -Up`…). Nothing is changed and no code from the file runs.
 - `base.diagnose()` turns the output of a dry run or a failed installation into a reason and the missing dependencies.
-- `file_steps()` are the commands. A package is only ever installed by a package manager of its own format; nothing is converted.
+- `file_steps()` are the commands. A package is only ever installed by a package manager of its own format: a foreign .deb or
+  .rpm is converted first (below), never forced in.
 - AppImages are moved to `~/Applications`. Launcher and icon are extracted by the AppImage itself, so only after the confirmation.
 - `filetypes.py` edits the user's `mimeapps.list` when the setting is switched, and remembers the previous programs.
+
+### Converting .deb ↔ .rpm
+
+`package.py` adds `formats.conversion()`: the other format, whether this system installs it (`native`), the missing commands and
+the packages that contain them. For a foreign file with `native`, `package_ui` converts right away; `Convert to…` does the same for
+any .deb/.rpm, to save the result. `convert.py` runs on the host and streams `@@STAGE` lines and the tools' output, then one
+`@@RESULT` with what `package.py` would print for the converted file plus `converted`.
+
+- **alien** unpacks the package (`--generate`, under `fakeroot`); `--keep-version` keeps its version.
+- **To .rpm** the spec is written by `convert.py`, not alien: rpmbuild expands macros in every line and `%(…)` runs commands, and alien
+  copies the package's texts in unescaped. Every `%` from the package is doubled, a description line that starts with `%` is indented
+  (else `%post` would start a script), fields that end up in names or lines are checked (`checked()`), `%files` paths are quoted
+  (rpm 6 takes them literally; for older rpm the glob characters are escaped on a retry). Owners and modes come from the .deb's own
+  listing (`%attr`), `/etc` files are `%config(noreplace)`, folders that an installed package owns already are left out, and the
+  dependencies are what `/usr/lib/rpm/elfdeps` finds in its ELF files (also Debian's non-executable libraries), minus what it brings
+  along. The automatic generators and the `brp` scripts are off (`AutoReqProv: no`).
+- **To .deb** alien's `debian/rules` builds it, with `dh_shlibdeps --ignore-missing-info`; libraries it can't find become missing
+  dependencies. alien signs with the user's login and host name: the maintainer is replaced by the package's packager. Fedora's
+  `/usr/lib/.build-id` links are dropped. With fakeroot's state file nothing may be deleted outside fakeroot (a new file with the inode
+  number of a deleted one would get its owner), so `Tree` deletes and hands new files to root inside it.
+- Both ways, files below `/bin`, `/lib`, `/usr/sbin`… move to where those links lead on this system; libraries in a standard folder
+  that the loader doesn't search (`/usr/lib/x86_64-linux-gnu` on Fedora) get a link in the one it does (from `ldconfig -p`); games in
+  `/usr/games` get a link in `/usr/bin` where that isn't on the PATH.
+- **Install scripts** are left out unless the user switches them on in the dialog, which shows them first. They are embedded in
+  base64 and called with the arguments of the package manager they were written for (`configure`, `remove`… ⇄ 0/1/2). Only a
+  failing pre-install script stops; later ones only print a warning, else the package couldn't be removed again. Lua scripts, triggers,
+  `%pretrans`/`%posttrans` and debconf are left out and named.
+- **Checks**: the architecture before converting; afterwards the native manager's `inspect_file()` (dry run), file conflicts
+  (`rpm -U --test`, `dpkg-query -S`), and `too_new` if what's missing is a newer glibc/libstdc++. With an error there is no Install.
+- Results go to `~/.cache/controlpanel/converted/<name>-<random>/`, only the package stays there, and folders older than a day are
+  removed at the next conversion. `save` copies only files from there. The original file is only read.
+- The tools are installed with the system's manager (`build_tool_steps()`: dnf, zypper or apt; never on rpm-ostree), after a click
+  and the password. Closing the dialog stops the conversion (SIGTERM through flatpak-spawn; `convert.py` stops its tool and cleans up).
 
 ## Starting programs
 
@@ -202,10 +253,29 @@ Optional, setting `boxes`. `boxes_ui.py` is a mixin of the main window, `boxes.p
   terminal was open). Names and image addresses are matched against strict patterns.
 - **Deleting data**: `boxinfo.deletable()` only allows a folder that is recorded as the home of the box, at least two levels below the user's home,
   not hidden, not reached through a link, and not overlapping with the home of another box. It is checked again on the host right
-  before. `podman unshare` is needed because `sudo` in a box makes files that belong to a sub-uid. The folder of an existing box is emptied, not
+  before. `podman unshare` is needed because `sudo` in a box makes files that belong to a sub-uid (with Docker, folders without write
+  permission are opened up first). Files of the real administrator (made with `sudo` outside the box) are left after that, so the
+  deletion is repeated through `pkexec`, which checks the path again from inside the folder. The folder of an existing box is emptied, not
   removed: it is a mount point.
 - The terminal is the user's own. `pm/terminals.py` knows how each one takes a command. This call and *Run* avoid `run_on_host()`,
   whose untranslated environment would end up in the shell or program.
+- **Distrobox version**: the bundled copy is always deployed (boxes made with it need its path), but if the host's own `distrobox` reports a
+  newer version, `boxes.script()` uses that one. The manifest's `x-checker-data` lets flatpak-external-data-checker propose new releases, so
+  updating the bundled copy is a reviewed change to the manifest, not a code change.
+- **Isolated boxes** (`create_step(isolated=True)`, the default): Distrobox always mounts `$HOME` into a box, even with `--home` (which
+  only changes the variable), and `/` under `/run/host`. So `distrobox create` runs with `HOME` set to the box's folder, which is then what
+  gets mounted; `XDG_DATA_HOME`, `XDG_CONFIG_HOME`, `XDG_CACHE_HOME` and `DOCKER_CONFIG` keep pointing at the real ones, or Podman would make a
+  second storage in that folder. `--additional-flags` puts empty tmpfs folders (`tmpfs-mode=0755,notmpcopyup`: Podman would copy the
+  contents in) over `/run/host<home>`, `/run/host/mnt`, `/run/host/media` and `/run/host/run/media/<user>`, and binds back only
+  `~/.local/share/applications` and `icons` for `distrobox-export` (`DISTROBOX_HOST_HOME`); its commands go to the box's own `~/.local/bin`
+  (`DISTROBOX_EXPORT_PATH`). Distrobox evaluates these flags, so the paths must be plain. The label `controlpanel.isolated=1` marks the box
+  (`Box.isolated`). Where `/var/home/<user>` exists, Distrobox mounts it anyway: `load()` reports `apart: False` and the dialogs say so.
+  Every new box gets `DISTROBOX_ENTER_PATH`, so launchers exported from it find the Distrobox that is used even if none is installed.
+- **Install in a Box**: when a package file can't be installed on this system, `package_ui` offers it if its format is in `boxes.FOR_FORMAT`.
+  `box_for()` prefers an existing box of a matching distribution (isolated, then running), otherwise the catalogue's image, an LTS if
+  there is one, for a new isolated box. `install_file_step()` copies the file into an isolated box's home folder for the time of the
+  installation, runs the box's own package manager (`sudo -n`), then `distrobox-export --app` for each launcher that appeared (with the
+  path of `distrobox-enter`, and `--no-workdir` for an isolated box) and prints `@@EXPORTED`. The confirmation says what the box can see.
 - If the host has a Distrobox too, `pm/distrobox.py` lists the containers in *All programs*; its own sidebar entry is hidden while this
   section is on.
 
@@ -286,3 +356,9 @@ rebuilds the window (`ControlPanelApp.switch_language`) so every label is recrea
 - The multi-distribution support is covered by tests with sample output, not yet by runs on real installations of
   every distribution. Managers without a dry-run (Homebrew, eopkg, Distrobox…) show no dependency preview.
 - `pkexec` (polkit) is required for root actions; there is no sudo/doas fallback because they need a terminal.
+- Isolated boxes and *Install in a Box* were tested with a real Alpine box on Fedora with Podman (crun); other distributions use the same
+  code but run with fake tools in the tests, and Docker isn't tested. An image whose `sudo` asks for a password can't install there, because
+  there is no terminal.
+- An isolated box isn't a sandbox: it shares `/tmp`, `/run/user/<uid>` (the screen, sound and D-Bus) and the network with the system.
+- A converted package depends on the libraries and interpreters it uses, not on the package names it lists (Debian's and Fedora's
+  names differ). Programs that need data or services from other packages may install fine and still not work.

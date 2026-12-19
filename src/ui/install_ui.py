@@ -151,15 +151,19 @@ class InstallMixin(discover_ui.DiscoverMixin):
         self.find_entry.connect("search-changed", lambda e: self.find_programs(e.get_text()))
         self.find_entry.connect("activate", lambda e: self.find_programs(e.get_text(), again=True))
         head.append(self.find_entry)
-        self.kind_box = Gtk.Box(spacing=6)
+        self.kind_box = discover_ui.pill_box()
         discover = self._build_discover()
-        pills = Gtk.Box()
+        pills = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
         pills.append(self.kind_box)
         pills.append(self.section_box)
         kinds = Gtk.Box(spacing=12)
-        kinds.append(Gtk.ScrolledWindow(child=pills, vscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True,
-                                        hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, propagate_natural_height=True))
-        sources = Gtk.Button(label=_("Sources…"), valign=Gtk.Align.CENTER,
+        if isinstance(self.kind_box, Gtk.Box):  # libadwaita before 1.7: one line that scrolls, with the scrollbar below it
+            pills.set_orientation(Gtk.Orientation.HORIZONTAL)
+            kinds.append(Gtk.ScrolledWindow(child=pills, vscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True, overlay_scrolling=False,
+                                            hscrollbar_policy=Gtk.PolicyType.AUTOMATIC, propagate_natural_height=True))
+        else:  # the buttons that don't fit go to a second line
+            kinds.append(pills)
+        sources = Gtk.Button(label=_("Sources…"), valign=Gtk.Align.START,
                              tooltip_text=_("See where programs come from, and add Flatpak sources"))
         sources.add_css_class("flat")
         sources.connect("clicked", lambda *_a: sources_ui.open_sources(self))

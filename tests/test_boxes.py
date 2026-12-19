@@ -49,6 +49,10 @@ class Reading(unittest.TestCase):
         b = boxinfo.describe(container("/deb", f"{HOME}/distrobox/deb"), sizes=False)  # Docker puts a slash before the name
         self.assertEqual((b["name"], b["own_home"], b["created"], b["running"]), ("deb", True, "2026-12-15", True))
         self.assertFalse(boxinfo.describe(container("deb"), sizes=False)["own_home"])
+        self.assertFalse(b["isolated"])
+        apart = container("deb", f"{HOME}/distrobox/deb")
+        apart["Config"]["Labels"] = {"manager": "distrobox", "controlpanel.isolated": "1"}
+        self.assertTrue(boxinfo.describe(apart, sizes=False)["isolated"])
 
     def test_names_of_systems(self):
         for image, name in (("quay.io/toolbx/ubuntu-toolbox:24.04", "Ubuntu 24.04"), ("docker.io/library/ubuntu:13.12", "Ubuntu 13.12"),
@@ -105,6 +109,16 @@ class Deleting(unittest.TestCase):
         self.assertTrue(folder)
         self.assertEqual(calls[0][:2], ["podman", "stop"])  # Podman's error doesn't matter: it did stop
         self.assertEqual(calls[1][:3], ["podman", "unshare", "find"])
+
+    def test_read_only_folders_with_docker(self):
+        with tempfile.TemporaryDirectory() as home:
+            home = os.path.realpath(home)
+            os.makedirs(f"{home}/distrobox/deb/go/mod")
+            open(f"{home}/distrobox/deb/go/mod/f", "w").close()
+            os.chmod(f"{home}/distrobox/deb/go/mod", 0o500)
+            with mock.patch.multiple(boxinfo, HOME=home, engine=lambda: "docker", boxes=lambda *_a, **_k: []):
+                boxinfo.delete("deb", f"{home}/distrobox/deb")
+            self.assertFalse(os.path.exists(f"{home}/distrobox"))
 
     def test_nothing_is_left_of_a_removed_box(self):
         self.assertEqual(self.run_delete([])[1:], (False, False))
@@ -277,13 +291,59 @@ class Scripts(unittest.TestCase):
             argv[argv.index("podman")] = f"{folder}/podman"
             code = subprocess.run(argv, capture_output=True, check=False).returncode
             with open(log, encoding="utf-8") as f:
-                return code, [line for line in f.read().splitlines() if "inspect" not in line]
+                return code, [line.replace(folder, "F") for line in f.read().splitlines() if "inspect" not in line]
 
     def test_create(self):
         code, calls = self.run_step(boxes.create_step(INFO, "deb", "i:1", "/h/deb", True))
         self.assertEqual((code, calls), (0, ["podman pull i:1", "distrobox create --yes --no-entry --image i:1 --name deb "
-                                             f"--pre-init-hooks {boxes._HOOK} --home /h/deb --nvidia",
+                                             f"--pre-init-hooks {boxes._HOOK} --additional-flags --env DISTROBOX_ENTER_PATH=F/distrobox-enter "
+                                             "--home /h/deb --nvidia",
                                              "distrobox enter --name deb --no-workdir --no-tty -- true"]))
+
+    def run_isolated(self, home):
+        """An isolated box, with a fake Distrobox that writes down its arguments and environment."""
+        with tempfile.TemporaryDirectory() as folder:
+            log = f"{folder}/log"
+            with open(f"{folder}/distrobox", "w", encoding="utf-8") as f:
+                f.write(f'#!/bin/sh\n[ "$1" = create ] && {{ printf "%s\\n" "HOME=$HOME" "DATA=$XDG_DATA_HOME" "$@" > {log}; touch {folder}/made; }}\nexit 0\n')
+            with open(f"{folder}/podman", "w", encoding="utf-8") as f:
+                f.write(f'#!/bin/sh\ncase "$*" in *Running*) [ -f {folder}/made ] && echo true && exit 0; exit 125;; esac\nexit 0\n')
+            for name in ("distrobox", "podman"):
+                os.chmod(f"{folder}/{name}", 0o755)
+            os.makedirs(home, exist_ok=True)
+            step = boxes.create_step(dict(INFO, distrobox=f"{folder}/distrobox", engine=f"{folder}/podman"), "deb", "i:1",
+                                     f"{home}/distrobox/deb", isolated=True)
+            env = {k: v for k, v in os.environ.items() if k not in ("XDG_DATA_HOME", "XDG_CONFIG_HOME")}
+            proc = subprocess.run(step.argv, capture_output=True, text=True, env=dict(env, HOME=home))
+            try:
+                with open(log, encoding="utf-8") as f:
+                    return proc.returncode, f.read().splitlines(), proc.stdout
+            except OSError:
+                return proc.returncode, [], proc.stdout
+
+    def test_isolated(self):
+        with tempfile.TemporaryDirectory() as home:
+            real = os.path.realpath(home)
+            code, calls, _out = self.run_isolated(home)
+            self.assertEqual(code, 0)
+            # Distrobox mounts HOME, so that is the box's folder; Podman keeps its own containers.
+            self.assertEqual(calls[:2], [f"HOME={home}/distrobox/deb", f"DATA={home}/.local/share"])
+            self.assertNotIn("--home", calls)
+            self.assertEqual(calls[calls.index("--additional-flags") + 1].split("=")[0], "--env DISTROBOX_ENTER_PATH")
+            flags = calls[len(calls) - 1 - calls[::-1].index("--additional-flags") + 1].split()
+            self.assertIn("controlpanel.isolated=1", flags)
+            self.assertIn(f"type=tmpfs,destination=/run/host{real},tmpfs-mode=0755,notmpcopyup", flags)
+            self.assertIn(f"{real}/.local/share/applications:/run/host{real}/.local/share/applications", flags)
+            self.assertIn(f"DISTROBOX_EXPORT_PATH={home}/distrobox/deb/.local/bin", flags)
+            self.assertTrue(os.path.isdir(f"{home}/distrobox/deb"))
+
+    def test_isolated_refuses_strange_paths(self):
+        with tempfile.TemporaryDirectory() as folder:
+            code, calls, out = self.run_isolated(f"{folder}/my home")
+        self.assertEqual((code, calls), (1, []))
+        self.assertIn("kept apart from a home folder", out)
+        with self.assertRaises(ValueError):
+            boxes.create_step(INFO, "deb", "i:1", isolated=True)
 
     def test_create_stops_after_a_failure(self):
         code, calls = self.run_step(boxes.create_step(INFO, "deb", "i:1"), fail="distrobox create")
@@ -320,6 +380,103 @@ class Scripts(unittest.TestCase):
     def test_stop(self):
         self.assertEqual(self.run_step(boxes.stop_step(INFO, box()), "false", fail="podman stop")[0], 0)
         self.assertEqual(self.run_step(boxes.stop_step(INFO, box()), "true")[0], 1)
+
+
+class InstallInBox(unittest.TestCase):
+    """A package file that this system can't install goes into a box of a distribution it is made for."""
+
+    def test_which_box(self):
+        def b(name, image, running=False):
+            return boxes.Box(name, image, running, "", 0, HOME, False, 0, False)
+        catalogue = [boxes.Distro("ubuntu", [("26.10", "u:26.10"), ("26.04 LTS", "u:26.04")]), boxes.Distro("fedora", [("44", "f:44")]),
+                     boxes.Distro("arch", [("", "a:latest")])]
+        found = [b("deb1", "quay.io/toolbx-images/debian-toolbox:13"), b("ub", "quay.io/toolbx/ubuntu-toolbox:24.04", True),
+                 b("fed", "registry.fedoraproject.org/fedora-toolbox:44")]
+        self.assertEqual(boxes.box_for("deb", found, catalogue)[0].name, "ub")  # the one that runs
+        found[0].isolated = True
+        self.assertEqual(boxes.box_for("deb", found, catalogue)[0].name, "deb1")  # one that is kept apart, even more
+        found[0].isolated = False
+        self.assertEqual(boxes.box_for("rpm", found, catalogue)[0].name, "fed")
+        self.assertEqual(boxes.box_for("deb", [], catalogue), (None, "u:26.04"))  # an LTS for .deb files
+        self.assertEqual(boxes.box_for("pacman", found, catalogue), (None, "a:latest"))
+        self.assertEqual(boxes.box_for("apk", found, catalogue), (None, None))  # not in the catalogue
+        self.assertEqual(boxes.box_for("flatpak", found, catalogue), (None, None))
+
+    def test_paths(self):
+        for bad in ("relative.deb", "/a\nb.deb"):
+            with self.assertRaises(ValueError):
+                boxes.install_file_step(INFO, "deb", bad)
+        with self.assertRaises(ValueError):
+            boxes.install_file_step(INFO, "bad name", "/x.deb")
+
+    def run_install(self, path, exists=True, isolated=False):
+        """The step, with a fake Distrobox that runs the part for the box right here, among fake package managers."""
+        with tempfile.TemporaryDirectory() as folder:
+            apps = os.path.join(folder, "apps")
+            os.makedirs(apps)
+            with open(os.path.join(apps, "old.desktop"), "w") as f:
+                f.write("")
+            fakes = {
+                "podman": f"[ {'1' if exists else '0'} = 1 ] && echo true",
+                "distrobox": 'echo "distrobox $1 $2 $3" >> LOG; while [ "$1" != -- ]; do shift; done; shift; exec "$@"',
+                "sudo": '[ "$1" = -n ] && shift; echo "sudo $*" >> LOG; exec "$@"',
+                "apt-get": 'case "$*" in *install*) [ -r "$3" ] || exit 1; : > APPS/new.desktop; : > APPS/notes.txt;; esac',
+                "distrobox-export": 'echo "export $DISTROBOX_ENTER_PATH $*" >> LOG',
+            }
+            for name, body in fakes.items():
+                with open(os.path.join(folder, name), "w") as f:
+                    f.write("#!/bin/sh\n" + body.replace("LOG", f"{folder}/log").replace("APPS", apps) + "\n")
+                os.chmod(os.path.join(folder, name), 0o755)
+            box_home = f"{folder}/boxhome"
+            os.makedirs(box_home)
+            step = boxes.install_file_step(dict(INFO, distrobox=f"{folder}/distrobox", engine=f"{folder}/podman"), "ub", path,
+                                           box_home if isolated else "")
+            argv = [a.replace("A=/usr/share/applications", f"A={apps}") for a in step.argv]
+            proc = subprocess.run(argv, capture_output=True, text=True, env=dict(os.environ, PATH=f"{folder}:/usr/bin:/bin"))
+            try:
+                with open(f"{folder}/log") as f:
+                    log = f.read().splitlines()
+            except OSError:
+                log = []
+            self.left = os.listdir(box_home)
+            return proc.returncode, proc.stdout, [line.replace(folder, "F") for line in log]
+
+    def test_install(self):
+        code, out, log = self.run_install(__file__)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(boxes.exported(out), ["new"])
+        self.assertEqual(log[0], "distrobox enter --name ub")
+        self.assertIn(f"sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y {__file__}", log)
+        self.assertEqual(log[-1], "export F/distrobox-enter --app new")  # launchers find the Distrobox that is used
+
+    def test_install_in_isolated_box(self):
+        """The box can't see the file: a copy goes into its home folder, and only for the time of the installation."""
+        code, out, log = self.run_install(__file__, isolated=True)
+        self.assertEqual(code, 0, out)
+        installed = next(line for line in log if "apt-get install" in line).split()[-1]
+        self.assertRegex(installed, r"^F/boxhome/\.controlpanel-install\.\w+/test_boxes\.py$")
+        self.assertEqual(self.left, [])
+        self.assertEqual(log[-1], "export F/distrobox-enter --app new --enter-flags --no-workdir")
+
+    def test_failures(self):
+        self.assertEqual(self.run_install("/nowhere/x.deb")[0], 1)
+        code, out, log = self.run_install(__file__, exists=False)
+        self.assertEqual((code, log), (1, []))
+        self.assertIn("There is no box called ub", out)
+
+    def test_distrobox_of_the_system_when_newer(self):
+        with tempfile.TemporaryDirectory() as bundled:
+            with open(os.path.join(bundled, "distrobox"), "w") as f:
+                f.write('#!/bin/sh\nversion="1.8.2.6"\n')
+            for said, expected in (("/usr/bin/distrobox\ndistrobox: 1.9.0\n", "/usr/bin/distrobox"),
+                                   ("/usr/bin/distrobox\ndistrobox: 1.8.2.4\n", os.path.join(boxes.folder(), "distrobox")),
+                                   ("", os.path.join(boxes.folder(), "distrobox"))):
+                with mock.patch.object(boxes, "BUNDLED", bundled), \
+                        mock.patch.object(backend, "run_on_host", return_value=subprocess.CompletedProcess([], 0, said, "")):
+                    self.assertEqual(boxes.script(), expected, said)
+        self.assertEqual(boxes.version_of("distrobox: 1.8.10"), (1, 8, 10))
+        self.assertTrue(boxes.newer((1, 8, 10), (1, 8, 9)))
+        self.assertFalse(boxes.newer((), (1, 8)))
 
 
 class Files(unittest.TestCase):

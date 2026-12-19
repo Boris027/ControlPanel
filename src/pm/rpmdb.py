@@ -6,7 +6,7 @@ import re
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
-from .base import (Manager, N_, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item, mark_unused, need,
+from .base import (APP_NEEDS, Manager, N_, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item, mark_unused, need,
                    ostree_booted, parse_size, query, run, read_text, update, with_arch, which)
 
 
@@ -14,6 +14,7 @@ def protected_rpms():
     names = {"dnf", "dnf5", "yum", "zypper", "libzypp", "rpm", "glibc", "bash", "systemd", "kernel-core", "sudo",
              "polkit", "flatpak", "coreutils", "filesystem", "setup", "shadow-utils", "util-linux", "python3",
              "dbus", "dbus-broker", "NetworkManager", "grub2-common", "dracut", "libgcc", "rpm-ostree", "ostree"}
+    names |= APP_NEEDS
     for conf in glob.glob("/etc/dnf/protected.d/*.conf") + glob.glob("/etc/yum/protected.d/*.conf"):
         names.update(l.strip() for l in read_text(conf).splitlines() if l.strip() and not l.startswith("#"))
     out = run(["rpm", "-qf", f"/lib/modules/{os.uname().release}/vmlinuz", "--qf", "%{NAME}\n"]).strip()

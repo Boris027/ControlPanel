@@ -267,6 +267,7 @@ class BoxesMixin:
         prop(_("Size of the system"), fmt_size(box.size))
         page.append(group)
         home = Adw.PreferencesGroup(title=_("Home folder"), description=_(
+            "Only this box uses it, and the box can’t see your own files.") if box.isolated and self.boxes_info.get("apart", True) else _(
             "Only this box uses it. Your own files are still reachable from inside.") if box.own_home else _(
             "This box uses your own home folder, so its data can’t be deleted separately."))
         prop(_("Folder"), short_path(box.home), flat_button("folder-open-symbolic", _("Open in file manager"),
@@ -429,7 +430,7 @@ class BoxesMixin:
         group.add(problem)
         page.add(group)
         options = Adw.PreferencesGroup()
-        home = Adw.SwitchRow(title=_("Give it a home folder of its own"), active=True)
+        home = Adw.SwitchRow(title=_("Keep it apart from your files"), active=True)
         options.add(home)
         nvidia = Adw.SwitchRow(title=_("Use the NVIDIA driver of this computer"), active=bool(info["nvidia"]),
                                subtitle=_("For games and other programs that need the graphics card"))
@@ -477,9 +478,13 @@ class BoxesMixin:
             problem.set_label(_(wrong) if wrong else "")
             problem.set_visible(bool(wrong))
             create.set_sensitive(valid and not wrong)
-            home.set_subtitle(GLib.markup_escape_text(
-                short_path(boxes.home_for(name.get_text() or "…")) if home.get_active() else
-                _("Off: programs in the box share the settings in your own home folder")))
+            if not home.get_active():
+                text = _("Off: programs in the box share the settings in your own home folder")
+            elif info.get("apart", True):
+                text = _("It gets its own home folder, {folder}, and can’t see yours. Its programs can still be in your menu.")
+            else:
+                text = _("It gets its own home folder, {folder}. On this system Distrobox still shows your own files inside the box.")
+            home.set_subtitle(GLib.markup_escape_text(text.format(folder=short_path(boxes.home_for(name.get_text() or "…")))))
 
         def chosen(*_a):
             if filling[0]:
@@ -501,7 +506,7 @@ class BoxesMixin:
                 return
             new = name.get_text()
             step = boxes.create_step(info, new, image(), boxes.home_for(new) if home.get_active() else "",
-                                     bool(info["nvidia"]) and nvidia.get_active())
+                                     bool(info["nvidia"]) and nvidia.get_active(), isolated=home.get_active())
             dlg.close()
             self._box_steps([step], _("Creating {label}…"), _("The box couldn’t be created"),
                             _("{name} is ready").format(name=new))

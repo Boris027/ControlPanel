@@ -9,6 +9,7 @@ Prints one JSON document; {"error": text} if it didn't work.
 """
 import json
 import os
+import pwd
 import sys
 
 from pm.base import HOME, ask, query, run, size_of, which
@@ -41,7 +42,8 @@ def describe(c, sizes=True):
     own = os.path.realpath(home) != os.path.realpath(HOME)
     return {"name": c["Name"].lstrip("/"), "image": c.get("ImageName") or c["Config"].get("Image", ""),
             "running": bool(c["State"].get("Running")), "created": c.get("Created", "")[:10], "size": c.get("SizeRootFs") or 0,
-            "home": home, "own_home": own, "home_size": size_of(home) if own and sizes else 0}
+            "home": home, "own_home": own, "home_size": size_of(home) if own and sizes else 0,
+            "isolated": (c["Config"].get("Labels") or {}).get("controlpanel.isolated") == "1"}
 
 
 def deletable(home, others=()):
@@ -66,6 +68,14 @@ def stop(eng, name):
         raise RuntimeError(text.strip()[-1500:] or f"{name} couldn't be stopped.")
 
 
+_OPEN_UP = 'find "$1" -xdev -type d ! -perm -u=rwx -exec chmod u+rwx {} \\; 2>/dev/null; '
+# As administrator: the box can write into its folder, so the check that it isn't behind a link is made again, by the
+# process that deletes, from inside the folder. "find" never follows links below it.
+_AS_ROOT = '''cd -P -- "$1" && [ "$(pwd -P)" = "$2" ] || { echo "Refusing to delete $1"; exit 1; }
+if [ -n "$3" ]; then exec find . -xdev -mindepth 1 -delete; fi
+cd .. && exec find "./${2##*/}" -xdev -delete'''
+
+
 def delete(name, home):
     """The folder of a box that still exists is only emptied: without it, the box couldn't start."""
     eng = engine()
@@ -78,9 +88,14 @@ def delete(name, home):
     if mine and mine["running"]:
         stop(eng, name)
     # Files made by the box's administrator belong to another user here; "podman unshare" may delete them.
-    # -xdev: something that is mounted in there isn't ours.
-    argv = ["find", home, "-xdev", *(["-mindepth", "1"] if mine else []), "-delete"]
-    code, text = ask([eng, "unshare", *argv] if eng == "podman" else argv, timeout=1800)
+    # -xdev: something that is mounted in there isn't ours. Without it, folders without write permission are opened up first.
+    keep = ["-mindepth", "1"] if mine else []
+    argv = ["sh", "-c", _OPEN_UP + 'H=$1; shift; exec find "$H" -xdev "$@" -delete', "sh", home, *keep]
+    code, text = ask([eng, "unshare", "find", home, "-xdev", *keep, "-delete"] if eng == "podman" else argv, timeout=1800)
+    if code != 0 and os.path.lexists(home) and os.geteuid() != 0 and which("pkexec"):
+        # Left are files of the real administrator (made with "sudo" outside the box): ask for the password.
+        code, text = ask(["pkexec", "sh", "-c", _AS_ROOT, "sh", home, os.path.realpath(home), "1" if mine else ""],
+                         timeout=1800)
     if code != 0:
         raise RuntimeError(text.strip()[-1500:] or "The folder couldn't be deleted.")
     if not mine:
@@ -108,7 +123,9 @@ def main(p):
         delete(p["name"], p["home"])
         return {}
     eng = engine()
-    return {"engine": eng, "boxes": boxes(eng) if eng else [], "nvidia": os.path.exists("/proc/driver/nvidia/version")}
+    # Distrobox also mounts /var/home/<user> wherever that exists (image-based systems like Silverblue), and there is no way around it.
+    apart = not os.path.isdir(f"/var/home/{pwd.getpwuid(os.getuid()).pw_name}")
+    return {"engine": eng, "boxes": boxes(eng) if eng else [], "nvidia": os.path.exists("/proc/driver/nvidia/version"), "apart": apart}
 
 
 if __name__ == "__main__":

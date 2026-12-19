@@ -3,7 +3,7 @@ import glob
 import os
 import re
 
-from .base import (Manager, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item, mark_unused, mtime, need,
+from .base import (APP_NEEDS, Manager, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item, mark_unused, mtime, need,
                    query, read_text, run, to_int, update, which, with_arch)
 
 INFO = "/var/lib/dpkg/info"
@@ -61,7 +61,7 @@ class Apt(Manager):
         fixed = {"apt", "dpkg", "libc6", "systemd", "sudo", "bash", "coreutils", "grub-common", "grub-pc",
                  "grub-efi-amd64", "network-manager", "policykit-1", "polkitd", "dbus", "util-linux", "login",
                  "init", "ubuntu-minimal", "ubuntu-standard", "linux-image-generic", "linux-generic",
-                 "linux-image-amd64", "flatpak", "python3", "libgcc-s1"}
+                 "linux-image-amd64", "flatpak", "python3", "libgcc-s1"} | APP_NEEDS
         fmt = "${binary:Package}\t${Version}\t${Installed-Size}\t${Essential}\t${Priority}\t${db:Status-Abbrev}\t${binary:Summary}\n"
         items = []
         for line in run(["dpkg-query", "-W", "-f=" + fmt]).splitlines():

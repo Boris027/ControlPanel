@@ -2,15 +2,15 @@
 """Host-side: find out what a package file (.rpm, .deb, .flatpak, .AppImage…) is and what installing it would change.
 
 backend.py prepends PAYLOAD_JSON, {"path"}. Prints {"path": real path, "format", "manager", "system", "managers",
-"info": base.file_info()}. `manager` is None if nothing on this system can install it. Nothing is changed, and nothing from
-the file is run.
+"info": base.file_info(), "convert": formats.conversion()}. `manager` is None if nothing on this system can install it.
+Nothing is changed, and nothing from the file is run.
 """
 import json
 import os
 import sys
 
 from pm import formats, registry
-from pm.base import distro_info, file_info, real_path
+from pm.base import distro_info, file_info, real_path, which
 
 
 def describe(path, system, managers):
@@ -42,8 +42,10 @@ def main():
     managers = registry.detect(system)
     path = os.path.abspath(real_path(json.loads(PAYLOAD_JSON)["path"]))  # noqa: F821
     fmt, manager, info = describe(path, system, managers)
+    ids = [m.id for m in managers]
+    convert = fmt and formats.conversion(fmt.id, info["error"], ids, lambda tools: [t for t in tools if not which(t)])
     json.dump({"path": path, "format": fmt and fmt.id, "manager": manager and manager.id, "system": system,
-               "managers": [m.id for m in managers], "info": info}, sys.stdout)
+               "managers": ids, "info": info, "convert": convert}, sys.stdout)
 
 
 if __name__ == "__main__":

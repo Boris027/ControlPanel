@@ -25,6 +25,13 @@ modules:
       - type: archive
         url: https://github.com/89luca89/distrobox/archive/refs/tags/1.8.2.6.tar.gz
         sha256: 693c85f44720f9c2be8691141eaa1dc2773ee37e63ae02fff8b838dcf54c413e
+        # flatpak-external-data-checker (Flathub's bot) proposes the next release by itself. A newer Distrobox of the system
+        # is used anyway: see boxes.script().
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/89luca89/distrobox/releases/latest
+          version-query: .tag_name
+          url-query: '"https://github.com/89luca89/distrobox/archive/refs/tags/" + $version + ".tar.gz"'
   - name: controlpanel
     buildsystem: simple
     build-commands:

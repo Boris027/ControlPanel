@@ -116,7 +116,9 @@ class AppImage(Manager):
                     rec["comment"] = entry.get("Comment", "")
                     icon_name = entry.get("Icon")
                     rec["icon"] = find_icon(icon_name)
-                    if icon_name and os.path.isabs(icon_name) and os.path.exists(icon_name):
+                    # Its own icon is deleted with it, but never one of the system's, which others may share.
+                    if icon_name and os.path.isabs(icon_name) and os.path.isfile(icon_name) \
+                            and os.path.normpath(icon_name).startswith(HOME + os.sep):
                         rec["files"].append(icon_name)
                     break
         for pattern in (f"{HOME}/Applications/*", f"{HOME}/AppImages/*", f"{HOME}/.local/bin/*",
@@ -130,14 +132,21 @@ class AppImage(Manager):
                 st = os.stat(path)
             except OSError:
                 continue
+            # A file in a folder of the administrator (/opt…) can only be deleted with the password.
+            root = any(not os.access(os.path.dirname(f) or "/", os.W_OK) for f in rec["files"])
             items.append(item("appimage", path, rec["name"] or os.path.basename(path).rsplit(".", 1)[0],
                               key=f"appimage:{path}", summary=rec["comment"] or path, size=st.st_size,
-                              date=st.st_mtime, icon=rec["icon"], extra={"files": rec["files"]}))
+                              date=st.st_mtime, icon=rec["icon"], extra={"files": rec["files"], "root": root}))
         self._cache = items
         return items
 
+    def needs_root(self, items):
+        return any(i.extra.get("root") for i in items)
+
     def steps(self, items, data_paths=None, clean=True):
-        return [(["rm", "-f", "--", *it.extra["files"]], [it]) for it in items]
+        out = [(["rm", "-f", "--", *it.extra["files"]], [it]) for it in items if not it.extra.get("root")]
+        admin = [it for it in items if it.extra.get("root")]  # one password prompt for all of them
+        return out + ([(["rm", "-f", "--", *[f for it in admin for f in it.extra["files"]]], admin)] if admin else [])
 
     def install_paths(self, it):
         return [it["pkg"]]

@@ -383,5 +383,97 @@ class Repair(unittest.TestCase):
             self.assertEqual(backend.repair_needs_restart(backend.StepResult(step, True, text, [])), expected)
 
 
+class HostPython(unittest.TestCase):
+    """Everything on the host runs with its Python: the newest 3.7 or later that is there."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.addCleanup(subprocess.run, ["rm", "-rf", self.dir])
+        self.bin = os.path.join(self.dir, "bin")
+        os.makedirs(self.bin)
+        for tool in ("awk", "sort", "cut", "sh"):  # only these, else the real Python would be found
+            os.symlink(subprocess.run(["sh", "-c", f"command -v {tool}"], capture_output=True, text=True).stdout.strip(),
+                       os.path.join(self.bin, tool))
+
+    def python(self, name, ok=True):
+        path = os.path.join(self.bin, name)
+        with open(path, "w") as f:
+            f.write(f"#!/bin/sh\nexit {0 if ok else 1}\n")
+        os.chmod(path, 0o755)
+
+    def find(self):
+        return subprocess.run(["sh", "-c", backend._FIND_PYTHON], capture_output=True, text=True,
+                              env={"PATH": self.bin}).stdout.strip()
+
+    def test_python3_first(self):
+        self.python("python3")
+        self.python("python3.12")
+        self.assertEqual(self.find(), os.path.join(self.bin, "python3"))
+
+    def test_newest_when_python3_is_too_old(self):
+        self.python("python3", ok=False)
+        for v in ("3.9", "3.12", "3.6"):
+            self.python("python" + v, ok=v != "3.6")
+        self.python("python3.13-config")
+        self.assertEqual(self.find(), os.path.join(self.bin, "python3.12"))
+
+    def test_none(self):
+        self.python("python3", ok=False)
+        self.assertEqual(self.find(), "")
+
+    def test_missing_and_found(self):
+        missing = subprocess.CompletedProcess([], 0, "", "")
+        with mock.patch.object(backend, "_python", None), mock.patch.object(backend, "run_on_host", return_value=missing):
+            with self.assertRaises(backend.HostPythonMissing):
+                backend.host_python()
+        found = subprocess.CompletedProcess([], 0, "/usr/bin/python3.11\n", "")
+        with mock.patch.object(backend, "_python", None), mock.patch.object(backend, "run_on_host", return_value=found) as host:
+            self.assertEqual((backend.host_python(), backend.host_python()), ("/usr/bin/python3.11", "/usr/bin/python3.11"))
+            self.assertEqual(host.call_count, 1)
+
+    def test_install_it(self):
+        for said, argv in (("tool=pacman\npkexec=/usr/bin/pkexec\nuid=1000\n", ["pkexec", "pacman", "-S", "--needed", "--noconfirm",
+                                                                             "python"]),
+                           ("tool=apk\npkexec=\nuid=0\n", ["apk", "add", "python3"])):
+            with mock.patch.dict(backend.SYSTEM, {}, clear=True), \
+                    mock.patch.object(backend, "run_on_host", return_value=subprocess.CompletedProcess([], 0, said, "")):
+                self.assertEqual(backend.python_install_steps()[0].argv, argv)
+        with mock.patch.dict(backend.SYSTEM, {}, clear=True), \
+                mock.patch.object(backend, "run_on_host", return_value=subprocess.CompletedProcess([], 0, "pkexec=\nuid=1000\n", "")):
+            self.assertEqual(backend.python_install_steps(), [])
+
+    def test_never_removed(self):
+        self.assertTrue({"python3", "flatpak", "polkit", "xdg-desktop-portal"} <= rpmdb.protected_rpms())
+
+
+class Folders(unittest.TestCase):
+    """Folders open with xdg-open, else gio, else the file manager's D-Bus interface."""
+
+    def run_open(self, working):
+        with tempfile.TemporaryDirectory() as folder:
+            log = os.path.join(folder, "log")
+            for tool in ("xdg-open", "gio", "gdbus"):
+                with open(os.path.join(folder, tool), "w") as f:
+                    f.write(f'#!/bin/sh\necho "{tool} $*" >> {log}\n[ {tool} = {working} ]\n')
+                os.chmod(os.path.join(folder, tool), 0o755)
+            subprocess.run(["sh", "-c", backend._OPEN, "sh", "/h/a b", "file:///h/a%20b"],
+                           env={"PATH": f"{folder}:/usr/bin:/bin"}, check=False)
+            with open(log) as f:
+                return f.read().splitlines()
+
+    def test_fallbacks(self):
+        self.assertEqual(self.run_open("xdg-open"), ["xdg-open /h/a b"])
+        self.assertEqual(self.run_open("gio"), ["xdg-open /h/a b", "gio open /h/a b"])
+        calls = self.run_open("gdbus")
+        self.assertEqual(len(calls), 3)
+        self.assertIn("ShowFolders ['file:///h/a%20b']", calls[2])
+
+    def test_command(self):
+        with mock.patch.object(backend.subprocess, "Popen") as popen:
+            backend.open_path("/h/it's/file.txt", is_dir=False)
+        argv = popen.call_args[0][0]
+        self.assertEqual(argv[-2:], ["/h/it's", "file:///h/it%27s"])
+
+
 if __name__ == "__main__":
     unittest.main()

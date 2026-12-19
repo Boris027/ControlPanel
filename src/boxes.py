@@ -55,6 +55,7 @@ class Box:
     own_home: bool
     home_size: int
     deletable: bool  # its home folder is its own, and safe to delete
+    isolated: bool = False  # made by create_step(isolated=True): it can't see the user's files
 
     @property
     def system(self):
@@ -122,7 +123,7 @@ def distros_due():
 
 def look_for_distros():
     """Ask the servers for new versions. Whatever can't be reached stays as it was."""
-    proc = backend.run_on_host(["python3", "-"], timeout=300, input=backend.bundle("distros.py"))
+    proc = backend.run_on_host([backend.host_python(), "-"], timeout=300, input=backend.bundle("distros.py"))
     answer = _answer(proc)
     found, failed = _valid(answer["distros"]), answer["failed"]
     if not found:
@@ -141,11 +142,36 @@ def folder():
 
 
 def script():
-    """Path of the distrobox program on the host, after putting our copy there. None: run from source without one."""
-    if os.path.isdir(BUNDLED):
-        _deploy(BUNDLED, folder())
-        return os.path.join(folder(), "distrobox")
-    return backend.run_on_host(["sh", "-c", "command -v distrobox"], timeout=30).stdout.strip() or None
+    """Path of the distrobox program on the host: our copy, or the system's if that is newer (it is updated with the system).
+    Ours is put in place anyway, since boxes made with it use its files. None: run from source, and there is none."""
+    proc = backend.run_on_host(["sh", "-c", 'P=$(command -v distrobox) && echo "$P" && "$P" version'], timeout=30)
+    lines = proc.stdout.splitlines()
+    system = lines[0].strip() if lines and lines[0].startswith("/") else None
+    if not os.path.isdir(BUNDLED):
+        return system
+    _deploy(BUNDLED, folder())
+    ours = os.path.join(folder(), "distrobox")
+    if system and newer(version_of("\n".join(lines[1:])), bundled_version()):
+        return system
+    return ours
+
+
+def version_of(text):
+    """(1, 8, 2, 6) from "distrobox: 1.8.2.6" or 'version="1.8.2.6"', else ()."""
+    m = re.search(r"""(?:distrobox:\s*|^version=["']?)(\d+(?:\.\d+)*)""", text, re.M)
+    return tuple(int(x) for x in m.group(1).split(".")) if m else ()
+
+
+def bundled_version():
+    try:
+        with open(os.path.join(BUNDLED, "distrobox"), encoding="utf-8", errors="replace") as f:
+            return version_of(f.read(4096))
+    except OSError:
+        return ()
+
+
+def newer(a, b):
+    return bool(a) and a > b
 
 
 def _deploy(source, target):
@@ -170,7 +196,7 @@ def _deploy(source, target):
 
 # --------------------------------------------------------------- questions
 def _ask(payload, timeout=600):
-    proc = backend.run_on_host(["python3", "-"], timeout=timeout, input=backend.bundle("boxinfo.py", payload))
+    proc = backend.run_on_host([backend.host_python(), "-"], timeout=timeout, input=backend.bundle("boxinfo.py", payload))
     return _answer(proc)
 
 
@@ -184,7 +210,8 @@ def _answer(proc):
 
 
 def load():
-    """{"engine": "podman", "docker" or None, "distrobox": path or None, "boxes": [Box], "nvidia": bool}"""
+    """{"engine": "podman", "docker" or None, "distrobox": path or None, "boxes": [Box], "nvidia": bool, "apart": bool}
+    "apart": an isolated box really can't see the user's files (not on systems with /var/home, see boxinfo.py)."""
     path = script()  # first: boxes can't even be started if their scripts are missing
     data = _ask({"mode": "list"})
     return dict(data, distrobox=path, boxes=[Box(**b) for b in data["boxes"]])
@@ -223,15 +250,47 @@ _EXISTS = '"$E" inspect --type container --format "{{.State.Running}}" "$N" 2>/d
 # then the whole setup fails. An empty file of the same name in /etc switches that off. No quotes: Distrobox evaluates it.
 _HOOK = ("if [ -d /etc/apt ]; then mkdir -p /etc/tmpfiles.d; "
          "ln -sf /dev/null /etc/tmpfiles.d/tpm-udev.conf; ln -sf /dev/null /etc/tmpfiles.d/tpm2-tss-fapi.conf; fi")
+# An isolated box ($X): Distrobox always mounts $HOME into a box, even with --home, and the whole computer under /run/host. So it is
+# made with HOME set to the box's own folder (that is what gets mounted), and empty folders cover the user's home folder and drives
+# under /run/host. Only the folders for launchers and icons are let through, so that distrobox-export can still add programs to the
+# menu (it writes to /run/host$DISTROBOX_HOST_HOME, icons sometimes to $DISTROBOX_HOST_HOME, and commands to the box's own
+# ~/.local/bin). The flags are evaluated by Distrobox, hence the strict check of the paths.
+_APART = """  R=$(realpath "$HOME") && U=$(id -un) || exit 1
+  for p in "$R" "$H" "$U"; do
+    case $p in ""|*[!A-Za-z0-9._/@+-]*) echo "A box can't be kept apart from a home folder whose path contains “$p”."; exit 1;; esac
+  done
+  mkdir -p "$H" "$R/.local/share/applications" "$R/.local/share/icons" || exit 1
+  # Podman would copy what is there into the empty folder. The box must be able to walk through it to the folders let through.
+  C=,tmpfs-mode=0755,notmpcopyup; case ${E##*/} in docker*) C=,tmpfs-mode=0755 ;; esac
+  A="--label controlpanel.isolated=1 --env DISTROBOX_HOST_HOME=$R --env DISTROBOX_EXPORT_PATH=$H/.local/bin"
+  A="$A --mount type=tmpfs,destination=/run/host$R$C"
+  for d in "/run/media/$U" /media /mnt; do [ -d "$d" ] && A="$A --mount type=tmpfs,destination=/run/host$d$C"; done
+  for d in applications icons; do A="$A --volume $R/.local/share/$d:/run/host$R/.local/share/$d"; done
+  A="$A --volume $R/.local/share/icons:$R/.local/share/icons"  # distrobox-export uses this path too
+  set -- "$@" --additional-flags "$A"
+"""
 # The first start sets the box up, which takes a while; better now than in the first terminal.
-_CREATE = _START + f"""I=$4; H=$5; V=$6
+_CREATE = _START + f"""I=$4; H=$5; V=$6; X=$7
 if {_EXISTS} >/dev/null; then echo "There already is a box called $N."; exit 1; fi
 # Distrobox would use an image that is here already, however old it is. Without a connection, that is fine.
 "$E" pull "$I" || "$E" image inspect "$I" >/dev/null 2>&1 || exit 1
 set -- --yes --no-entry --image "$I" --name "$N" --pre-init-hooks "{_HOOK}"
-[ -z "$H" ] || set -- "$@" --home "$H"
+# Launchers that are exported from the box start it with this path; Distrobox would write "distrobox-enter", which may not be installed.
+P=$(dirname "$D")/distrobox-enter
+case $P in *[!A-Za-z0-9._/@+-]*) ;; *) set -- "$@" --additional-flags "--env DISTROBOX_ENTER_PATH=$P" ;; esac
+if [ -n "$X" ]; then
+{_APART}elif [ -n "$H" ]; then
+  set -- "$@" --home "$H"
+fi
 [ -z "$V" ] || set -- "$@" --nvidia
-"$D" create "$@" && {_EXISTS} >/dev/null || exit 1
+if [ -n "$X" ]; then
+  # Podman and Docker find their containers and settings through HOME: those stay where they are.
+  O=$HOME
+  HOME=$H XDG_DATA_HOME=${{XDG_DATA_HOME:-$O/.local/share}} XDG_CONFIG_HOME=${{XDG_CONFIG_HOME:-$O/.config}} \
+    XDG_CACHE_HOME=${{XDG_CACHE_HOME:-$O/.cache}} DOCKER_CONFIG=${{DOCKER_CONFIG:-$O/.docker}} "$D" create "$@"
+else
+  "$D" create "$@"
+fi && {_EXISTS} >/dev/null || exit 1
 "$D" enter --name "$N" --no-workdir --no-tty -- true && exit 0
 # Distrobox only says that "an error occurred"; the reason is in the log of the box (lines with "+" are commands).
 echo; "$E" logs --tail 80 "$N" 2>&1 | grep -v "^+" | tail -n 20
@@ -264,16 +323,93 @@ fi
 """
 
 
+# Installing a package file in a box: the distributions whose package manager takes a file of a format, the one for a new box first
+# (most .deb files that are offered for download are made for Ubuntu).
+FOR_FORMAT = {"deb": ("ubuntu", "debian", "kali"), "rpm": ("fedora", "almalinux", "rockylinux", "centos", "amazonlinux", "opensuse"),
+              "pacman": ("arch",), "apk": ("alpine",), "xbps": ("void",)}
+# Runs inside the box, with the file as $1: installs it with the box's package manager and puts the launchers that came with it
+# into the menu of the computer ("@@EXPORTED name"). The file is in a home folder that the box sees, or under /run/host. The launchers
+# start the box with $2, the computer's distrobox-enter (Distrobox would write "distrobox-enter", which may not be installed), and
+# the flags $3.
+_IN_BOX = r"""F=$1
+[ -r "$F" ] || F=/run/host$1
+[ -r "$F" ] || { echo "The box can't read $1."; exit 1; }
+S="sudo -n"; [ "$(id -u)" = 0 ] && S=
+A=/usr/share/applications
+BEFORE=$(ls "$A" 2>/dev/null)
+if command -v apt-get >/dev/null 2>&1; then
+  $S apt-get update -q; $S env DEBIAN_FRONTEND=noninteractive apt-get install -y "$F"
+elif command -v dnf >/dev/null 2>&1; then $S dnf install -y "$F"
+elif command -v zypper >/dev/null 2>&1; then $S zypper --non-interactive install --allow-unsigned-rpm "$F"
+elif command -v pacman >/dev/null 2>&1; then $S pacman -U --noconfirm "$F"
+elif command -v apk >/dev/null 2>&1; then $S apk add --allow-untrusted "$F"
+elif command -v xbps-install >/dev/null 2>&1; then
+  R=$(mktemp -d) && cp "$F" "$R/" && xbps-rindex -a "$R"/*.xbps &&
+  P=$(xbps-uhelper getpkgname "$(basename "$F" | sed 's/\.[^.]*\.xbps$//')") && $S xbps-install -Sy --repository "$R" "$P"
+else
+  echo "This box has no package manager for this file."; false
+fi || exit 1
+ls "$A" 2>/dev/null | while read -r f; do
+  case $f in *.desktop) ;; *) continue ;; esac
+  printf '%s\n' "$BEFORE" | grep -Fxq -e "$f" && continue
+  DISTROBOX_ENTER_PATH=${2:-distrobox-enter} distrobox-export --app "${f%.desktop}" ${3:+--enter-flags "$3"} >/dev/null 2>&1 &&
+    echo "@@EXPORTED ${f%.desktop}"
+done
+exit 0
+"""
+# An isolated box can't see the file: it is copied into the box's home folder ($P) for the time of the installation.
+_INSTALL_FILE = _START + f"""F=$4; P=$5
+{_EXISTS} >/dev/null || {{ echo "There is no box called $N."; exit 1; }}
+if [ -n "$P" ]; then
+  T=$(mktemp -d "$P/.controlpanel-install.XXXXXX") || exit 1
+  trap 'rm -rf "$T"' EXIT
+  cp "$F" "$T/" || exit 1
+  F=$T/$(basename "$F")
+fi
+"$D" enter --name "$N" --no-workdir --no-tty -- sh -s "$F" "$(dirname "$D")/distrobox-enter" "${{P:+--no-workdir}}" <<'CONTROLPANEL_IN_BOX'
+""" + _IN_BOX + "CONTROLPANEL_IN_BOX\n"
+
+
+def box_for(fmt, found, catalogue):
+    """Where a file of format `fmt` can be installed: (a box of a fitting distribution, None), else (None, the image for a new
+    one), else (None, None). `found`: [Box]; `catalogue`: distros()."""
+    ids = FOR_FORMAT.get(fmt, ())
+    fitting = [b for b in found if distro_of(b.image) in ids]
+    if fitting:
+        return min(fitting, key=lambda b: (not b.isolated, not b.running, ids.index(distro_of(b.image)))), None
+    for d in sorted((d for d in catalogue if d.id in ids), key=lambda d: ids.index(d.id)):
+        lts = [image for version, image in d.versions if "LTS" in version]
+        return None, (lts or [d.versions[0][1]])[0]
+    return None, None
+
+
+def install_file_step(info, name, path, isolated_home=""):
+    """Install a package file in the box `name`, with its package manager, and add its launchers to the menu. For an isolated box,
+    `isolated_home` is its home folder."""
+    for p in filter(None, (path, isolated_home)):
+        if not os.path.isabs(p) or "\n" in p:
+            raise ValueError(f"Unexpected path: {p}")
+    return _step(_INSTALL_FILE, info, name, path, isolated_home)
+
+
+def exported(output):
+    """The launchers that install_file_step() added to the menu."""
+    return [line[len("@@EXPORTED "):] for line in output.splitlines() if line.startswith("@@EXPORTED ")]
+
+
 def _step(code, info, name, *more):
     if not re.fullmatch(NAME, name, re.A):
         raise ValueError(f"Unexpected name: {name}")
     return backend.Step(name, ["sh", "-c", code, "sh", info["distrobox"], info["engine"], name, *more])
 
 
-def create_step(info, name, image, home="", nvidia=False):
+def create_step(info, name, image, home="", nvidia=False, isolated=False):
+    """A new box. With `home`, a folder of its own is its home; `isolated` (needs `home`) also hides the user's files from it."""
     if not is_image(image):
         raise ValueError(f"Unexpected address: {image}")
-    return _step(_CREATE, info, name, image, home, "1" if nvidia else "")
+    if isolated and not home:
+        raise ValueError("An isolated box needs a home folder of its own")
+    return _step(_CREATE, info, name, image, home, "1" if nvidia else "", "1" if isolated else "")
 
 
 def update_steps(info, boxes):
@@ -303,7 +439,7 @@ def delete_data(box):
 def open_terminal(info, name, hint):
     """Open a terminal window in a box. Returns the name of the terminal, or None and what went wrong."""
     # Without run_on_host(): its environment (English output) would end up in the terminal.
-    proc = subprocess.run(backend.host(["python3", "-"]), capture_output=True, encoding="utf-8", errors="replace", timeout=90,
+    proc = subprocess.run(backend.host([backend.host_python(), "-"]), capture_output=True, encoding="utf-8", errors="replace", timeout=90,
                           input=backend.bundle("boxinfo.py", {"mode": "terminal", "name": name, "engine": info["engine"],
                                                               "distrobox": info["distrobox"], "hint": hint}))
     answer = _answer(proc)

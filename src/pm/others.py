@@ -6,7 +6,7 @@ import tarfile
 import xml.etree.ElementTree as ET
 import zipfile
 
-from .base import (OUTDATED, Manager, N_, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item, mark_unused, mtime,
+from .base import (APP_NEEDS, OUTDATED, Manager, N_, apply_launchers, ask, available, best_matches, desktop_apps, diagnose, file_info, item, mark_unused, mtime,
                    need, query, read_text, run, to_int, update, which)
 
 
@@ -60,7 +60,7 @@ class Apk(Manager):
 
     def scan(self, system):
         keep = {"alpine-base", "apk-tools", "busybox", "musl", "alpine-baselayout", "alpine-baselayout-data",
-                "alpine-keys", "openrc", "musl-utils", "ssl_client", "scanelf", "busybox-openrc"}
+                "alpine-keys", "openrc", "musl-utils", "ssl_client", "scanelf", "busybox-openrc"} | APP_NEEDS
         recs = list(self._records())
         apps = desktop_apps(sorted({f for r in recs for f in r["files"]
                                     if f.startswith("/usr/share/applications/") and f.endswith(".desktop")}))
@@ -150,7 +150,7 @@ class Xbps(Manager):
 
     def scan(self, system):
         keep = {"base-system", "xbps", "glibc", "musl", "runit-void", "bash", "coreutils", "dracut", "linux",
-                "linux-base", "eudev", "shadow", "util-linux", "polkit", "base-files", "void-repo-nonfree"}
+                "linux-base", "eudev", "shadow", "util-linux", "polkit", "base-files", "void-repo-nonfree"} | APP_NEEDS
         keep.add("linux" + ".".join(os.uname().release.split(".")[:2]))  # the running kernel, e.g. linux6.12
         # One query for all launchers; prints "<pkg>-<version>: /usr/share/applications/x.desktop (regular file)".
         owners = {}
@@ -311,7 +311,7 @@ class Portage(Manager):
     def scan(self, system):
         keep = {"sys-apps/portage", "sys-libs/glibc", "sys-apps/baselayout", "sys-devel/gcc", "app-shells/bash",
                 "sys-apps/coreutils", "sys-apps/util-linux", "sys-apps/sandbox", "sys-apps/systemd",
-                "sys-apps/openrc", "sys-devel/binutils", "dev-lang/python"}
+                "sys-apps/openrc", "sys-devel/binutils", "dev-lang/python"} | APP_NEEDS
         items = []
         for d in glob.glob(f"{VDB}/*/*"):
             cat = os.path.basename(os.path.dirname(d))
@@ -363,7 +363,7 @@ class Eopkg(Manager):
                 n, s = line.split(" - ", 1)
                 summaries[n.strip()] = s.strip()
         keep = {"eopkg", "baselayout", "glibc", "systemd", "bash", "coreutils", "sudo", "polkit", "util-linux",
-                "linux-current", "linux-lts"}
+                "linux-current", "linux-lts"} | APP_NEEDS
         items = []
         for d in os.listdir(EOPKG) if os.path.isdir(EOPKG) else []:
             parts = d.rsplit("-", 2)
@@ -458,7 +458,7 @@ class Slackware(Manager):
         system["slackpkg"] = bool(which("slackpkg")) and os.path.exists(SLACKPKG)
         keep = {"aaa_base", "aaa_libraries", "aaa_glibc-solibs", "aaa_terminfo", "glibc-solibs", "glibc", "pkgtools",
                 "bash", "coreutils", "etc", "sysvinit", "sysvinit-scripts", "kernel-generic", "kernel-huge",
-                "shadow", "util-linux", "elogind", "polkit", "slackpkg"}
+                "shadow", "util-linux", "elogind", "polkit", "slackpkg"} | APP_NEEDS
         items = []
         for path in glob.glob(f"{SLACK}/*"):
             full = os.path.basename(path)

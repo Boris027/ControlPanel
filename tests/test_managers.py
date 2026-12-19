@@ -218,6 +218,10 @@ class Commands(unittest.TestCase):
                                                             "--formula", "jq"]])
         npm = self.remove(prog("npm", "a", root=False), prog("npm", "b", root=True))
         self.assertEqual([a[0] for a in npm], ["npm", "pkexec"])
+        # An AppImage in a folder of the administrator: all of those in one password prompt, the others without one.
+        images = self.remove(prog("appimage", "/opt/a", files=["/opt/a"], root=True), prog("appimage", "~/b", files=["~/b"]),
+                             prog("appimage", "/opt/c", files=["/opt/c", "~/c.desktop"], root=True))
+        self.assertEqual(images, [["rm", "-f", "--", "~/b"], ["pkexec", "rm", "-f", "--", "/opt/a", "/opt/c", "~/c.desktop"]])
         backend.SYSTEM["root"] = True
         self.assertEqual(self.remove(prog("snap", "x"))[0][0], "snap")
 
@@ -226,6 +230,29 @@ class Commands(unittest.TestCase):
         cmds = self.remove(a, b, data={a.key: ["/x"]})
         self.assertIn(["flatpak", "uninstall", "-y", "--noninteractive", "--user", "--delete-data", "org.A"], cmds)
         self.assertIn(["flatpak", "uninstall", "-y", "--noninteractive", "--user", "org.B"], cmds)
+
+    def test_flatpak_asks_the_administrator_only_when_polkit_refused(self):
+        def attempts(item, output, clean=False):
+            calls = []
+
+            def run(argv, timeout=None, input=None):
+                calls.append(argv[0])
+                return SimpleNamespace(returncode=1 if argv[0] != "pkexec" else 0, stdout="", stderr=output)
+
+            steps = backend.build_clean_steps([item]) if clean else backend.build_steps([item])
+            with mock.patch.object(backend, "run_on_host", run):
+                ok = [backend.run_step(s).ok for s in steps]
+            return calls, ok
+
+        refused = "error: Flatpak system operation Uninstall not allowed for user"
+        system = prog("flatpak", "org.A", installation="system")
+        self.assertEqual(attempts(system, refused), (["flatpak", "pkexec"], [True]))
+        self.assertEqual(attempts(system, refused, clean=True), (["flatpak", "pkexec"], [True]))
+        self.assertEqual(attempts(system, "error: org.B needs it")[0], ["flatpak"])  # another reason: no password prompt
+        self.assertEqual(attempts(prog("flatpak", "org.A", installation="user"), refused)[0], ["flatpak"])
+        update = SimpleNamespace(source="flatpak", pkg="org.A", key="u", protected=False, extra={"installation": "system",
+                                                                                                  "ref": "org.A//stable"})
+        self.assertFalse(any(s.root_retry for s in backend.build_update_steps([update], [update])))  # automatic: never asks
 
     def test_snap_purges_only_where_asked(self):
         a, b, c = (prog("snap", n) for n in "abc")

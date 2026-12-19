@@ -455,6 +455,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self.loading.set_child(spinner)
         self.empty = Adw.StatusPage(icon_name="edit-find-symbolic", title=_("Nothing found"))
         self.error = Adw.StatusPage(icon_name="dialog-error-symbolic", title=_("Couldn’t scan the system"))
+        self.error_buttons = Gtk.Box(halign=Gtk.Align.CENTER, spacing=12)
+        self.error.set_child(self.error_buttons)
 
         self.stack = Gtk.Stack(vexpand=True, transition_type=Gtk.StackTransitionType.CROSSFADE)
         self.stack.add_named(self.loading, "loading")
@@ -543,6 +545,9 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         def worker():
             try:
                 data, err = backend.scan(), None
+            except backend.HostPythonMissing as exc:
+                exc.steps = backend.python_install_steps()
+                data, err = None, exc
             except Exception as exc:  # noqa: BLE001 - shown to the user
                 data, err = None, str(exc)
             GLib.idle_add(self._loaded, data, err)
@@ -556,8 +561,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
             self.load()
             return False
         if err is not None:
-            self.error.set_description(GLib.markup_escape_text(err[-600:]))
-            self.stack.set_visible_child_name("error")
+            self._show_scan_error(err)
             return False
         for mid in data["errors"]:
             self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Couldn’t read {name} packages").format(
@@ -566,6 +570,29 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self.check_if_due()
         self.offer_file_types()
         return False
+
+    def _show_scan_error(self, err):
+        while child := self.error_buttons.get_first_child():
+            self.error_buttons.remove(child)
+        if isinstance(err, backend.HostPythonMissing):
+            text = _("Control Panel needs Python 3.7 or newer on your system to see what is installed, and it isn’t installed.")
+            if not err.steps:
+                text += "\n" + _("Install Python 3 with your package manager, then try again.")
+            self.error.set_description(GLib.markup_escape_text(text))
+            if err.steps:
+                install = Gtk.Button(label=_("Install Python"))
+                install.add_css_class("suggested-action")
+                install.add_css_class("pill")
+                install.connect("clicked", lambda *_a: self.run_steps(err.steps, _("Installing {label}…"),
+                                                                      lambda _r, _e: self.load()))
+                self.error_buttons.append(install)
+        else:
+            self.error.set_description(GLib.markup_escape_text(err[-600:]))
+        again = Gtk.Button(label=_("Try Again"))
+        again.add_css_class("pill")
+        again.connect("clicked", lambda *_a: self.load())
+        self.error_buttons.append(again)
+        self.stack.set_visible_child_name("error")
 
     def _show(self, system, programs):
         self.system = system

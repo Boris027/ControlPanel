@@ -33,6 +33,29 @@ FORMATS = [
 BY_ID = {f.id: f for f in FORMATS}
 ENDINGS = [e for f in FORMATS for e in f.endings]
 
+# A .deb can be turned into an .rpm and the other way round, with alien (see convert.py): the other format of the two.
+CONVERT_TO = {"deb": "rpm", "rpm": "deb"}
+# The commands that converting into a format needs.
+CONVERT_TOOLS = {"rpm": ("alien", "fakeroot", "dpkg-deb", "rpmbuild"),
+                 "deb": ("alien", "fakeroot", "rpm2cpio", "dpkg-deb", "dh_builddeb", "dpkg-gencontrol", "make")}
+# The packages they are in, for the package managers that can install them without a restart.
+_RPM_TOOLS = {"alien": "alien", "fakeroot": "fakeroot", "dpkg-deb": "dpkg", "rpmbuild": "rpm-build", "rpm2cpio": "rpm",
+              "dh_builddeb": "debhelper", "dpkg-gencontrol": "dpkg-dev", "make": "make"}
+TOOL_PACKAGES = {"rpm": _RPM_TOOLS, "zypper": _RPM_TOOLS,
+                 "apt": dict(_RPM_TOOLS, rpmbuild="rpm", rpm2cpio="rpm2cpio")}
+
+
+def conversion(fmt_id, error, managers, missing):
+    """What package.py tells about converting a file of this format, or None. `managers`: ids of the detected ones;
+    `missing`: function that gives the commands of a list that aren't installed."""
+    to = CONVERT_TO.get(fmt_id)
+    if to is None or error in ("damaged", "unreadable", "name", "source", "unknown"):
+        return None
+    tools = next((m for m in TOOL_PACKAGES if m in managers), None)
+    lacking = missing(CONVERT_TOOLS[to])
+    return {"to": to, "native": any(m in managers for m in BY_ID[to].managers), "missing": lacking, "tools_manager": tools,
+            "packages": sorted({TOOL_PACKAGES[tools][t] for t in lacking}) if tools else []}
+
 
 def mime_types(available):
     """The types to open with this app. Android also uses .apk, and archives of Slackware look like any other."""
