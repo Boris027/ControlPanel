@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Talks to the host system: scanning, previewing and uninstalling programs."""
 import glob
 import json

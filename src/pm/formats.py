@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """The package files that can be opened: how to recognise them, and which package managers can install them."""
 import os
 import re

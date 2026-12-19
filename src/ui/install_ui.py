@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """The optional "Install" part of the main window: search all package managers of this system and install programs."""
 import locale
 

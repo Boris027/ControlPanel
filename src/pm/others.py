@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Alpine apk, Void xbps, Gentoo Portage, Solus eopkg and Slackware pkgtools."""
 import glob
 import os

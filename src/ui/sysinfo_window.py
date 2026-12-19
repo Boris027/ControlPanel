@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """The "System Information" window: this computer at a glance, its hardware and its drivers."""
 import locale
 import threading

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Export programs to a .cpbackup file and import them on this (or another) machine."""
 import threading
 

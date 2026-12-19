@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Host-side: everything about Distrobox containers ("boxes") that needs a look at the real system.
 
 Runs like scanner.py. boxes.py prepends PAYLOAD_JSON = '{"mode": …}':

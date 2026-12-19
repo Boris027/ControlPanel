@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Converting .deb ↔ .rpm (convert.py): the spec that is written, the install scripts, the file tree and the checks.
 
 Run:  python3 tests/test_convert.py

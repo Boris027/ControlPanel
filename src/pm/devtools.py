@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Developer-tool package managers that install per user: pipx, uv, cargo, npm."""
 import json
 import os

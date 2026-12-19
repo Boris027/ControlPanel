@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Opening package files (.rpm, .deb, .flatpak, .AppImage…): what is in them, what they need, and installing them.
 A .deb on a system with RPM (or an .rpm on one with APT) is converted with alien first: see convert.py."""
 import os

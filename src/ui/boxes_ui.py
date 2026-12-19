@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """The optional "Distrobox" section: other Linux distributions in containers, called "boxes" here."""
 import time
 

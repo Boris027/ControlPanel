@@ -4,7 +4,10 @@
   <name>Control Panel</name>
   <summary>Manage and uninstall programs from every package manager</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <developer id="io.github.boris027">
+    <name>Boris027</name>
+  </developer>
   <description>
     <p>A Windows-style "Programs and Features" for Linux. See everything installed on your system, sort by size, search, and uninstall one or many programs at once, whatever way they were installed.</p>
     <ul>

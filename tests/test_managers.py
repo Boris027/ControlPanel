@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Tests that need neither GTK nor a real package manager, and change nothing on the system.
 
 Run:  python3 tests/test_managers.py

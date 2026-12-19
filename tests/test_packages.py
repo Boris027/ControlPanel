@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Opening package files, unused dependencies, terminal commands and Nobara's repair tools.
 
 Run:  python3 tests/test_packages.py

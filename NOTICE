@@ -1,0 +1,31 @@
+Control Panel
+Copyright (C) 2026 Boris027
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied
+warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with this program, in the file LICENSE. If not,
+see <https://www.gnu.org/licenses/>.
+
+
+Additional terms (section 7 of the GNU General Public License, version 3)
+-------------------------------------------------------------------------
+
+As permitted by section 7(b) of the license, the following term applies to this program and to every work based on it:
+
+  You must preserve the author attribution "Control Panel, created by Boris027" in the Appropriate Legal Notices that
+  the program or a work based on it displays (in this program: its About window), and keep this NOTICE file and the
+  copyright notices in the source files. You may add your own name for your changes.
+
+If you receive a copy of this program with this term removed, the term still applies (section 7, last paragraphs).
+
+
+Third-party software
+--------------------
+
+The Flatpak also contains Distrobox (https://github.com/89luca89/distrobox), unchanged, under the GNU General Public
+License version 3 only; its license is installed at /app/share/licenses/distrobox/.

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Regenerate po/controlpanel.pot from the source, and sync every po/*.po with it.
 
 Usage: python3 tools/extract_pot.py

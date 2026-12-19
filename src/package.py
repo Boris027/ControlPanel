@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Host-side: find out what a package file (.rpm, .deb, .flatpak, .AppImage…) is and what installing it would change.
 
 backend.py prepends PAYLOAD_JSON, {"path"}. Prints {"path": real path, "format", "manager", "system", "managers",

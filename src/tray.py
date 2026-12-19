@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """A tray icon with a menu, straight on D-Bus (StatusNotifierItem and dbusmenu). No GTK in here.
 
 KDE, Cinnamon, XFCE, Budgie, LXQt and others show these icons; GNOME needs the AppIndicator extension.

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Tiny gettext-style translation layer.
 
 Translations live in plain `.po` files (see ../po). They are parsed at start-up, so there is no

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Tests for checking and installing updates, with sample output of the package managers. Nothing is executed.
 
 Run:  python3 tests/test_updates.py

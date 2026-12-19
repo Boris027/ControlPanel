@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Shared helpers and the Manager base class every package-manager plugin extends.
 
 This package is used in two places: by the UI (labels, uninstall commands) and, sent as source

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """What the window and the background service share: the last update check, the schedule, and an installation lock.
 
 Both are separate processes (in the Flatpak even separate sandboxes), so they share small files. Each watches the files

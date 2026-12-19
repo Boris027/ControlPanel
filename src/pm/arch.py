@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Pacman (Arch, Manjaro, EndeavourOS, CachyOS, SteamOS…) and the AUR."""
 import glob
 import json

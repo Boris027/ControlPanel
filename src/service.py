@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """The background service: tray icon, update schedule and notifications. Runs without the window and without GTK.
 
 It stays small because it only waits: looking for updates and installing them happens in worker.py, a process that

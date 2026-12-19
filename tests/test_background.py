@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Schedule, shared state, background worker, tray menu and catalogue pages. Needs neither a display nor a network."""
 import os
 import subprocess

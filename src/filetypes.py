@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Host-side: make this app the one that opens package files, or undo that.
 
 backend.py prepends PAYLOAD_JSON: {"mode": "status", "on" or "off", "app": desktop file, "types": [MIME types],

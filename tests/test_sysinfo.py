@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Tests for the system information, against a small made-up /sys and /proc.
 
 Run:  python3 tests/test_sysinfo.py

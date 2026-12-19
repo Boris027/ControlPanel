@@ -184,4 +184,10 @@ They need neither a display nor a real package manager (sample output and tempor
 
 ## License
 
-[MIT](LICENSE). The Flatpak also contains [Distrobox](https://github.com/89luca89/distrobox), unchanged, under the GPL-3.0.
+Copyright © 2026 Boris027. Control Panel is free software under the [GNU General Public License, version 3 or later](LICENSE): you may
+use, study, share and change it, and every copy or changed version you pass on must stay under the same license, with its source code.
+
+As an additional term (section 7(b) of the GPL, see [NOTICE](NOTICE)), every version based on Control Panel must keep the attribution
+"Control Panel, created by Boris027" in its About window, and the copyright notices in the source files.
+
+The Flatpak also contains [Distrobox](https://github.com/89luca89/distrobox), unchanged, under the GPL-3.0-only.

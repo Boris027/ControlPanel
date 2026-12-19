@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Managers backed by the RPM database: DNF (Fedora, RHEL…), Zypper (openSUSE) and rpm-ostree (Atomic/Bazzite)."""
 import glob
 import json

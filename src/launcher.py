@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Starts the window and the background service as independent processes, and at login. No GTK in here."""
 import os
 import shlex

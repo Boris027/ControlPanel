@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Host-side: which distributions and versions can be downloaded for a box right now. Runs like scanner.py.
 
 Nothing here has to be changed for a new release: the versions are read from the servers the images come from. Prints

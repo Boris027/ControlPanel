@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Looks for updates or installs them for the background service, then exits – so its memory is only used meanwhile.
 
 Usage: worker.py check | refresh | update | auto | boxes

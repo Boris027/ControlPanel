@@ -41,6 +41,7 @@ modules:
       - install -Dm644 src/ui/icons/hicolor/scalable/actions/*.svg -t /app/share/controlpanel/ui/icons/hicolor/scalable/actions/
       - install -Dm644 po/*.po -t /app/share/controlpanel/po/
       - install -Dm755 controlpanel.sh /app/bin/controlpanel
+      - install -Dm644 LICENSE NOTICE -t /app/share/licenses/dev.controlpanel.Programs/
       - install -Dm644 dev.controlpanel.Programs.desktop -t /app/share/applications/
       - install -Dm644 dev.controlpanel.Programs.metainfo.xml -t /app/share/metainfo/
       - install -Dm644 dev.controlpanel.Programs.mime.xml /app/share/mime/packages/dev.controlpanel.Programs.xml

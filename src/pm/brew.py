@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Homebrew / Linuxbrew (formulae and casks)."""
 import json
 import os

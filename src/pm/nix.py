@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Nix profiles and Guix profiles (user-level; they work on any distribution, NixOS and Guix System included)."""
 import glob
 import json

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Host-side helper: find where programs live and which user data they left behind.
 
 backend.py prepends PAYLOAD_JSON, a JSON list of {key, source, pkg, name, kind, extra}. Prints

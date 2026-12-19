@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+### Changed
+- **License**: Control Panel is now under the GNU GPL, version 3 or later (before: MIT), with the additional term that
+  versions based on it keep the attribution to Boris027 in their About window (see `NOTICE`).
+
 ## 1.9.0 – 2026-12-19
 ### Added
 - **.deb packages on Fedora, .rpm packages on Debian/Ubuntu** are converted with alien when they are opened, then checked like

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Host-side: describe this computer (system, hardware, drivers) as one JSON document.
 
 Reads /sys and /proc, which needs no administrator rights, and a few optional tools (nvidia-smi, udevadm…).

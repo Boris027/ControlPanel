@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Live readings for the System information window: load, memory, temperatures.
 
 These come from /proc and /sys, which are also readable inside the Flatpak sandbox, so a refresh only reads a few

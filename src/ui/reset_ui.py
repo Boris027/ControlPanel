@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Delete a program's data and settings while it stays installed, so that it opens like the first time."""
 from gi.repository import Adw, GLib, Gtk
 

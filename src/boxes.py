@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Distrobox: other Linux distributions in containers ("boxes"), used by the window and the background service. No GTK.
 
 Distrobox itself is part of our Flatpak; only the container engine (Podman or Docker) belongs to the system. Its scripts

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """The "Repair updates" section: the tools that Nobara's updater has for updates that failed. Only shown on Nobara."""
 from gi.repository import Adw, GLib, Gtk
 

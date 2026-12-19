@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Tests for finding and installing new programs, with real output of the package managers. Nothing is executed.
 
 Run:  python3 tests/test_search.py

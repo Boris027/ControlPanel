@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Host-side: turn a .deb into an .rpm or an .rpm into a .deb with alien, then check if this system can install the result.
 
 backend.py prepends PAYLOAD_JSON, one of

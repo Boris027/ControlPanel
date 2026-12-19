@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """The list of supported package managers. To add one: write a Manager subclass, import it here, append it."""
 import sys
 

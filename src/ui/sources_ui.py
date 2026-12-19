@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """The "Package sources" dialog: shows where Flatpak and Snap programs come from, adds and removes Flatpak sources."""
 from gi.repository import Adw, GLib, Gtk
 

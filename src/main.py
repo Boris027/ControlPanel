@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 import os
 import sys
 import threading
@@ -92,7 +94,11 @@ class ControlPanelApp(Adw.Application):
             application_name=_("Control Panel"), application_icon=APP_ID, version=VERSION,
             comments=_("See, uninstall, export and import every program on your system, "
                        "whichever package manager it came from."),
-            developer_name=_("Control Panel contributors"), license_type=Gtk.License.MIT_X11)
+            developer_name="Boris027", copyright="© 2026 Boris027", license_type=Gtk.License.GPL_3_0)
+        # The attribution above must stay in every version (NOTICE, under section 7(b) of the GPL).
+        dlg.add_legal_section(_("Attribution"), None, Gtk.License.CUSTOM,
+                              _("Control Panel, created by Boris027. Versions based on it must keep this attribution."))
+        dlg.add_legal_section("Distrobox", "© distrobox contributors", Gtk.License.GPL_3_0_ONLY, None)
         dlg.present(self.props.active_window)
 
 

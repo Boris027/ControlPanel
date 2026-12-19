@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Deleting the data of a Flatpak that stays installed. Works in a temporary home folder with a stand-in "flatpak".
 
 Run:  python3 tests/test_reset.py

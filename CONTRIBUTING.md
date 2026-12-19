@@ -106,3 +106,13 @@ sends it to the host's Python.
 ## Pull requests
 
 Describe what changed and how you tested it. Keep changes focused.
+
+## License
+
+Control Panel is under the GNU General Public License, version 3 or later, with the attribution term in `NOTICE`. By contributing, you
+agree that your contribution is published under the same terms. New source files start with:
+
+```python
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
+```

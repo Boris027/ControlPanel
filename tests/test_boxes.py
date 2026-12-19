@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Distrobox section, starting programs and automatic updates. Needs PyGObject, but no container engine, display or network.
 
 Run:  python3 tests/test_boxes.py

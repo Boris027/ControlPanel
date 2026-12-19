@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """The optional "Updates" part of the main window: sidebar section, checking, confirming and installing."""
 import time
 from collections import deque

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """What "Install programs" shows before anything is searched: popular, new and other programs, page by page."""
 import locale
 

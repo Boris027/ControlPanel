@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Host-side scanner.
 
 Runs on the *host* system (through `flatpak-spawn --host` when the app is sandboxed), with the `pm`

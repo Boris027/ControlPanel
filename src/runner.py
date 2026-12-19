@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Boris027
 """Host-side: start an installed program, like the menu of the desktop does. Runs like scanner.py.
 
 backend.py prepends PAYLOAD_JSON = {"item": as for locator.py, "hint": text, "token": activation token or ""}. Prints {"ok": true} or
