@@ -31,7 +31,7 @@ Run it again after every change: the installed app is a copy and does not follow
 mkdir -p dist
 flatpak build-bundle \
     --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-    repo dist/ControlPanel-1.9.0-x86_64.flatpak dev.controlpanel.Programs master
+    repo dist/ControlPanel-1.9.1-x86_64.flatpak dev.controlpanel.Programs master
 ```
 
 `--runtime-repo` makes `flatpak install` fetch the GNOME runtime automatically on machines that don't have it.
@@ -39,7 +39,7 @@ flatpak build-bundle \
 Users install it with:
 
 ```sh
-flatpak install --user ControlPanel-1.9.0-x86_64.flatpak
+flatpak install --user ControlPanel-1.9.1-x86_64.flatpak
 ```
 
 ## Publishing a release on GitHub
@@ -48,7 +48,7 @@ flatpak install --user ControlPanel-1.9.0-x86_64.flatpak
 1. Bump the version in `src/main.py` (`VERSION`), the manifest `<release>` in
    `dev.controlpanel.Programs.metainfo.xml`, and `CHANGELOG.md`.
 2. Rebuild the bundle (above).
-3. `git tag 1.9.0 && git push origin main 1.9.0`
+3. `git tag 1.9.1 && git push origin main 1.9.1`
 4. On GitHub: *Releases → Draft a new release*, pick the tag, attach `dist/ControlPanel-<version>-x86_64.flatpak`.
 
 The `.flatpak` bundle is a build artefact, so it is git-ignored: attach it to the release instead of committing it.

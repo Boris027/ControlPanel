@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.9.1 – 2026-12-19
 ### Changed
 - **License**: Control Panel is now under the GNU GPL, version 3 or later (before: MIT), with the additional term that
   versions based on it keep the attribution to Boris027 in their About window (see `NOTICE`).

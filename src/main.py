@@ -19,7 +19,7 @@ import launcher  # noqa: E402
 from i18n import _  # noqa: E402
 from launcher import APP_ID  # noqa: E402
 
-VERSION = "1.9.0"
+VERSION = "1.9.1"
 
 
 class ControlPanelApp(Adw.Application):

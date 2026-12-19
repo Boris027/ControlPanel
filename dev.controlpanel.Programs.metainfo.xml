@@ -26,6 +26,9 @@
   </description>
   <launchable type="desktop-id">dev.controlpanel.Programs.desktop</launchable>
   <releases>
+    <release version="1.9.1" date="2026-12-19">
+      <description><p>Control Panel is now free software under the GNU General Public License, version 3 or later. Versions based on it keep the attribution to its author in their About window.</p></description>
+    </release>
     <release version="1.9.0" date="2026-12-19">
       <description><p>Install .deb packages on Fedora and .rpm packages on Debian and Ubuntu: they are converted, checked and installed with one click. Packages your system can't install can go into a Distrobox box, and new boxes are kept apart from your files. Works with older Python versions, and fixes for actions that need the administrator password.</p></description>
     </release>
