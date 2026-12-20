@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.0.0 – 2026-12-20
+### Added
+- **Drivers** (optional, switched on in *Preferences → Show the Drivers section*, under the heading *Hardware* between *Installed*
+  and *Distrobox*): a new section shows every graphics card (NVIDIA, AMD, Intel), the driver it uses, its version, whether it works,
+  where the driver comes from and whether Vulkan is installed, plus the kernel, Secure Boot and Mesa. Where it is safe, NVIDIA's
+  driver can be installed, switched between NVIDIA's open and proprietary kernel modules, or uninstalled with one click:
+  - with each distribution's own way: RPM Fusion and akmods on Fedora, `ubuntu-drivers` on Ubuntu and its relatives, Debian's
+    non-free packages, Arch's DKMS packages, NVIDIA's repository on openSUSE, Void's non-free repository;
+  - only packages that your repositories offer, and only after a dry run shows what would be installed and removed. A change that
+    would take essential packages along (Mesa, the kernel, firmware, the desktop) is refused;
+  - first it checks the card's generation (old cards only get what still supports them), the running kernel, a newer kernel that
+    is waiting, Secure Boot (with help to enroll the key of self-built modules) and a driver from NVIDIA's own installer, which is
+    left alone. It warns when the card shows your screen.
+  The section shows updates of the driver packages and installs them like other updates. AMD and Intel drivers are part of the
+  kernel and are never removed; Vulkan support or missing firmware is offered if your repositories have it. On **Nobara**, its
+  own drivers are shown and changed with Nobara Driver Manager, so nothing gets installed twice. On image-based systems and
+  distributions without a known way, the section shows the drivers and explains what to do.
+### Fixed
+- Spanish and French questions in dialogs got their own punctuation (“¿…?”, “… ?”).
+
 ## 1.9.1 – 2026-12-19
 ### Changed
 - **License**: Control Panel is now under the GNU GPL, version 3 or later (before: MIT), with the additional term that

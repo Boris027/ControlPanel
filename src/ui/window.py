@@ -19,8 +19,10 @@ import package_ui  # noqa: E402
 import repair_ui  # noqa: E402
 import reset_ui  # noqa: E402
 import updates_ui  # noqa: E402
+import drivers_ui  # noqa: E402
 import sysinfo_window  # noqa: E402
 from boxes_ui import is_boxes  # noqa: E402
+from drivers_ui import is_drivers  # noqa: E402
 from install_ui import is_install  # noqa: E402
 from pm import registry  # noqa: E402
 from pm.base import Manager  # noqa: E402
@@ -42,7 +44,7 @@ def has_list(category):
 
 def is_page(category):
     """A section with a page of its own, without anything that can be searched?"""
-    return is_repair(category) or is_boxes(category)
+    return is_repair(category) or is_boxes(category) or is_drivers(category)
 
 
 def build_categories():
@@ -294,7 +296,7 @@ class StatCard(Gtk.Box):
 
 
 class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, package_ui.PackageMixin, repair_ui.RepairMixin,
-                         boxes_ui.BoxesMixin, Adw.ApplicationWindow):
+                         boxes_ui.BoxesMixin, drivers_ui.DriversMixin, Adw.ApplicationWindow):
     def __init__(self, app, replaces=None, open_at=None):
         """`replaces`: a window in another language whose scan results are taken over instead of scanning again."""
         super().__init__(application=app, title=_("Control Panel"), default_width=1060, default_height=700,
@@ -316,6 +318,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self._init_install()
         self._init_packages()
         self._init_boxes()
+        self._init_drivers()
 
         self.store = Gio.ListStore.new(Program)
         self.filter = Gtk.CustomFilter.new(self._match)
@@ -469,6 +472,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self._build_install_page()
         self._build_repair_page()
         self._build_boxes_page()
+        self._build_drivers_page()
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         body.append(hero)
@@ -513,7 +517,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
             self.add_action(act)
             return act
 
-        add("refresh", lambda *_: (self._reload_catalogue(), self.load(), is_boxes(self.category) and self.reload_boxes()))
+        add("refresh", lambda *_: (self._reload_catalogue(), self.load(), is_boxes(self.category) and self.reload_boxes(),
+                                    is_drivers(self.category) and self.load_drivers()))
         self.sort_action = add("sort", self._on_sort, "s", GLib.Variant.new_string("name"))
         add("clean-flatpak", lambda *_: self.clean_flatpak())
         add("open-package", lambda *_: self.choose_package())
@@ -610,14 +615,18 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self._selected_handlers = [h for h in self._selected_handlers if h[0].kind == "update"] + [
             (p, p.connect("notify::selected", self._on_program_selected)) for p in programs]
         self.store.remove_all()
-        self._rebuild_sidebar()  # before filling the list, so it is filtered only once
+        self._filling = True  # the list is still empty: showing it now would flash "Nothing installed here"
+        try:
+            self._rebuild_sidebar()  # before filling the list, so it is filtered only once
+        finally:
+            self._filling = False
         self._link_updates()
         self.store.splice(0, 0, programs + self.updates)
         self._update_view()
 
     def _all_categories(self):
         installed = [c for c in build_categories() if c[0] != "distrobox" or not self.boxes_enabled]  # that has a section of its own
-        return self._install_categories() + self._update_categories() + self._repair_categories() + installed + self._box_categories()
+        return self._install_categories() + self._update_categories() + self._repair_categories() + installed + self._driver_categories() + self._box_categories()
 
     def _refresh_categories(self):
         """After a section was switched on or off: rebuild the sidebar without navigating anywhere."""
@@ -631,14 +640,15 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
             self._quiet = False
 
     def _sidebar_header(self, row, before):
-        """Headings "New", "Updates", "Installed" and "Distrobox" – only if there is more than the first."""
-        if not self.updates_enabled and not self.install_enabled and not self.boxes_enabled and not backend.can_repair():
+        """Headings "New", "Updates", "Installed", "Hardware" and "Distrobox" – only if there is more than the first."""
+        if (not self.updates_enabled and not self.install_enabled and not self.boxes_enabled and not self.drivers_enabled
+                and not backend.can_repair()):
             row.set_header(None)
             return
 
         def part(r):
             return _("New") if is_install(r.cat_id) else _("Updates") if is_updates(r.cat_id) or is_repair(r.cat_id) \
-                else "Distrobox" if is_boxes(r.cat_id) else _("Installed")
+                else "Distrobox" if is_boxes(r.cat_id) else _("Hardware") if is_drivers(r.cat_id) else _("Installed")
         if before is not None and part(before) == part(row):
             row.set_header(None)
             return
@@ -731,11 +741,16 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self.sorter.changed(Gtk.SorterChange.DIFFERENT)
 
     def _update_view(self):
+        if getattr(self, "_filling", False):
+            return
         if is_install(self.category):
             self._update_install_view()
             return
         if is_boxes(self.category):
             self._update_boxes_view()
+            return
+        if is_drivers(self.category):
+            self._update_drivers_view()
             return
         if is_repair(self.category):
             if self.system is not None:
@@ -1253,6 +1268,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
 
         page.add(self._updates_preferences())
         page.add(self._install_preferences(dlg))
+        page.add(self._drivers_preferences())
         page.add(self._boxes_preferences())
         page.add(self._file_type_preferences())
         page.add(self._tray_preferences())

@@ -237,6 +237,46 @@ Good to know:
   `~/.var/app/dev.controlpanel.Programs/data/distrobox` and don't start without them. Installing Control Panel again and opening the section
   puts them back.
 
+## Drivers
+
+Off by default. Switch on **Preferences → Show the Drivers section**. It then has the heading *Hardware* in the sidebar, below the
+programs and above Distrobox. It shows each graphics card with:
+
+| Row | What it says |
+|---|---|
+| **Driver** | The driver in use and its version: NVIDIA's (with its open or proprietary kernel module), or one that is part of the kernel (Nouveau, AMDGPU, Radeon, Intel i915 or Xe) with the version of Mesa. |
+| **State** | *Working*, *Restart to use…* (a new version is installed), or what is wrong: no driver, a kernel module that isn't built, Secure Boot that doesn't know its key. |
+| **Comes from** | Nobara, RPM Fusion, the repositories of your distribution, NVIDIA's own installer, or the Linux kernel. |
+| **Vulkan** | Whether the Vulkan driver for the card is installed. Games need it. |
+| **Updates** | Updates of the driver's packages, if the Updates section found any. *Update…* installs them like any other update. |
+
+Below that are the changes that are possible and safe on your system. Each one first asks your package manager what it would install
+and remove, without changing anything, and shows that. Then it asks for your password and runs. Nothing happens before you confirm.
+
+- **Install NVIDIA's driver**: the one your distribution recommends, from its own repositories. On Fedora it comes from RPM Fusion, which is
+  added if needed; on Debian the non-free component has to be switched on first (the section says how). Building the kernel module takes a
+  few minutes.
+- **Switch to NVIDIA's open / proprietary kernel module**: for cards from 2018 on (GeForce RTX 20 and newer, GTX 16), for which NVIDIA
+  recommends the open one. On Ubuntu also **Switch to** a newer driver version that Ubuntu recommends.
+- **Uninstall NVIDIA's driver**: after a restart Nouveau, the open-source driver in the kernel, takes over. Firmware that Nouveau needs stays.
+- **Add Vulkan support** and **Install the firmware** for AMD and Intel cards, if they are missing. Their drivers are part of the kernel and
+  can't be removed here.
+- **Enroll the key for Secure Boot**: if Secure Boot is on and a self-built kernel module (akmods, DKMS) isn't loaded. A terminal asks for a
+  password of your choice; when the computer restarts, choose *Enroll MOK* on the blue screen and type it again.
+
+After a change, restart the computer: the window reminds you.
+
+Good to know:
+- **Nobara** has its own NVIDIA drivers, already signed for Secure Boot. The section shows them, and *Open Nobara Driver Manager* starts Nobara's
+  tool to install, switch between *Production* and *New Feature*, or remove them. Their updates come with the system's updates.
+- A change is refused if it would remove essential packages (Mesa, the kernel, firmware, your desktop), and nothing is offered while a newer
+  kernel waits for a restart (Fedora) or the running kernel was removed by an update.
+- A driver that was installed with NVIDIA's own `.run` installer is left alone. Remove it with `sudo nvidia-uninstall` first.
+- Cards older than 2014 (Kepler and older) have no current NVIDIA driver: Nouveau is the one that works. For cards from 2014 to 2017
+  (Maxwell, Pascal, Volta), only the 580 series is offered, where the distribution has it.
+- On image-based systems (Bazzite, Silverblue…) and on distributions that Control Panel doesn't know a method for, the section only shows the
+  drivers and explains what to do.
+
 ## System information (Ctrl+I)
 
 Also in the main menu and at the top of *Preferences*. It shows:
@@ -258,6 +298,7 @@ and serial numbers, MAC and IP addresses are never read. Anything your hardware 
 - **Show the Updates section**: see [Updates](#updates).
 - **Look for updates**: daily, weekly, monthly or only when you ask.
 - **Install updates automatically**: see [Automatic updates](#automatic-updates).
+- **Show the Drivers section**: see [Drivers](#drivers).
 - **Show the Distrobox section**, **Update boxes automatically**: see [Distrobox](#distrobox).
 - **Show an icon in the system tray**: see [Tray icon](#tray-icon).
 - **Show the Install section**: see [Install programs](#install-programs).

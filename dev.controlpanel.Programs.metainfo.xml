@@ -26,6 +26,9 @@
   </description>
   <launchable type="desktop-id">dev.controlpanel.Programs.desktop</launchable>
   <releases>
+    <release version="2.0.0" date="2026-12-20">
+      <description><p>A new Drivers section, switched on in Preferences, shows your NVIDIA, AMD and Intel graphics cards, which driver each one uses and whether it works. Install, update, switch or uninstall NVIDIA's driver with your distribution's own packages, after a dry run shows what will change and the kernel and Secure Boot are checked. On Nobara, its own Driver Manager is used.</p></description>
+    </release>
     <release version="1.9.1" date="2026-12-19">
       <description><p>Control Panel is now free software under the GNU General Public License, version 3 or later. Versions based on it keep the attribution to its author in their About window.</p></description>
     </release>

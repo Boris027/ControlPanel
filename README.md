@@ -24,6 +24,10 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
   into a Distrobox box of its own distribution. Its programs then appear in your menu.
 - **Find the command**: the details of a program show how to start it from a terminal.
 - **Repair updates** (Nobara): retry a failed update or repair the system with Nobara's own tools.
+- **Drivers** (optional, switched on in Preferences): see your NVIDIA, AMD and Intel graphics cards, which driver each one uses and whether it works. Install, update,
+  uninstall or switch NVIDIA's driver (open or proprietary kernel module) with your distribution's own packages, after a dry run
+  shows what will change and checks of the kernel and Secure Boot. AMD and Intel drivers are part of the kernel and are never removed.
+  On Nobara, its own Driver Manager is used.
 - **Update** (optional, switched on in Preferences): see the available updates of your system and programs, and
   install all of them or just the ones you pick. Checked daily, weekly, monthly or only when you ask.
 - **Update by itself** (optional): install everything that needs no password in the background, and get a notification about the rest.
@@ -46,7 +50,7 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
 Download `ControlPanel-<version>-x86_64.flatpak` from the Releases page, then:
 
 ```sh
-flatpak install --user ControlPanel-1.8.0-x86_64.flatpak
+flatpak install --user ControlPanel-2.0.0-x86_64.flatpak
 flatpak run dev.controlpanel.Programs
 ```
 
@@ -149,6 +153,10 @@ Control Panel needs Python 3.7 or newer on the system (the newest installed one 
 Flatpak and, for administrator actions, polkit. It works on Wayland and X11 and with any desktop: folders open with `xdg-open`, `gio` or the
 file manager, and terminals are found among the common ones of GNOME, KDE, XFCE, Cinnamon, MATE, LXQt and others.
 
+Graphics drivers can be changed on Fedora, Ubuntu (and Mint, Pop!_OS…), Debian, Arch (and Manjaro, EndeavourOS…), openSUSE and
+Void, each with its own method; Nobara's are changed with Nobara Driver Manager. Elsewhere, and on image-based systems, they are only
+shown.
+
 Root actions go through `pkexec` (polkit), or run directly when the app itself already runs as root. On NixOS only your user
 profile can be changed; packages from `configuration.nix` are declarative. On image-based systems the read-only
 base image is not listed; use rpm-ostree for layered packages.
@@ -170,6 +178,7 @@ python3 tests/test_search.py
 python3 tests/test_packages.py
 python3 tests/test_convert.py
 python3 tests/test_boxes.py
+python3 tests/test_drivers.py
 ```
 
 They need neither a display nor a real package manager (sample output and temporary folders) and change nothing on your system.

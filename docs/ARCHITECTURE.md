@@ -8,6 +8,7 @@
 │ service.py + worker.py  (tray, no GTK)     │        │ search.py, updates.py             │
 │ backend.py ── flatpak-spawn --host ──────────────►  │ locator.py   folders + user data  │
 │ pm/ (manager plugins) + i18n.py            │        │ package managers / pkexec / rm    │
+│                                            │        │ drivers.py   graphics drivers     │
 └────────────────────────────────────────────┘        └───────────────────────────────────┘
 ```
 
@@ -283,6 +284,33 @@ Optional, setting `boxes`. `boxes_ui.py` is a mixin of the main window, `boxes.p
 
 `repair_ui.py` is offered if `nobara-sync` knows `retry-update` and `repair` (`system["nobara_repair"]`). Both run through `pkexec`.
 
+## Drivers
+
+Optional, setting `drivers` (off by default). `drivers_ui.py` is a mixin of the main window; `drivers.py` runs on the host (`backend.scan_drivers()`, `preview_driver()`,
+`open_driver_manager()`, `driver_terminal()`).
+
+- **scan** collects facts: the graphics cards from `/sys/bus/pci/devices` (class `0x03…`, the bound driver, `boot_vga`, the name from
+  pci.ids), NVIDIA's kernel module (`modinfo -k <kernel> nvidia` for version, licence = open or proprietary, and signer;
+  `/sys/module/nvidia/version` and `/proc/driver/nvidia/version` for what is loaded), Secure Boot (efivars, else `mokutil`), Vulkan ICDs,
+  Mesa, the installed driver packages, the repositories, and which candidate packages they offer (from the cached package lists, without
+  root). `method()` picks one way per system: `nobara`, `fedora`, `ubuntu` (if `ubuntu-drivers` exists), `debian`, `arch`, `suse`, `void`,
+  `image` (immutable systems) or `other`.
+- **plan(facts)** and **describe(facts)** are pure functions of those facts, so `tests/test_drivers.py` runs them with the facts of every
+  supported system. An action holds a shell script, run as `pkexec sh -c <script> sh <args…>` with package names only as arguments (checked
+  against a strict pattern), a dry run (`dnf --assumeno`, `apt-get -s`, `pacman -Sp/-Rnsp --print-format`), whether a restart is needed,
+  warnings, and texts marked with `N_()` that the window translates and fills from `fmt`.
+- Safety rules in `plan()`: nothing if the running kernel's modules are gone; on Fedora nothing if a newer kernel of the same kind is
+  installed (akmods would build for the wrong one); only packages that `available` lists; NVIDIA generation by PCI device id (Turing and newer:
+  open module; Maxwell to Volta: the 580 series only; Kepler: nothing); never AMD/Intel kernel drivers, Mesa or firmware in removals (`KEEP`);
+  nothing over a driver from NVIDIA's `.run` installer; on Nobara only `nobara-driver-manager`, never RPM Fusion.
+- **preview** only runs a dry run whose command, flags and package names match the action, and reports `blocked` if it would remove an
+  `ESSENTIAL` package; the window then refuses.
+- Fedora builds the module right away (`akmods --force --kernels $(uname -r)`) and checks it with `modinfo`, so a restart never ends without a
+  driver. The open/proprietary switch writes or deletes `/etc/rpm/macros.nvidia-kmod` (`%_with_kmod_nvidia_open 1`), rebuilds and checks the
+  licence. Other methods rebuild the initramfs with dracut, mkinitcpio or update-initramfs, whichever exists.
+- Enrolling a MOK needs a password typed twice, so it opens a terminal (`pm/terminals.py`) with `sudo mokutil --import <key>`.
+- Driver updates are the entries of `self.updates` whose package names belong to NVIDIA's driver or Mesa; they go through `confirm_update()`.
+
 ## Export / import
 
 `transfer.py` (host) writes a gzip'd tar, readable only by the user:
@@ -356,6 +384,8 @@ rebuilds the window (`ControlPanelApp.switch_language`) so every label is recrea
 - The multi-distribution support is covered by tests with sample output, not yet by runs on real installations of
   every distribution. Managers without a dry-run (Homebrew, eopkg, Distrobox…) show no dependency preview.
 - `pkexec` (polkit) is required for root actions; there is no sudo/doas fallback because they need a terminal.
+- The driver section was tried on Nobara with an NVIDIA card. The methods of other distributions are covered by tests with their facts and
+  sample output, not by runs on real installations; their dry run is the last check before anything changes.
 - Isolated boxes and *Install in a Box* were tested with a real Alpine box on Fedora with Podman (crun); other distributions use the same
   code but run with fake tools in the tests, and Docker isn't tested. An image whose `sudo` asks for a password can't install there, because
   there is no terminal.

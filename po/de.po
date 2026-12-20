@@ -14,6 +14,254 @@ msgstr "Verwenden Sie nur Buchstaben, Ziffern, „-“, „_“ und „.“ und 
 msgid "There already is a box with this name."
 msgstr "Es gibt bereits eine Box mit diesem Namen."
 
+#: src/drivers.py:501
+msgid "Secure Boot is on. The driver’s kernel module is signed with a key of this computer, which Secure Boot has to learn once: afterwards, “Enroll the key for Secure Boot” appears here."
+msgstr "Secure Boot ist eingeschaltet. Das Kernelmodul des Treibers wird mit einem Schlüssel dieses Computers signiert, den Secure Boot einmal kennenlernen muss: Danach erscheint hier „Schlüssel für Secure Boot registrieren“."
+
+#: src/drivers.py:503
+msgid "This card shows your screen. If something goes wrong, the screen may stay black until you choose an older kernel or the recovery mode when the computer starts."
+msgstr "Diese Karte zeigt Ihren Bildschirm an. Wenn etwas schiefgeht, kann der Bildschirm schwarz bleiben, bis Sie beim Start des Computers einen älteren Kernel oder den Wiederherstellungsmodus wählen."
+
+#: src/drivers.py:389
+msgid "No driver is in use"
+msgstr "Kein Treiber in Verwendung"
+
+#: src/drivers.py:540
+msgid "Uninstall NVIDIA’s driver"
+msgstr "NVIDIA-Treiber deinstallieren"
+
+#: src/drivers.py:541
+msgid "After a restart, the open-source driver Nouveau, which is part of the kernel, takes over. It is fine for the desktop, but much slower in games."
+msgstr "Nach einem Neustart übernimmt der quelloffene Treiber Nouveau, der Teil des Kernels ist. Er reicht für den Desktop, ist in Spielen aber viel langsamer."
+
+#: src/drivers.py:369
+msgid "Reserved for virtual machines"
+msgstr "Für virtuelle Maschinen reserviert"
+
+#: src/drivers.py:375
+msgid "Working"
+msgstr "Funktioniert"
+
+#: src/drivers.py:382
+msgid "NVIDIA’s driver is installed: restart to use it"
+msgstr "Der NVIDIA-Treiber ist installiert: Starten Sie neu, um ihn zu verwenden"
+
+#: src/drivers.py:384
+msgid "NVIDIA’s driver is installed, but its kernel module isn’t built for this kernel"
+msgstr "Der NVIDIA-Treiber ist installiert, aber sein Kernelmodul ist für diesen Kernel nicht gebaut"
+
+#: src/drivers.py:388
+msgid "No driver is in use: the open-source driver is switched off"
+msgstr "Kein Treiber in Verwendung: Der quelloffene Treiber ist abgeschaltet"
+
+#: src/drivers.py:416
+msgid "Open source, with Mesa"
+msgstr "Quelloffen, mit Mesa"
+
+#: src/drivers.py:417
+msgid "Part of the Linux kernel"
+msgstr "Teil des Linux-Kernels"
+
+#: src/drivers.py:371
+msgid "No driver is in use. Its firmware may be missing"
+msgstr "Kein Treiber in Verwendung. Möglicherweise fehlt seine Firmware"
+
+#: src/drivers.py:374
+msgid "Restart to use version {version}"
+msgstr "Starten Sie neu, um Version {version} zu verwenden"
+
+#: src/drivers.py:378
+msgid "NVIDIA’s driver isn’t loaded: its kernel module isn’t signed for Secure Boot"
+msgstr "Der NVIDIA-Treiber ist nicht geladen: Sein Kernelmodul ist nicht für Secure Boot signiert"
+
+#: src/drivers.py:380
+msgid "NVIDIA’s driver is installed: restart to use it. If it still isn’t used, Secure Boot doesn’t know its key yet"
+msgstr "Der NVIDIA-Treiber ist installiert: Starten Sie neu, um ihn zu verwenden. Wenn er dann immer noch nicht verwendet wird, kennt Secure Boot seinen Schlüssel noch nicht"
+
+#: src/drivers.py:407
+msgid "Installed by Nobara ({branch} drivers)"
+msgstr "Von Nobara installiert (Treiber „{branch}“)"
+
+#: src/drivers.py:407
+msgid "Installed by Nobara"
+msgstr "Von Nobara installiert"
+
+#: src/drivers.py:409
+msgid "Installed with NVIDIA’s own installer"
+msgstr "Mit NVIDIAs eigenem Installationsprogramm installiert"
+
+#: src/drivers.py:444
+msgid "The kernel that runs now was replaced by an update. Restart the computer before you change drivers."
+msgstr "Der laufende Kernel wurde durch ein Update ersetzt. Starten Sie den Computer neu, bevor Sie Treiber ändern."
+
+#: src/drivers.py:456
+msgid "NVIDIA’s driver was installed with NVIDIA’s own installer. Control Panel doesn’t change it, so that packages don’t get mixed with it. Run “sudo nvidia-uninstall” first to use the driver of your distribution."
+msgstr "Der NVIDIA-Treiber wurde mit NVIDIAs eigenem Installationsprogramm installiert. Die Systemsteuerung ändert ihn nicht, damit keine Pakete damit vermischt werden. Führen Sie zuerst „sudo nvidia-uninstall“ aus, um den Treiber Ihrer Distribution zu verwenden."
+
+#: src/drivers.py:460
+msgid "Drivers are part of the image of this system. Use its own way to get them: on Bazzite and other Universal Blue systems an image with NVIDIA’s driver, on Fedora Atomic RPM Fusion with rpm-ostree."
+msgstr "Treiber sind Teil des Abbilds dieses Systems. Verwenden Sie dessen eigenen Weg, um sie zu bekommen: auf Bazzite und anderen Universal-Blue-Systemen ein Abbild mit NVIDIA-Treiber, auf Fedora Atomic RPM Fusion mit rpm-ostree."
+
+#: src/drivers.py:465
+msgid "This NVIDIA card is too old for NVIDIA’s current drivers. The open-source driver Nouveau, which is part of the kernel, is the one that works with it."
+msgstr "Diese NVIDIA-Karte ist zu alt für die aktuellen NVIDIA-Treiber. Mit ihr funktioniert der quelloffene Treiber Nouveau, der Teil des Kernels ist."
+
+#: src/drivers.py:469
+msgid "Arch’s NVIDIA driver no longer supports this card. The 580 series, the last one for it, is in the AUR as nvidia-580xx-dkms."
+msgstr "Der NVIDIA-Treiber von Arch unterstützt diese Karte nicht mehr. Die Serie 580, die letzte für sie, ist im AUR als nvidia-580xx-dkms."
+
+#: src/drivers.py:480
+msgid "Add NVIDIA’s repository for openSUSE first, in YaST or with the package openSUSE-repos-…-NVIDIA."
+msgstr "Fügen Sie zuerst das NVIDIA-Repository für openSUSE hinzu, in YaST oder mit dem Paket openSUSE-repos-…-NVIDIA."
+
+#: src/drivers.py:563
+msgid "Enroll the key for Secure Boot"
+msgstr "Schlüssel für Secure Boot registrieren"
+
+#: src/drivers.py:564
+msgid "Secure Boot only loads kernel modules whose key it knows. A terminal opens: choose a password there. When the computer restarts, choose “Enroll MOK” on the blue screen and type the same password."
+msgstr "Secure Boot lädt nur Kernelmodule, deren Schlüssel es kennt. Ein Terminal öffnet sich: Wählen Sie dort ein Passwort. Wählen Sie beim Neustart des Computers auf dem blauen Bildschirm „Enroll MOK“ und geben Sie dasselbe Passwort ein."
+
+#: src/drivers.py:581
+msgid "Add Vulkan support"
+msgstr "Vulkan-Unterstützung hinzufügen"
+
+#: src/drivers.py:582
+msgid "Games and many programs draw with Vulkan. Its driver for this card is part of Mesa, and it isn’t installed."
+msgstr "Spiele und viele Programme zeichnen mit Vulkan. Sein Treiber für diese Karte ist Teil von Mesa und nicht installiert."
+
+#: src/drivers.py:601
+msgid "Open Nobara Driver Manager"
+msgstr "Nobara Driver Manager öffnen"
+
+#: src/drivers.py:602
+msgid "Nobara has its own NVIDIA drivers, signed for Secure Boot, in its own repositories. Install them, switch between Production and New Feature or remove them with Nobara Driver Manager, so that nothing gets installed twice. Their updates come with the system’s updates."
+msgstr "Nobara hat eigene NVIDIA-Treiber, für Secure Boot signiert, in seinen eigenen Repositorys. Installieren Sie sie, wechseln Sie zwischen Production und New Feature oder entfernen Sie sie mit Nobara Driver Manager, damit nichts doppelt installiert wird. Ihre Updates kommen mit den Updates des Systems."
+
+#: src/drivers.py:613
+msgid "Switch to NVIDIA’s open kernel module"
+msgstr "Zum offenen Kernelmodul von NVIDIA wechseln"
+
+#: src/drivers.py:614
+msgid "NVIDIA recommends its open kernel module for this card. Only the part in the kernel changes, the rest of the driver stays the same."
+msgstr "NVIDIA empfiehlt für diese Karte sein offenes Kernelmodul. Nur der Teil im Kernel ändert sich, der Rest des Treibers bleibt gleich."
+
+#: src/drivers.py:616
+msgid "Switch to NVIDIA’s proprietary kernel module"
+msgstr "Zum proprietären Kernelmodul von NVIDIA wechseln"
+
+#: src/drivers.py:617
+msgid "The older kernel module that isn’t open source. Only needed if something doesn’t work with the open one."
+msgstr "Das ältere Kernelmodul, das nicht quelloffen ist. Nur nötig, wenn mit dem offenen etwas nicht funktioniert."
+
+#: src/drivers.py:655
+msgid "Build the kernel module"
+msgstr "Kernelmodul bauen"
+
+#: src/drivers.py:656
+msgid "The driver is installed, but its kernel module isn’t built for the kernel that runs now."
+msgstr "Der Treiber ist installiert, aber sein Kernelmodul ist für den laufenden Kernel nicht gebaut."
+
+#: src/drivers.py:687
+msgid "Install NVIDIA’s driver"
+msgstr "NVIDIA-Treiber installieren"
+
+#: src/drivers.py:688
+msgid "The driver that Ubuntu recommends for this card ({package}), with kernel modules that are signed for Secure Boot."
+msgstr "Der Treiber, den Ubuntu für diese Karte empfiehlt ({package}), mit Kernelmodulen, die für Secure Boot signiert sind."
+
+#: src/drivers.py:403
+msgid "NVIDIA’s open kernel module"
+msgstr "Offenes Kernelmodul von NVIDIA"
+
+#: src/drivers.py:403
+msgid "NVIDIA’s proprietary kernel module"
+msgstr "Proprietäres Kernelmodul von NVIDIA"
+
+#: src/drivers.py:411
+msgid "Installed from RPM Fusion"
+msgstr "Aus RPM Fusion installiert"
+
+#: src/drivers.py:413
+msgid "Installed from the repositories of {distro}"
+msgstr "Aus den Repositorys von {distro} installiert"
+
+#: src/drivers.py:446
+msgid "A newer kernel is installed. Restart into it before you install or change a driver, so that the driver is built for the kernel that runs."
+msgstr "Ein neuerer Kernel ist installiert. Starten Sie ihn, bevor Sie einen Treiber installieren oder ändern, damit der Treiber für den laufenden Kernel gebaut wird."
+
+#: src/drivers.py:450
+msgid "RPM Fusion’s NVIDIA driver (akmod-nvidia) is installed next to Nobara’s. The two get in each other’s way: remove akmod-nvidia, and keep Nobara’s driver."
+msgstr "Der NVIDIA-Treiber von RPM Fusion (akmod-nvidia) ist neben dem von Nobara installiert. Die beiden stören sich: Entfernen Sie akmod-nvidia und behalten Sie den Treiber von Nobara."
+
+#: src/drivers.py:453
+msgid "Nobara’s drivers are installed with Nobara Driver Manager, which isn’t installed. Install the package nobara-driver-manager to get it."
+msgstr "Die Treiber von Nobara werden mit Nobara Driver Manager installiert, der nicht installiert ist. Installieren Sie das Paket nobara-driver-manager, um ihn zu bekommen."
+
+#: src/drivers.py:463
+msgid "Control Panel shows the drivers of this distribution, but doesn’t install them. Use its own tools for that."
+msgstr "Die Systemsteuerung zeigt die Treiber dieser Distribution an, installiert sie aber nicht. Verwenden Sie dafür deren eigene Werkzeuge."
+
+#: src/drivers.py:473
+msgid "NVIDIA’s driver is in Debian’s non-free component, which isn’t switched on. Add “contrib non-free non-free-firmware” to your software sources, then reload them."
+msgstr "Der NVIDIA-Treiber ist in der Komponente non-free von Debian, die nicht eingeschaltet ist. Fügen Sie Ihren Paketquellen „contrib non-free non-free-firmware“ hinzu und laden Sie sie dann neu."
+
+#: src/drivers.py:590
+msgid "Install the firmware"
+msgstr "Firmware installieren"
+
+#: src/drivers.py:591
+msgid "The card has no driver in use. Its driver is part of the kernel, but it needs firmware files."
+msgstr "Für die Karte ist kein Treiber in Verwendung. Ihr Treiber ist Teil des Kernels, braucht aber Firmware-Dateien."
+
+#: src/drivers.py:637
+msgid "NVIDIA’s driver from RPM Fusion, with CUDA. Its kernel module is built for your kernel now, which takes a few minutes."
+msgstr "Der NVIDIA-Treiber aus RPM Fusion, mit CUDA. Sein Kernelmodul wird jetzt für Ihren Kernel gebaut, was einige Minuten dauert."
+
+#: src/drivers.py:643
+msgid "Fedora has NVIDIA’s driver in a repository of RPM Fusion that is switched off. It is switched on, then the driver is installed and its kernel module is built for your kernel, which takes a few minutes."
+msgstr "Fedora hat den NVIDIA-Treiber in einem ausgeschalteten Repository von RPM Fusion. Es wird eingeschaltet, dann wird der Treiber installiert und sein Kernelmodul für Ihren Kernel gebaut, was einige Minuten dauert."
+
+#: src/drivers.py:647
+msgid "NVIDIA’s driver for Fedora is in RPM Fusion, the repository that Fedora points to for it. It is added, then the driver is installed and its kernel module is built for your kernel, which takes a few minutes."
+msgstr "Der NVIDIA-Treiber für Fedora ist in RPM Fusion, dem Repository, auf das Fedora dafür verweist. Es wird hinzugefügt, dann wird der Treiber installiert und sein Kernelmodul für Ihren Kernel gebaut, was einige Minuten dauert."
+
+#: src/drivers.py:699
+msgid "Switch to {package}"
+msgstr "Zu {package} wechseln"
+
+#: src/drivers.py:700
+msgid "The driver version that Ubuntu recommends for this card now."
+msgstr "Die Treiberversion, die Ubuntu jetzt für diese Karte empfiehlt."
+
+#: src/drivers.py:720
+msgid "NVIDIA’s driver from Debian’s non-free component. Its kernel module is built for your kernel with DKMS, which takes a few minutes."
+msgstr "Der NVIDIA-Treiber aus der Komponente non-free von Debian. Sein Kernelmodul wird mit DKMS für Ihren Kernel gebaut, was einige Minuten dauert."
+
+#: src/drivers.py:747
+msgid "NVIDIA’s driver from Arch’s repositories. Its kernel module is built with DKMS for every installed kernel, which takes a few minutes."
+msgstr "Der NVIDIA-Treiber aus den Repositorys von Arch. Sein Kernelmodul wird mit DKMS für jeden installierten Kernel gebaut, was einige Minuten dauert."
+
+#: src/drivers.py:773
+msgid "openSUSE installs the packages of NVIDIA’s repository that fit this card."
+msgstr "openSUSE installiert die Pakete aus dem NVIDIA-Repository, die zu dieser Karte passen."
+
+#: src/drivers.py:800
+msgid "NVIDIA’s driver from Void’s non-free repository."
+msgstr "Der NVIDIA-Treiber aus dem Repository non-free von Void."
+
+#: src/drivers.py:476
+msgid "The kernel headers for the kernel that runs aren’t available, so the driver can’t be built. Update the system and restart first."
+msgstr "Die Kernel-Header für den laufenden Kernel sind nicht verfügbar, daher kann der Treiber nicht gebaut werden. Aktualisieren Sie zuerst das System und starten Sie neu."
+
+#: src/drivers.py:779
+msgid "NVIDIA’s repository is added with openSUSE’s own package for it, then the packages of it that fit this card are installed."
+msgstr "Das NVIDIA-Repository wird mit dem eigenen Paket von openSUSE dafür hinzugefügt, dann werden dessen Pakete installiert, die zu dieser Karte passen."
+
+#: src/drivers.py:804
+msgid "Void’s non-free repository is switched on, then NVIDIA’s driver is installed from it."
+msgstr "Das Repository non-free von Void wird eingeschaltet, dann wird der NVIDIA-Treiber daraus installiert."
+
 #: src/main.py:99
 msgid "Attribution"
 msgstr "Namensnennung"
@@ -706,6 +954,214 @@ msgstr "Konnte nicht geladen werden. Prüfen Sie Ihre Internetverbindung."
 msgid "No programs of this kind were found."
 msgstr "Keine Programme dieser Art gefunden."
 
+#: src/ui/drivers_ui.py:19
+msgid "Install…"
+msgstr "Installieren …"
+
+#: src/ui/drivers_ui.py:20
+msgid "Switch…"
+msgstr "Wechseln …"
+
+#: src/ui/drivers_ui.py:21
+msgid "Build…"
+msgstr "Bauen …"
+
+#: src/ui/drivers_ui.py:21
+msgid "Enroll…"
+msgstr "Registrieren …"
+
+#: src/ui/drivers_ui.py:23
+msgid "Switch"
+msgstr "Wechseln"
+
+#: src/ui/drivers_ui.py:23
+msgid "Build"
+msgstr "Bauen"
+
+#: src/ui/drivers_ui.py:26
+msgid "DNF, with RPM Fusion"
+msgstr "DNF, mit RPM Fusion"
+
+#: src/ui/drivers_ui.py:26
+msgid "APT, with Ubuntu’s driver tool"
+msgstr "APT, mit dem Treiberwerkzeug von Ubuntu"
+
+#: src/ui/drivers_ui.py:27
+msgid "The system image"
+msgstr "Das Systemabbild"
+
+#: src/ui/drivers_ui.py:27
+msgid "Not supported"
+msgstr "Nicht unterstützt"
+
+#: src/ui/drivers_ui.py:48
+msgid "The details say what went wrong."
+msgstr "Die Details zeigen, was schiefgegangen ist."
+
+#: src/ui/drivers_ui.py:47
+msgid "The password wasn’t entered, so nothing was changed."
+msgstr "Das Passwort wurde nicht eingegeben, daher wurde nichts geändert."
+
+#: src/ui/drivers_ui.py:172
+msgid "None"
+msgstr "Keiner"
+
+#: src/ui/drivers_ui.py:236
+msgid "Checking what would change…"
+msgstr "Prüfen, was sich ändern würde …"
+
+#: src/ui/drivers_ui.py:260
+msgid "Don’t turn off the computer until it is finished."
+msgstr "Schalte den Computer nicht aus, bis es fertig ist."
+
+#: src/ui/drivers_ui.py:70
+msgid "Hardware"
+msgstr "Hardware"
+
+#: src/ui/drivers_ui.py:71
+msgid "Show the Drivers section"
+msgstr "Den Bereich „Treiber“ anzeigen"
+
+#: src/ui/drivers_ui.py:71
+msgid "See your graphics cards and their drivers, and install, update, switch or uninstall them."
+msgstr "Sehen Sie Ihre Grafikkarten und ihre Treiber, und installieren, aktualisieren, wechseln oder deinstallieren Sie sie."
+
+#: src/ui/drivers_ui.py:89
+msgid "Drivers"
+msgstr "Treiber"
+
+#: src/ui/drivers_ui.py:92
+msgid "Your graphics cards and their drivers. Drivers are only changed with the packages of your distribution, after you have seen what will change."
+msgstr "Ihre Grafikkarten und ihre Treiber. Treiber werden nur mit den Paketen Ihrer Distribution geändert, nachdem Sie gesehen haben, was sich ändert."
+
+#: src/ui/drivers_ui.py:136
+msgid "Couldn’t check the drivers"
+msgstr "Die Treiber konnten nicht geprüft werden"
+
+#: src/ui/drivers_ui.py:175
+msgid "Driver"
+msgstr "Treiber"
+
+#: src/ui/drivers_ui.py:176
+msgid "State"
+msgstr "Zustand"
+
+#: src/ui/drivers_ui.py:199
+msgid "Kernel"
+msgstr "Kernel"
+
+#: src/ui/drivers_ui.py:204
+msgid "Drivers are installed with"
+msgstr "Treiber werden installiert mit"
+
+#: src/ui/drivers_ui.py:257
+msgid "The computer has to be restarted afterwards."
+msgstr "Der Computer muss danach neu gestartet werden."
+
+#: src/ui/drivers_ui.py:259
+msgid "You’ll be asked for your password."
+msgstr "Du wirst nach deinem Passwort gefragt."
+
+#: src/ui/drivers_ui.py:274
+msgid "Change"
+msgstr "Ändern"
+
+#: src/ui/drivers_ui.py:178
+msgid "Comes from"
+msgstr "Stammt von"
+
+#: src/ui/drivers_ui.py:182
+msgid "Screen"
+msgstr "Bildschirm"
+
+#: src/ui/drivers_ui.py:182
+msgid "Shows the picture when the computer starts"
+msgstr "Zeigt das Bild beim Start des Computers"
+
+#: src/ui/drivers_ui.py:185
+msgid "Updates"
+msgstr "Aktualisierungen"
+
+#: src/ui/drivers_ui.py:187
+msgid "Update…"
+msgstr "Aktualisieren …"
+
+#: src/ui/drivers_ui.py:201
+msgid "On"
+msgstr "Ein"
+
+#: src/ui/drivers_ui.py:241
+msgid "This can’t be done now"
+msgstr "Das ist jetzt nicht möglich"
+
+#: src/ui/drivers_ui.py:241
+msgid "Your package manager can’t make this change at the moment. Nothing was changed."
+msgstr "Ihre Paketverwaltung kann diese Änderung im Moment nicht vornehmen. Es wurde nichts geändert."
+
+#: src/ui/drivers_ui.py:266
+msgid "Installed:"
+msgstr "Installiert:"
+
+#: src/ui/drivers_ui.py:294
+msgid "Restart your computer"
+msgstr "Starten Sie Ihren Computer neu"
+
+#: src/ui/drivers_ui.py:294
+msgid "The change is made. Your computer uses it after a restart."
+msgstr "Die Änderung ist vorgenommen. Ihr Computer verwendet sie nach einem Neustart."
+
+#: src/ui/drivers_ui.py:310
+msgid "No terminal could be opened"
+msgstr "Es konnte kein Terminal geöffnet werden"
+
+#: src/ui/drivers_ui.py:154
+msgid "No graphics card was found"
+msgstr "Es wurde keine Grafikkarte gefunden"
+
+#: src/ui/drivers_ui.py:180
+msgid "Not installed"
+msgstr "Nicht installiert"
+
+#: src/ui/drivers_ui.py:201
+msgid "Off"
+msgstr "Aus"
+
+#: src/ui/drivers_ui.py:201
+msgid "Unknown"
+msgstr "Unbekannt"
+
+#: src/ui/drivers_ui.py:213
+msgid "Change…"
+msgstr "Ändern …"
+
+#: src/ui/drivers_ui.py:244
+msgid "This would remove parts of your system"
+msgstr "Das würde Teile Ihres Systems entfernen"
+
+#: src/ui/drivers_ui.py:254
+msgid "{action}?"
+msgstr "{action}?"
+
+#: src/ui/drivers_ui.py:268
+msgid "Removed:"
+msgstr "Entfernt:"
+
+#: src/ui/drivers_ui.py:290
+msgid "“{name}” didn’t work"
+msgstr "„{name}“ hat nicht funktioniert"
+
+#: src/ui/drivers_ui.py:310
+msgid "Type this in a terminal:"
+msgstr "Geben Sie dies in einem Terminal ein:"
+
+#: src/ui/drivers_ui.py:228
+msgid "Couldn’t open Nobara Driver Manager"
+msgstr "Nobara Driver Manager konnte nicht geöffnet werden"
+
+#: src/ui/drivers_ui.py:244
+msgid "Your package manager would also remove {names}, which your system needs. Nothing was changed."
+msgstr "Ihre Paketverwaltung würde auch {names} entfernen, was Ihr System braucht. Es wurde nichts geändert."
+
 #: src/ui/exchange.py:120
 msgid "Choose the programs to save. The file lists them so they can be installed again with Import; AppImage files are stored inside it."
 msgstr "Wähle die Programme zum Speichern aus. Die Datei listet sie auf, damit sie mit „Importieren“ wieder installiert werden können; AppImage-Dateien werden darin gespeichert."
@@ -942,10 +1398,6 @@ msgstr "Herausgeber"
 msgid "This snap isn’t isolated: it can access your whole system."
 msgstr "Dieser Snap ist nicht isoliert: Er kann auf Ihr gesamtes System zugreifen."
 
-#: src/ui/install_ui.py:455
-msgid "You’ll be asked for your password."
-msgstr "Du wirst nach deinem Passwort gefragt."
-
 #: src/ui/install_ui.py:292
 msgid "Searching…"
 msgstr "Suche läuft …"
@@ -961,10 +1413,6 @@ msgstr "Versuchen Sie eine andere Suche."
 #: src/ui/install_ui.py:367
 msgid "Couldn’t add Flathub"
 msgstr "Flathub konnte nicht hinzugefügt werden"
-
-#: src/ui/install_ui.py:429
-msgid "Install…"
-msgstr "Installieren …"
 
 #: src/ui/install_ui.py:462
 msgid "This package is marked as out of date."
@@ -1145,10 +1593,6 @@ msgstr "Wird auch aktualisiert"
 #: src/ui/package_ui.py:44
 msgid "Will be replaced by an older version"
 msgstr "Wird durch eine ältere Version ersetzt"
-
-#: src/ui/package_ui.py:62
-msgid "The password wasn’t entered, so nothing was changed."
-msgstr "Das Passwort wurde nicht eingegeben, daher wurde nichts geändert."
 
 #: src/ui/package_ui.py:271
 msgid "Looking for a box…"
@@ -1518,17 +1962,9 @@ msgstr "Alles ist vorbereitet. Die Pakete werden beim Neustart installiert."
 msgid "Couldn’t read the report"
 msgstr "Der Bericht konnte nicht gelesen werden"
 
-#: src/ui/repair_ui.py:78
-msgid "Don’t turn off the computer until it is finished."
-msgstr "Schalte den Computer nicht aus, bis es fertig ist."
-
 #: src/ui/repair_ui.py:84
 msgid "Running {label}…"
 msgstr "{label} wird ausgeführt…"
-
-#: src/ui/repair_ui.py:91
-msgid "“{name}” didn’t work"
-msgstr "„{name}“ hat nicht funktioniert"
 
 #: src/ui/reset_ui.py:13
 msgid "This deletes its settings, logins and everything else it has saved in its own folder. The program stays installed and opens like the first time. This can’t be undone."
@@ -1818,10 +2254,6 @@ msgstr "Bildschirme"
 msgid "Battery"
 msgstr "Akku"
 
-#: src/ui/sysinfo_window.py:157
-msgid "Drivers"
-msgstr "Treiber"
-
 #: src/ui/sysinfo_window.py:62
 msgid "{d} d {h} h"
 msgstr "{d} T. {h} Std."
@@ -1841,10 +2273,6 @@ msgstr "im Kernel enthalten"
 #: src/ui/sysinfo_window.py:85
 msgid "proprietary"
 msgstr "proprietär"
-
-#: src/ui/sysinfo_window.py:105
-msgid "Unknown"
-msgstr "Unbekannt"
 
 #: src/ui/sysinfo_window.py:270
 msgid "System Information"
@@ -1866,21 +2294,9 @@ msgstr "Computer wird untersucht…"
 msgid "Couldn’t read the system information"
 msgstr "Systeminformationen konnten nicht gelesen werden"
 
-#: src/ui/sysinfo_window.py:98
-msgid "On"
-msgstr "Ein"
-
-#: src/ui/sysinfo_window.py:98
-msgid "Off"
-msgstr "Aus"
-
 #: src/ui/sysinfo_window.py:101
 msgid "Desktop"
 msgstr "Desktop"
-
-#: src/ui/sysinfo_window.py:101
-msgid "Kernel"
-msgstr "Kernel"
 
 #: src/ui/sysinfo_window.py:102
 msgid "Architecture"
@@ -1921,10 +2337,6 @@ msgstr "Virtualisierung"
 #: src/ui/sysinfo_window.py:112
 msgid "Video memory"
 msgstr "Grafikspeicher"
-
-#: src/ui/sysinfo_window.py:112
-msgid "Driver"
-msgstr "Treiber"
 
 #: src/ui/sysinfo_window.py:124
 msgid "Revision"
@@ -2042,10 +2454,6 @@ msgstr "Ausgewählte aktualisieren"
 msgid "Uninstall Selected"
 msgstr "Auswahl deinstallieren"
 
-#: src/ui/updates_ui.py:300
-msgid "Updates"
-msgstr "Aktualisierungen"
-
 #: src/ui/updates_ui.py:117
 msgid "Show the Updates section"
 msgstr "Bereich „Aktualisierungen“ anzeigen"
@@ -2158,419 +2566,419 @@ msgstr "Drücken Sie „Nach Aktualisierungen suchen“."
 msgid "Couldn’t check {name} for updates"
 msgstr "Suche nach Aktualisierungen für {name} fehlgeschlagen"
 
-#: src/ui/window.py:32
+#: src/ui/window.py:34
 msgid "Libraries and runtimes that were installed for other programs and that nothing needs anymore. Only what can really be removed is listed. Safe to remove."
 msgstr "Bibliotheken und Laufzeitumgebungen, die für andere Programme installiert wurden und die nichts mehr braucht. Nur was sich wirklich entfernen lässt, wird angezeigt. Kann sicher entfernt werden."
 
-#: src/ui/window.py:34
+#: src/ui/window.py:36
 msgid "Every package of your distribution, libraries included. Be careful in here."
 msgstr "Alle Pakete deiner Distribution einschließlich Bibliotheken. Sei hier vorsichtig."
 
-#: src/ui/window.py:967
+#: src/ui/window.py:976
 msgid "Press Enter to close this window."
 msgstr "Drücken Sie die Eingabetaste, um dieses Fenster zu schließen."
 
-#: src/ui/window.py:51
+#: src/ui/window.py:53
 msgid "All programs"
 msgstr "Alle Programme"
 
-#: src/ui/window.py:358
+#: src/ui/window.py:361
 msgid "Open Package File…"
 msgstr "Paketdatei öffnen…"
 
-#: src/ui/window.py:359
+#: src/ui/window.py:362
 msgid "Export Programs…"
 msgstr "Programme exportieren…"
 
-#: src/ui/window.py:360
+#: src/ui/window.py:363
 msgid "Import Programs…"
 msgstr "Programme importieren…"
 
-#: src/ui/window.py:364
+#: src/ui/window.py:367
 msgid "Preferences"
 msgstr "Einstellungen"
 
-#: src/ui/window.py:365
+#: src/ui/window.py:368
 msgid "Keyboard Shortcuts"
 msgstr "Tastenkürzel"
 
-#: src/ui/window.py:366
+#: src/ui/window.py:369
 msgid "About Control Panel"
 msgstr "Info zu Systemsteuerung"
 
-#: src/ui/window.py:580
+#: src/ui/window.py:585
 msgid "Control Panel needs Python 3.7 or newer on your system to see what is installed, and it isn’t installed."
 msgstr "Systemsteuerung braucht Python 3.7 oder neuer auf Ihrem System, um zu sehen, was installiert ist, und es ist nicht installiert."
 
-#: src/ui/window.py:948
+#: src/ui/window.py:957
 msgid "Show Details"
 msgstr "Details anzeigen"
 
-#: src/ui/window.py:949
+#: src/ui/window.py:958
 msgid "Open Install Location"
 msgstr "Installationsort öffnen"
 
-#: src/ui/window.py:952
+#: src/ui/window.py:961
 msgid "Copy Package Name"
 msgstr "Paketnamen kopieren"
 
-#: src/ui/window.py:1218
+#: src/ui/window.py:1227
 msgid "Remove Unused"
 msgstr "Ungenutzte entfernen"
 
-#: src/ui/window.py:60
+#: src/ui/window.py:62
 msgid "Unused dependencies"
 msgstr "Ungenutzte Abhängigkeiten"
 
-#: src/ui/window.py:63
+#: src/ui/window.py:65
 msgid "System packages"
 msgstr "Systempakete"
 
-#: src/ui/window.py:352
+#: src/ui/window.py:355
 msgid "Programs & Features"
 msgstr "Programme und Features"
 
-#: src/ui/window.py:369
+#: src/ui/window.py:372
 msgid "Main menu"
 msgstr "Hauptmenü"
 
-#: src/ui/window.py:383
+#: src/ui/window.py:386
 msgid "Select several (Ctrl+S)"
 msgstr "Mehrere auswählen (Strg+S)"
 
-#: src/ui/window.py:386
+#: src/ui/window.py:389
 msgid "Search (Ctrl+F)"
 msgstr "Suchen (Strg+F)"
 
-#: src/ui/window.py:390
+#: src/ui/window.py:393
 msgid "Size (largest first)"
 msgstr "Größe (größte zuerst)"
 
-#: src/ui/window.py:391
+#: src/ui/window.py:394
 msgid "Install date (newest first)"
 msgstr "Installationsdatum (neueste zuerst)"
 
-#: src/ui/window.py:394
+#: src/ui/window.py:397
 msgid "Sort by"
 msgstr "Sortieren nach"
 
-#: src/ui/window.py:396
+#: src/ui/window.py:399
 msgid "Rescan (Ctrl+R)"
 msgstr "Neu scannen (Strg+R)"
 
-#: src/ui/window.py:402
+#: src/ui/window.py:405
 msgid "Search by name or package…"
 msgstr "Nach Name oder Paket suchen …"
 
-#: src/ui/window.py:428
+#: src/ui/window.py:431
 msgid "Remove All Unused…"
 msgstr "Alle ungenutzten entfernen …"
 
-#: src/ui/window.py:454
+#: src/ui/window.py:457
 msgid "Scanning your system…"
 msgstr "System wird durchsucht …"
 
-#: src/ui/window.py:455
+#: src/ui/window.py:458
 msgid "Detecting your distribution and its package managers"
 msgstr "Deine Distribution und ihre Paketverwaltungen werden erkannt"
 
-#: src/ui/window.py:458
+#: src/ui/window.py:461
 msgid "Nothing found"
 msgstr "Nichts gefunden"
 
-#: src/ui/window.py:459
+#: src/ui/window.py:462
 msgid "Couldn’t scan the system"
 msgstr "System konnte nicht durchsucht werden"
 
-#: src/ui/window.py:607
+#: src/ui/window.py:612
 msgid "Remove Unused Flatpak Runtimes"
 msgstr "Ungenutzte Flatpak-Runtimes entfernen"
 
-#: src/ui/window.py:834
+#: src/ui/window.py:843
 msgid "Tap"
 msgstr "Tap"
 
-#: src/ui/window.py:848
+#: src/ui/window.py:857
 msgid "Locations"
 msgstr "Orte"
 
-#: src/ui/window.py:947
+#: src/ui/window.py:956
 msgid "Run"
 msgstr "Starten"
 
-#: src/ui/window.py:951
+#: src/ui/window.py:960
 msgid "Open Data Folder"
 msgstr "Datenordner öffnen"
 
-#: src/ui/window.py:956
+#: src/ui/window.py:965
 msgid "Reset App…"
 msgstr "App zurücksetzen …"
 
-#: src/ui/window.py:1008
+#: src/ui/window.py:1017
 msgid "You’ll be asked for your password to remove system packages."
 msgstr "Zum Entfernen von Systempaketen wird Ihr Passwort abgefragt."
 
-#: src/ui/window.py:1009
+#: src/ui/window.py:1018
 msgid "This removes the program from your system."
 msgstr "Dadurch wird das Programm von Ihrem System entfernt."
 
-#: src/ui/window.py:1208
+#: src/ui/window.py:1217
 msgid "Some programs couldn’t be uninstalled"
 msgstr "Einige Programme konnten nicht deinstalliert werden"
 
-#: src/ui/window.py:1214
+#: src/ui/window.py:1223
 msgid "Remove unused runtimes?"
 msgstr "Ungenutzte Runtimes entfernen?"
 
-#: src/ui/window.py:1215
+#: src/ui/window.py:1224
 msgid "Deletes Flatpak runtimes and extensions that no installed app needs anymore. This is safe and usually frees several gigabytes."
 msgstr "Löscht Flatpak-Runtimes und -Erweiterungen, die keine installierte App mehr benötigt. Das ist unbedenklich und gibt meist mehrere Gigabyte frei."
 
-#: src/ui/window.py:1243
+#: src/ui/window.py:1252
 msgid "General"
 msgstr "Allgemein"
 
-#: src/ui/window.py:1247
+#: src/ui/window.py:1256
 msgid "Processor, graphics, memory, motherboard, storage and drivers"
 msgstr "Prozessor, Grafik, Arbeitsspeicher, Hauptplatine, Speicherplatz und Treiber"
 
-#: src/ui/window.py:1260
+#: src/ui/window.py:1270
 msgid "Language"
 msgstr "Sprache"
 
-#: src/ui/window.py:1261
+#: src/ui/window.py:1271
 msgid "Choose the language of this app. It changes immediately."
 msgstr "Wählen Sie die Sprache dieser App. Die Änderung wird sofort übernommen."
 
-#: src/ui/window.py:1271
+#: src/ui/window.py:1281
 msgid "Appearance"
 msgstr "Erscheinungsbild"
 
-#: src/ui/window.py:1273
+#: src/ui/window.py:1283
 msgid "Color scheme"
 msgstr "Farbschema"
 
-#: src/ui/window.py:140
+#: src/ui/window.py:142
 msgid "Runtime"
 msgstr "Runtime"
 
-#: src/ui/window.py:140
+#: src/ui/window.py:142
 msgid "Dependency"
 msgstr "Abhängigkeit"
 
-#: src/ui/window.py:245
+#: src/ui/window.py:247
 msgid "Protected system package"
 msgstr "Geschütztes Systempaket"
 
-#: src/ui/window.py:582
+#: src/ui/window.py:587
 msgid "Install Python 3 with your package manager, then try again."
 msgstr "Installieren Sie Python 3 mit Ihrer Paketverwaltung und versuchen Sie es dann erneut."
 
-#: src/ui/window.py:784
+#: src/ui/window.py:793
 msgid "{n} selected"
 msgstr "{n} ausgewählt"
 
-#: src/ui/window.py:831
+#: src/ui/window.py:840
 msgid "Installation"
 msgstr "Installation"
 
-#: src/ui/window.py:831
+#: src/ui/window.py:840
 msgid "Remote"
 msgstr "Remote"
 
-#: src/ui/window.py:833
+#: src/ui/window.py:842
 msgid "Files"
 msgstr "Dateien"
 
-#: src/ui/window.py:856
+#: src/ui/window.py:865
 msgid "Delete its data and settings, but keep it installed"
 msgstr "Daten und Einstellungen löschen, aber installiert lassen"
 
-#: src/ui/window.py:906
+#: src/ui/window.py:915
 msgid "Installed in"
 msgstr "Installiert in"
 
-#: src/ui/window.py:906
+#: src/ui/window.py:915
 msgid "Your data"
 msgstr "Ihre Daten"
 
-#: src/ui/window.py:1032
+#: src/ui/window.py:1041
 msgid "Also delete app data and settings"
 msgstr "Auch App-Daten und Einstellungen löschen"
 
-#: src/ui/window.py:1032
+#: src/ui/window.py:1041
 msgid "Looking for leftover data…"
 msgstr "Suche nach übrig gebliebenen Daten …"
 
-#: src/ui/window.py:1072
+#: src/ui/window.py:1081
 msgid "Also remove unused dependencies"
 msgstr "Auch unbenutzte Abhängigkeiten entfernen"
 
-#: src/ui/window.py:1073
+#: src/ui/window.py:1082
 msgid "Only what was installed for other programs and nothing needs anymore"
 msgstr "Nur was für andere Programme installiert wurde und nichts mehr braucht"
 
-#: src/ui/window.py:1083
+#: src/ui/window.py:1092
 msgid "Checking what else would be removed…"
 msgstr "Prüfe, was sonst noch entfernt würde …"
 
-#: src/ui/window.py:1182
+#: src/ui/window.py:1191
 msgid "Removing unused dependencies…"
 msgstr "Unbenutzte Abhängigkeiten werden entfernt…"
 
-#: src/ui/window.py:1264
+#: src/ui/window.py:1274
 msgid "Same as the system"
 msgstr "Wie das System"
 
-#: src/ui/window.py:54
+#: src/ui/window.py:56
 msgid "{name} apps"
 msgstr "{name}-Apps"
 
-#: src/ui/window.py:585
+#: src/ui/window.py:590
 msgid "Install Python"
 msgstr "Python installieren"
 
-#: src/ui/window.py:762
+#: src/ui/window.py:771
 msgid "All tidy!"
 msgstr "Alles aufgeräumt!"
 
-#: src/ui/window.py:763
+#: src/ui/window.py:772
 msgid "Nothing installed here"
 msgstr "Hier ist nichts installiert"
 
-#: src/ui/window.py:765
+#: src/ui/window.py:774
 msgid "No unused dependencies were found."
 msgstr "Keine ungenutzten Abhängigkeiten gefunden."
 
-#: src/ui/window.py:875
+#: src/ui/window.py:884
 msgid "Starts the program"
 msgstr "Startet das Programm"
 
-#: src/ui/window.py:889
+#: src/ui/window.py:898
 msgid "It has no command"
 msgstr "Es hat keinen Befehl"
 
-#: src/ui/window.py:889
+#: src/ui/window.py:898
 msgid "Other programs use it, or it only works in the background."
 msgstr "Andere Programme verwenden es, oder es arbeitet nur im Hintergrund."
 
-#: src/ui/window.py:1065
+#: src/ui/window.py:1074
 msgid "No leftover data found"
 msgstr "Keine übrig gebliebenen Daten gefunden"
 
-#: src/ui/window.py:1117
+#: src/ui/window.py:1126
 msgid "Couldn’t check what else would be removed."
 msgstr "Es konnte nicht geprüft werden, was noch entfernt würde."
 
-#: src/ui/window.py:1230
+#: src/ui/window.py:1239
 msgid "Couldn’t remove unused runtimes"
 msgstr "Ungenutzte Runtimes konnten nicht entfernt werden"
 
-#: src/ui/window.py:1235
+#: src/ui/window.py:1244
 msgid "Removing unused runtimes…"
 msgstr "Ungenutzte Runtimes werden entfernt …"
 
-#: src/ui/window.py:1274
+#: src/ui/window.py:1284
 msgid "Light"
 msgstr "Hell"
 
-#: src/ui/window.py:1274
+#: src/ui/window.py:1284
 msgid "Dark"
 msgstr "Dunkel"
 
-#: src/ui/window.py:1304
+#: src/ui/window.py:1314
 msgid "Search"
 msgstr "Suchen"
 
-#: src/ui/window.py:1304
+#: src/ui/window.py:1314
 msgid "Select several programs"
 msgstr "Mehrere Programme auswählen"
 
-#: src/ui/window.py:1305
+#: src/ui/window.py:1315
 msgid "Rescan"
 msgstr "Neu scannen"
 
-#: src/ui/window.py:242
+#: src/ui/window.py:244
 msgid "Update it in a terminal: {command}"
 msgstr "Im Terminal aktualisieren: {command}"
 
-#: src/ui/window.py:243
+#: src/ui/window.py:245
 msgid "Update {name}"
 msgstr "{name} aktualisieren"
 
-#: src/ui/window.py:246
+#: src/ui/window.py:248
 msgid "Uninstall {name}"
 msgstr "{name} deinstallieren"
 
-#: src/ui/window.py:884
+#: src/ui/window.py:893
 msgid "{n} more commands"
 msgstr "{n} weitere Befehle"
 
-#: src/ui/window.py:964
+#: src/ui/window.py:973
 msgid "Starting {name}…"
 msgstr "{name} wird gestartet…"
 
-#: src/ui/window.py:972
+#: src/ui/window.py:981
 msgid "{name} couldn’t be started"
 msgstr "{name} konnte nicht gestartet werden"
 
-#: src/ui/window.py:1004
+#: src/ui/window.py:1013
 msgid "Uninstall {n} programs?"
 msgstr "{n} Programme deinstallieren?"
 
-#: src/ui/window.py:1119
+#: src/ui/window.py:1128
 msgid "Nothing else depends on this."
 msgstr "Nichts anderes hängt davon ab."
 
-#: src/ui/window.py:569
+#: src/ui/window.py:574
 msgid "Couldn’t read {name} packages"
 msgstr "{name}-Pakete konnten nicht gelesen werden"
 
-#: src/ui/window.py:922
+#: src/ui/window.py:931
 msgid "No install folder or user data found"
 msgstr "Weder Installationsordner noch Benutzerdaten gefunden"
 
-#: src/ui/window.py:988
+#: src/ui/window.py:997
 msgid "No install folder found"
 msgstr "Kein Installationsordner gefunden"
 
-#: src/ui/window.py:989
+#: src/ui/window.py:998
 msgid "No data folder found for this program"
 msgstr "Für dieses Programm wurde kein Datenordner gefunden"
 
-#: src/ui/window.py:1059
+#: src/ui/window.py:1068
 msgid "{count} folder · {size} — turn on to choose what to delete"
 msgstr "{count} Ordner · {size} — einschalten, um die Auswahl zu treffen"
 
-#: src/ui/window.py:1059
+#: src/ui/window.py:1068
 msgid "{count} folders · {size} — turn on to choose what to delete"
 msgstr "{count} Ordner · {size} — einschalten, um die Auswahl zu treffen"
 
-#: src/ui/window.py:1204
+#: src/ui/window.py:1213
 msgid "Uninstalled {n} program"
 msgstr "{n} Programm deinstalliert"
 
-#: src/ui/window.py:1204
+#: src/ui/window.py:1213
 msgid "Uninstalled {n} programs"
 msgstr "{n} Programme deinstalliert"
 
-#: src/ui/window.py:1232
+#: src/ui/window.py:1241
 msgid "Unused runtimes removed"
 msgstr "Ungenutzte Runtimes entfernt"
 
-#: src/ui/window.py:974
+#: src/ui/window.py:983
 msgid "{name} has nothing that can be started"
 msgstr "{name} enthält nichts, was gestartet werden kann"
 
-#: src/ui/window.py:1133
+#: src/ui/window.py:1142
 msgid "These are programs you may use yourself: {names}"
 msgstr "Das sind Programme, die du vielleicht selbst benutzt: {names}"
 
-#: src/ui/window.py:1125
+#: src/ui/window.py:1134
 msgid "{n} package(s) depend on it and will also be removed:"
 msgstr "{n} Paket(e) hängen davon ab und werden ebenfalls entfernt:"
 
-#: src/ui/window.py:1128
+#: src/ui/window.py:1137
 msgid "{n} dependency(ies) no longer needed:"
 msgstr "{n} nicht mehr benötigte Abhängigkeit(en):"
 

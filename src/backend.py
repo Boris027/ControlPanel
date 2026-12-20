@@ -698,6 +698,46 @@ def update_report():
     return proc.stdout.strip()
 
 
+# -------------------------------------------------------------------- drivers
+def _drivers(payload, timeout):
+    proc = run_on_host([host_python(), "-"], timeout=timeout, input=bundle("drivers.py", payload))
+    if not proc.stdout.strip():
+        raise RuntimeError(proc.stderr.strip()[-1500:] or "The graphics drivers couldn't be checked.")
+    data = json.loads(proc.stdout)
+    if isinstance(data, dict) and data.get("error"):
+        raise RuntimeError(data["error"])
+    return data
+
+
+def scan_drivers():
+    """Graphics cards, their drivers and what can be done here: {"facts", "cards", "actions", "notes"}. See drivers.py."""
+    return _drivers({"mode": "scan"}, 600)
+
+
+def preview_driver(action):
+    """What the package manager would install and remove for a driver action: {"install", "remove", "blocked", "ok", "output"}."""
+    return _drivers({"mode": "preview", "action": action}, 600)
+
+
+def open_driver_manager():
+    """Start the distribution's own driver tool (Nobara Driver Manager)."""
+    return _drivers({"mode": "manager"}, 60)
+
+
+def driver_terminal(action):
+    """Open a terminal for an action that needs typing (enrolling the key for Secure Boot)."""
+    return _drivers({"mode": "terminal", "command": action["args"]}, 60)
+
+
+def build_driver_step(action, label):
+    """The command of a driver action: its script, run with sh as administrator, its arguments as "$@"."""
+    return Step(label, elevate(["sh", "-c", action["script"], "sh", *action["args"]], action["root"]))
+
+
+def driver_needs_restart(result):
+    return result.ok
+
+
 # ------------------------------------------------------------- export / import
 def _transfer(payload, timeout):
     proc = run_on_host([host_python(), "-"], timeout=timeout, input=bundle("transfer.py", payload))

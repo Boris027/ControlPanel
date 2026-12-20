@@ -74,7 +74,7 @@ class RepairMixin:
 
     def confirm_repair(self, action):
         _id, name, verb, text = next(a for a in ACTIONS if a[0] == action)
-        dlg = Adw.AlertDialog(heading=_(name) + "?", body="\n".join([
+        dlg = Adw.AlertDialog(heading=_("{action}?").format(action=_(name)), body="\n".join([
             _(text), _("You’ll be asked for your password."), _("Don’t turn off the computer until it is finished.")]))
         dlg.add_response("cancel", _("Cancel"))
         dlg.add_response("go", _(verb))
