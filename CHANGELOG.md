@@ -1,5 +1,43 @@
 # Changelog
 
+## 2.1.0 – 2026-12-29
+### Added
+- **Free up space**, under a heading of its own (*Disk space*) below *Installed*: shows how much
+  space the trash, crash reports, the system log, thumbnails, downloaded packages, old kernels, unused dependencies and unused Flatpak runtimes take up, and
+  deletes them one by one after a confirmation that says exactly what goes. Nothing that programs need is offered, nor the data of
+  uninstalled programs, which may hold passwords or mail. The kernel that runs and the two newest always stay. A click on a row shows
+  what is in it, for example which programs crashed or where the files in the trash were. Your trash
+  on other disks gets a row of its own if there is something in it.
+- **Default Apps** (main menu): choose which program opens websites, e-mail, folders, pictures, videos, music, text, PDF
+  files and archives. Works on every desktop, with programs from packages, Flatpak and Snap.
+- **Autostart** (main menu): choose which programs start when you log in, and add scripts that run at login or at logout. What your
+  distribution starts can be switched off too, except for the parts of the desktop itself. Works on every desktop; logout scripts need
+  systemd or elogind.
+- **Health Check** (main menu): looks for full disks, failing drives, services that stopped with an error, half installed packages, programs
+  that crash repeatedly, a waiting restart and missing updates, and says what to do. It changes nothing. If DKMS failed for a kernel whose drivers your
+  distribution brings itself, it says that nothing is missing.
+- **Firmware updates** in the *Updates* section, for mainboards, disks, docks, mice… that the Linux Vendor Firmware Service knows (needs
+  `fwupd`). They are never installed automatically or from the tray icon, only from the window, which says first what to mind.
+- *Free up space* also offers old versions of Snaps, and old versions and unused packages of Nix and NixOS.
+- *System Information* has a visible **Copy System Report** button. The report no longer contains the names of the folders where your disks are.
+### Changed
+- The main menu has a new order, with *Preferences* first.
+- *Updates*, *Install programs* and *Free up space* are switched on by default. Each can be switched off in Preferences; what you chose
+  there before is kept.
+- Package files (.rpm, .deb, .flatpak, .AppImage…) open with Control Panel by default. A message says so once after the first start,
+  instead of a question. Switching it off in Preferences brings back the previous program. If you answered the question before, nothing changes.
+- *Unused dependencies* is a part of *Free up space* while that section is switched on, instead of a section of its own. Unused Flatpak
+  runtimes have their own row there; *Remove Unused Flatpak Runtimes* is gone from the main menu.
+- **Faster**: on systems with DNF the list of programs is there in about a third of the time. The packages are listed without checking the
+  signature of each one again, and DNF is only asked for unused dependencies if packages changed since the last time.
+- Every action on the system starts a little faster, because the helper scripts only load the parts they need.
+- The list of programs appears faster: icons are prepared in the background instead of holding up the window, and long lists are sorted
+  with less work.
+### Fixed
+- The tray icon's service ended with an error when logging out, if the session bus was closed first.
+- After a rescan, "Nothing installed here" or "All tidy!" could flash before the list appeared.
+- Long titles could be too wide for a narrow window in some languages.
+
 ## 2.0.0 – 2026-12-20
 ### Added
 - **Drivers** (optional, switched on in *Preferences → Show the Drivers section*, under the heading *Hardware* between *Installed*

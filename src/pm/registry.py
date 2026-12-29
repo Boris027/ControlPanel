@@ -9,6 +9,7 @@ from .brew import Brew
 from .debian import Apt
 from .devtools import Cargo, Npm, Pipx, Uv
 from .distrobox import Distrobox
+from .firmware import Firmware
 from .flatpak import Flatpak
 from .nix import Guix, Nix
 from .others import Apk, Eopkg, Portage, Slackware, Xbps
@@ -17,7 +18,7 @@ from .snap import Snap
 
 # Order = order in the sidebar: distribution packages first, then universal formats, then per-user tools.
 MANAGERS = [Dnf(), Zypper(), RpmOstree(), Apt(), Pacman(), Aur(), Apk(), Xbps(), Portage(), Eopkg(), Slackware(),
-            Flatpak(), Snap(), AppImage(), Nix(), Guix(), Brew(), Pipx(), Uv(), Cargo(), Npm(), Distrobox()]
+            Flatpak(), Snap(), AppImage(), Nix(), Guix(), Brew(), Pipx(), Uv(), Cargo(), Npm(), Distrobox(), Firmware()]
 BY_ID = {m.id: m for m in MANAGERS}
 
 

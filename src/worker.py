@@ -48,9 +48,10 @@ def check(fresh):
 
 def install(data, silent=False):
     """Install all updates in `data`, or only those that need no password.
-    Returns (number installed, error texts, restart needed)."""
+    Firmware is left for the window, which explains first what to mind. Returns (number installed, error texts, restart needed)."""
     updates = [SimpleNamespace(**u) for u in data["updates"]]
     items = backend.complete_selection(updates, updates)
+    items = [i for i in items if not backend.registry.BY_ID[i.source].by_hand]
     steps = [s for s in backend.build_update_steps(items, updates) if not silent or backend.is_silent(s)]
     results = []
     for number, step in enumerate(steps, 1):
@@ -102,7 +103,8 @@ def main(mode):
             done, problems = update_boxes()
             failed = failed + problems
         left = sum(1 for u in state.load()["updates"] if not u["protected"])
-        say("done", installed=installed, failed=failed, restart=restart, errors=data["errors"], count=left, boxes=done)
+        say("done", installed=installed, failed=failed, restart=restart, errors=data["errors"], count=left, boxes=done,
+            by_hand=sum(1 for u in state.load()["updates"] if backend.registry.BY_ID[u["source"]].by_hand))
     except Exception as exc:  # noqa: BLE001 - shown by the service
         if mode in ("auto", "boxes"):
             state.save(**{mode: time.time()})  # tell the user once, not every half hour

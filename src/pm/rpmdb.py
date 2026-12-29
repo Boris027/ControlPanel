@@ -5,6 +5,7 @@ import glob
 import json
 import os
 import re
+import subprocess
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
@@ -65,12 +66,25 @@ def launcher_owners():
 FMT = "%{NAME}\t%{ARCH}\t%{EPOCH}:%{VERSION}-%{RELEASE}\t%{SIZE}\t%{INSTALLTIME}\t%{SUMMARY}\n"
 
 
+def database_state():
+    """Changes whenever packages, or the reasons why they are installed, change. None if that can't be told."""
+    packages = [p for d in ("/usr/lib/sysimage/rpm", "/var/lib/rpm") for p in glob.glob(d + "/rpmdb.sqlite*") + glob.glob(d + "/Packages*")]
+    packages = [p for p in packages if not p.endswith("-shm")]
+    reasons = glob.glob("/usr/lib/sysimage/libdnf5/*") + glob.glob("/var/lib/dnf/history.sqlite*") + ["/etc/dnf/dnf.conf"]
+    try:
+        found = [(p, os.stat(p)) for p in sorted(packages + reasons) if os.path.exists(p)]
+    except OSError:
+        return None
+    return [[p, s.st_mtime_ns, s.st_size] for p, s in found] if packages else None
+
+
 def rpm_items(source, only=None):
     """Inventory of the RPM database. `only` limits it to a set of package names."""
     owners = launcher_owners()
     protected = protected_rpms()
     items = []
-    cmd = ["rpm", "-qa", "--qf", FMT] if not only else ["rpm", "-q", "--qf", FMT, *sorted(only)]
+    # Checking the signature of every installed package again would take most of the time, and a list doesn't need it.
+    cmd = ["rpm", *(["-q", *sorted(only)] if only else ["-qa"]), "--nosignature", "--nodigest", "--qf", FMT]
     for line in run(cmd).splitlines():
         cols = line.split("\t")
         if len(cols) < 6 or cols[0] == "gpg-pubkey":
@@ -204,10 +218,20 @@ class Dnf(RpmBase):
         return items
 
     _unneeded_names = None
+    known = None  # {"state": database_state(), "names"} of an earlier scan
 
-    @staticmethod
-    def _unneeded():
-        return run(["dnf", "repoquery", "--unneeded", "--queryformat", "%{name}.%{arch}\\n"], timeout=180).split()
+    def _unneeded(self):
+        state = database_state()
+        if state and isinstance(self.known, dict) and self.known.get("state") == state:
+            return self.known["names"]
+        self.known = None
+        try:
+            names = query(["dnf", "-q", "repoquery", "--unneeded", "--queryformat", "%{name}.%{arch}\\n"], timeout=180).split()
+        except (OSError, RuntimeError, subprocess.TimeoutExpired):
+            return []
+        if state and state == database_state():
+            self.known = {"state": state, "names": names}
+        return names
 
     updates = updates_os = True
     update_cmd = ("dnf", "upgrade", "-y")
@@ -469,7 +493,7 @@ class RpmOstree(Manager):
         return not system.get("layering_locked")
 
     def search(self, words, system):
-        base = set(run(["rpm", "-qa", "--qf", "%{NAME}\\n"]).split())
+        base = set(run(["rpm", "-qa", "--nosignature", "--nodigest", "--qf", "%{NAME}\\n"]).split())
         found = []
         tool = which("dnf5", "dnf")
         if tool:

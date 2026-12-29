@@ -111,6 +111,10 @@ def ngettext(one, other, n):
 
 
 # ------------------------------------------------------------------ settings
+# What is switched on until the user changes it. Every part of the app reads the settings with load_settings().
+DEFAULTS = {"updates": True, "install": True, "space": True}
+
+
 def settings_path():
     return os.path.join(GLib.get_user_config_dir(), "controlpanel", "settings.json")
 
@@ -119,9 +123,9 @@ def load_settings():
     try:
         with open(settings_path(), encoding="utf-8") as f:
             data = json.load(f)
-            return data if isinstance(data, dict) else {}
     except (OSError, ValueError):
-        return {}
+        data = None
+    return dict(DEFAULTS, **data) if isinstance(data, dict) else dict(DEFAULTS)
 
 
 def save_settings(data):

@@ -148,16 +148,24 @@ def sections(info, monitors):
 
 
 def report(info, monitors):
-    """Plain text for a forum post or bug report. Leaves out the computer's name."""
+    """Plain text for a forum post or bug report. Leaves out the names that the user chose: of the computer and of their folders."""
     lines = []
     for _icon, _colour, caption, title, rows, bars in sections(info, monitors):
         lines += ["", f"{caption}: {title}"]
         lines += [f"  {k}: {v}" for k, v in rows if k != _("Computer name")]
-        lines += [f"  {k}: {v}" for k, v, _fraction in bars or []]
+        lines += [f"  {public_folder(k)}: {v}" for k, v, _fraction in bars or []]
     lines += ["", _("Drivers") + ":"]
     lines += [f"  {_(DEVICE_KINDS[d['kind']][1])}: {join(d['vendor'], d['name'], sep=' ')} – {driver_text(d)[0]}"
               for d in sorted_devices(info)]
     return "\n".join(lines).strip()
+
+
+def public_folder(path):
+    """Where a file system is mounted, without names that may say who the user is: /run/media/anna/Photos → /run/media/…"""
+    for top in ("/run/media", "/media", "/mnt", "/home", "/var/home"):
+        if path.startswith(top + "/"):
+            return top + "/…"
+    return path
 
 
 def sorted_devices(info):
@@ -275,8 +283,10 @@ class SystemWindow(Adw.Window):
         header = Adw.HeaderBar()
         self.refresh_btn = Gtk.Button(icon_name="view-refresh-symbolic", tooltip_text=_("Refresh"))
         self.refresh_btn.connect("clicked", lambda *_a: self.load())
-        self.copy_btn = Gtk.Button(icon_name="edit-copy-symbolic", sensitive=False,
-                                   tooltip_text=_("Copy as text, for example to ask for help"))
+        self.copy_btn = Gtk.Button(sensitive=False, tooltip_text=_("Copy as text, for example to ask for help. "
+                                                                   "The names of your computer and your folders are left out."),
+                                   child=Adw.ButtonContent(icon_name="edit-copy-symbolic", label=_("Copy System Report"),
+                                                           can_shrink=True))
         self.copy_btn.connect("clicked", lambda *_a: self.copy())
         header.pack_start(self.refresh_btn)
         header.pack_end(self.copy_btn)
@@ -487,7 +497,7 @@ class SystemWindow(Adw.Window):
 
     def copy(self):
         self.get_clipboard().set(report(self.info, connected_monitors()))
-        self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Copied")))
+        self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("System report copied. Paste it where you ask for help.")))
 
 
 def open_window(parent):

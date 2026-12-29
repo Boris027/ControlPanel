@@ -695,7 +695,7 @@ class PackageMixin:
         exchange.in_background(lambda: backend.file_types("status"), known)
         return group
 
-    def set_file_types(self, on):
+    def set_file_types(self, on, then=None):
         data = load_settings()
         previous = data.get("file_types")
 
@@ -705,29 +705,22 @@ class PackageMixin:
             else:
                 # What opened them before, so that it can be put back.
                 save_settings(dict(load_settings(), file_types=state["previous"] if on else {}))
+                if then:
+                    then()
 
         exchange.in_background(lambda: backend.file_types("on" if on else "off", previous if isinstance(previous, dict) else {}), done)
 
-    def offer_file_types(self):
-        """Ask once, after the first scan, if package files should be opened with this app."""
-        if "file_types" in load_settings() or self._package_dialog is not None or self._waiting_files:
+    def use_file_types_once(self):
+        """After the very first scan: package files are opened with this app, until that is switched off in Preferences."""
+        if "file_types" in load_settings():
             return
 
         def known(state, _err):
-            if not state or not state["available"] or "file_types" in load_settings() or self.get_visible_dialog():
+            if not state or not state["available"] or "file_types" in load_settings():
                 return
             save_settings(dict(load_settings(), file_types={}))
-            if state["on"]:
-                return
-            dlg = Adw.AlertDialog(heading=_("Open package files with Control Panel?"), body=_(
-                "When you open an .rpm, .deb, .flatpak, .AppImage or another package, you see here what it needs and can install "
-                "it without any commands. You can change this in Preferences."))
-            dlg.add_response("no", _("Not Now"))
-            dlg.add_response("yes", _("Use Control Panel"))
-            dlg.set_response_appearance("yes", Adw.ResponseAppearance.SUGGESTED)
-            dlg.set_default_response("yes")
-            dlg.set_close_response("no")
-            dlg.connect("response", lambda _d, r: self.set_file_types(True) if r == "yes" else None)
-            dlg.present(self)
+            if not state["on"]:
+                self.set_file_types(True, lambda: self.toasts.add_toast(Adw.Toast(use_markup=False, timeout=8, title=_(
+                    "Package files now open with Control Panel. You can change this in Preferences."))))
 
         exchange.in_background(lambda: backend.file_types("status"), known)

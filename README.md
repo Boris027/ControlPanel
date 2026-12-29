@@ -14,9 +14,15 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
 - **Preview before removing**: see which other packages would go with it (RPM, Zypper, APT, Pacman, APK).
 - **Clean up**: optionally delete a program's leftover settings and data, folder by folder; remove unused
   dependencies and Flatpak runtimes in one click.
+- **Free up space**: see how much the trash, crash reports, system log, thumbnails, downloaded
+  packages, old kernels, old Snap and Nix versions and unused dependencies take up, look inside each of them, and delete what you don't need. Settings and data of programs are never touched.
 - **Export and import**: save your programs, optionally with their data, into one `.cpbackup` file and bring them
   back on a new machine or after a reinstall.
-- **Open package files**: double-click an .rpm, .deb, .flatpak, .AppImage… to see what it needs and install it.
+- **Open package files**: double-click an .rpm, .deb, .flatpak, .AppImage… to see what it needs and install it. On by default; Preferences
+  gives the files back to the previous program.
+- **Default apps** (in the main menu): choose your web browser, e-mail program, file manager, picture viewer, video player and more in one place.
+- **Autostart** (in the main menu): choose which programs start when you log in, and add your own login and logout scripts.
+- **Health check** (in the main menu): full disks, failing drives, failed services, broken packages, repeated crashes and waiting restarts, with advice.
 - **Install .deb files on Fedora and .rpm files on Debian/Ubuntu**: they are converted with alien, checked against your system and
   installed with one click. Their install scripts only run if you allow them after reading them, and any .deb/.rpm can be converted and
   saved for another computer. Packages for other distributions (Arch, Alpine…) are refused, with a search for the right one.
@@ -28,7 +34,7 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
   uninstall or switch NVIDIA's driver (open or proprietary kernel module) with your distribution's own packages, after a dry run
   shows what will change and checks of the kernel and Secure Boot. AMD and Intel drivers are part of the kernel and are never removed.
   On Nobara, its own Driver Manager is used.
-- **Update** (optional, switched on in Preferences): see the available updates of your system and programs, and
+- **Update**: see the available updates of your system and programs, and
   install all of them or just the ones you pick. Checked daily, weekly, monthly or only when you ask.
 - **Update by itself** (optional): install everything that needs no password in the background, and get a notification about the rest.
 - **Distrobox** (optional, switched on in Preferences): run Ubuntu, Debian, Arch, Fedora and others inside your system, each in its own
@@ -36,7 +42,7 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
   Create, update, open a terminal or the folder, delete the data, uninstall. Distrobox is included; only Podman (or Docker) has to
   be on your system.
 - **Tray icon** (optional): check for updates and install them without opening the window. Uses little memory.
-- **Install** (optional, switched on in Preferences): search everything your package managers offer, filter by RPM,
+- **Install**: search everything your package managers offer, filter by RPM,
   Flatpak, Snap, AUR… and install with one click. Or discover popular and new ones on Flathub, page by page. Only programs made for your system are shown.
 - **Know your computer**: a *System Information* window with your operating system, processor, graphics, memory,
   motherboard, displays, storage, network and drivers, plus live load and temperatures.
@@ -50,7 +56,7 @@ Built with GTK 4 and libadwaita, packaged as a Flatpak.
 Download `ControlPanel-<version>-x86_64.flatpak` from the Releases page, then:
 
 ```sh
-flatpak install --user ControlPanel-2.0.0-x86_64.flatpak
+flatpak install --user ControlPanel-2.1.0-x86_64.flatpak
 flatpak run dev.controlpanel.Programs
 ```
 
@@ -70,8 +76,8 @@ distributions; on Debian/Ubuntu: `python3-gi gir1.2-gtk-4.0 gir1.2-adw-1`; on Ar
 
 ## Updates
 
-Switch on *Show the Updates section* in Preferences; it is only available if the app can update the operating system it
-detected (those in this table). The sidebar then also has an *Updates* part. Below the switch you choose how often to look for them.
+The section is on by default and can be switched off with *Show the Updates section* in Preferences. It is only available if the app can update the operating system it
+detected (those in this table). Below the switch you choose how often to look for them.
 
 | System | How it updates | Pick single updates? |
 |---|---|---|
@@ -83,16 +89,17 @@ detected (those in this table). The sidebar then also has an *Updates* part. Bel
 | openSUSE Leap · Tumbleweed · MicroOS | `zypper update` · `zypper dist-upgrade` · `transactional-update dup` | Leap only |
 | Alpine · Void · Gentoo · Solus | `apk` · `xbps-install` · `emerge` · `eopkg` | no |
 | Flatpak, Snap, Homebrew, NPM (any distribution) | their own update command | yes |
+| Firmware (any distribution with `fwupd`) | `fwupdmgr update`, only from the window | yes |
 
 AUR updates are listed, but have to be installed in a terminal. Not covered: Slackware, AppImage, Nix, Guix, pipx, uv,
-Cargo, SteamOS system updates, firmware, and upgrades to a new release of your distribution. Distrobox containers are updated in their own section.
+Cargo, SteamOS system updates, and upgrades to a new release of your distribution. Distrobox containers are updated in their own section.
 
 **Automatic updates** (*Install updates automatically*) cover what needs no password: usually Flatpak, Homebrew, per-user NPM and the
 Distrobox boxes. System packages always need your password, so you are notified instead.
 
 ## Installing new programs
 
-Switch on *Show the Install section* in Preferences. A search asks every source below that exists on your system:
+On by default; *Show the Install section* in Preferences switches it off. A search asks every source below that exists on your system:
 
 | System | Searches | Installs with |
 |---|---|---|
@@ -179,6 +186,9 @@ python3 tests/test_packages.py
 python3 tests/test_convert.py
 python3 tests/test_boxes.py
 python3 tests/test_drivers.py
+python3 tests/test_space.py
+python3 tests/test_autostart.py
+python3 tests/test_health.py
 ```
 
 They need neither a display nor a real package manager (sample output and temporary folders) and change nothing on your system.

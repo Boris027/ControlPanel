@@ -14,251 +14,251 @@ msgstr "Usa solo lettere, cifre, «-», «_» e «.», e inizia con una lettera 
 msgid "There already is a box with this name."
 msgstr "Esiste già un box con questo nome."
 
-#: src/drivers.py:501
+#: src/drivers.py:508
 msgid "Secure Boot is on. The driver’s kernel module is signed with a key of this computer, which Secure Boot has to learn once: afterwards, “Enroll the key for Secure Boot” appears here."
 msgstr "L’avvio protetto è attivo. Il modulo del kernel del driver viene firmato con una chiave di questo computer, che l’avvio protetto deve imparare una volta: dopo apparirà qui “Registra la chiave per l’avvio protetto”."
 
-#: src/drivers.py:503
+#: src/drivers.py:510
 msgid "This card shows your screen. If something goes wrong, the screen may stay black until you choose an older kernel or the recovery mode when the computer starts."
 msgstr "Questa scheda mostra il tuo schermo. Se qualcosa va storto, lo schermo può restare nero finché non scegli un kernel precedente o la modalità di ripristino all’avvio del computer."
 
-#: src/drivers.py:389
+#: src/drivers.py:396
 msgid "No driver is in use"
 msgstr "Nessun driver in uso"
 
-#: src/drivers.py:540
+#: src/drivers.py:547
 msgid "Uninstall NVIDIA’s driver"
 msgstr "Disinstalla il driver NVIDIA"
 
-#: src/drivers.py:541
+#: src/drivers.py:548
 msgid "After a restart, the open-source driver Nouveau, which is part of the kernel, takes over. It is fine for the desktop, but much slower in games."
 msgstr "Dopo un riavvio subentra il driver open source Nouveau, che fa parte del kernel. Va bene per il desktop, ma è molto più lento nei giochi."
 
-#: src/drivers.py:369
+#: src/drivers.py:376
 msgid "Reserved for virtual machines"
 msgstr "Riservata alle macchine virtuali"
 
-#: src/drivers.py:375
+#: src/drivers.py:382
 msgid "Working"
 msgstr "Funziona"
 
-#: src/drivers.py:382
+#: src/drivers.py:389
 msgid "NVIDIA’s driver is installed: restart to use it"
 msgstr "Il driver NVIDIA è installato: riavvia per usarlo"
 
-#: src/drivers.py:384
+#: src/drivers.py:391
 msgid "NVIDIA’s driver is installed, but its kernel module isn’t built for this kernel"
 msgstr "Il driver NVIDIA è installato, ma il suo modulo del kernel non è compilato per questo kernel"
 
-#: src/drivers.py:388
+#: src/drivers.py:395
 msgid "No driver is in use: the open-source driver is switched off"
 msgstr "Nessun driver in uso: il driver open source è disattivato"
 
-#: src/drivers.py:416
+#: src/drivers.py:423
 msgid "Open source, with Mesa"
 msgstr "Open source, con Mesa"
 
-#: src/drivers.py:417
+#: src/drivers.py:424
 msgid "Part of the Linux kernel"
 msgstr "Parte del kernel Linux"
 
-#: src/drivers.py:371
+#: src/drivers.py:378
 msgid "No driver is in use. Its firmware may be missing"
 msgstr "Nessun driver in uso. Potrebbe mancare il suo firmware"
 
-#: src/drivers.py:374
+#: src/drivers.py:381
 msgid "Restart to use version {version}"
 msgstr "Riavvia per usare la versione {version}"
 
-#: src/drivers.py:378
+#: src/drivers.py:385
 msgid "NVIDIA’s driver isn’t loaded: its kernel module isn’t signed for Secure Boot"
 msgstr "Il driver NVIDIA non è caricato: il suo modulo del kernel non è firmato per l’avvio protetto"
 
-#: src/drivers.py:380
+#: src/drivers.py:387
 msgid "NVIDIA’s driver is installed: restart to use it. If it still isn’t used, Secure Boot doesn’t know its key yet"
 msgstr "Il driver NVIDIA è installato: riavvia per usarlo. Se non viene ancora usato, l’avvio protetto non conosce ancora la sua chiave"
 
-#: src/drivers.py:407
+#: src/drivers.py:414
 msgid "Installed by Nobara ({branch} drivers)"
 msgstr "Installato da Nobara (driver {branch})"
 
-#: src/drivers.py:407
+#: src/drivers.py:414
 msgid "Installed by Nobara"
 msgstr "Installato da Nobara"
 
-#: src/drivers.py:409
+#: src/drivers.py:416
 msgid "Installed with NVIDIA’s own installer"
 msgstr "Installato con l’installer di NVIDIA"
 
-#: src/drivers.py:444
+#: src/drivers.py:451
 msgid "The kernel that runs now was replaced by an update. Restart the computer before you change drivers."
 msgstr "Il kernel in esecuzione è stato sostituito da un aggiornamento. Riavvia il computer prima di cambiare i driver."
 
-#: src/drivers.py:456
+#: src/drivers.py:463
 msgid "NVIDIA’s driver was installed with NVIDIA’s own installer. Control Panel doesn’t change it, so that packages don’t get mixed with it. Run “sudo nvidia-uninstall” first to use the driver of your distribution."
 msgstr "Il driver NVIDIA è stato installato con l’installer di NVIDIA. Pannello di controllo non lo modifica, per non mescolarlo con i pacchetti. Esegui prima “sudo nvidia-uninstall” per usare il driver della tua distribuzione."
 
-#: src/drivers.py:460
+#: src/drivers.py:467
 msgid "Drivers are part of the image of this system. Use its own way to get them: on Bazzite and other Universal Blue systems an image with NVIDIA’s driver, on Fedora Atomic RPM Fusion with rpm-ostree."
 msgstr "I driver fanno parte dell’immagine di questo sistema. Usa il suo metodo per ottenerli: su Bazzite e sugli altri sistemi Universal Blue un’immagine con il driver NVIDIA, su Fedora Atomic RPM Fusion con rpm-ostree."
 
-#: src/drivers.py:465
+#: src/drivers.py:472
 msgid "This NVIDIA card is too old for NVIDIA’s current drivers. The open-source driver Nouveau, which is part of the kernel, is the one that works with it."
 msgstr "Questa scheda NVIDIA è troppo vecchia per i driver NVIDIA attuali. Con essa funziona il driver open source Nouveau, che fa parte del kernel."
 
-#: src/drivers.py:469
+#: src/drivers.py:476
 msgid "Arch’s NVIDIA driver no longer supports this card. The 580 series, the last one for it, is in the AUR as nvidia-580xx-dkms."
 msgstr "Il driver NVIDIA di Arch non supporta più questa scheda. La serie 580, l’ultima per essa, è nell’AUR come nvidia-580xx-dkms."
 
-#: src/drivers.py:480
+#: src/drivers.py:487
 msgid "Add NVIDIA’s repository for openSUSE first, in YaST or with the package openSUSE-repos-…-NVIDIA."
 msgstr "Aggiungi prima il repository NVIDIA per openSUSE, in YaST o con il pacchetto openSUSE-repos-…-NVIDIA."
 
-#: src/drivers.py:563
+#: src/drivers.py:570
 msgid "Enroll the key for Secure Boot"
 msgstr "Registra la chiave per l’avvio protetto"
 
-#: src/drivers.py:564
+#: src/drivers.py:571
 msgid "Secure Boot only loads kernel modules whose key it knows. A terminal opens: choose a password there. When the computer restarts, choose “Enroll MOK” on the blue screen and type the same password."
 msgstr "L’avvio protetto carica solo moduli del kernel di cui conosce la chiave. Si apre un terminale: scegli lì una password. Al riavvio del computer, scegli “Enroll MOK” nella schermata blu e digita la stessa password."
 
-#: src/drivers.py:581
+#: src/drivers.py:588
 msgid "Add Vulkan support"
 msgstr "Aggiungi il supporto Vulkan"
 
-#: src/drivers.py:582
+#: src/drivers.py:589
 msgid "Games and many programs draw with Vulkan. Its driver for this card is part of Mesa, and it isn’t installed."
 msgstr "I giochi e molti programmi disegnano con Vulkan. Il suo driver per questa scheda fa parte di Mesa e non è installato."
 
-#: src/drivers.py:601
+#: src/drivers.py:608
 msgid "Open Nobara Driver Manager"
 msgstr "Apri Nobara Driver Manager"
 
-#: src/drivers.py:602
+#: src/drivers.py:609
 msgid "Nobara has its own NVIDIA drivers, signed for Secure Boot, in its own repositories. Install them, switch between Production and New Feature or remove them with Nobara Driver Manager, so that nothing gets installed twice. Their updates come with the system’s updates."
 msgstr "Nobara ha i propri driver NVIDIA, firmati per l’avvio protetto, nei propri repository. Installali, passa tra Production e New Feature o rimuovili con Nobara Driver Manager, così niente viene installato due volte. I loro aggiornamenti arrivano con quelli del sistema."
 
-#: src/drivers.py:613
+#: src/drivers.py:620
 msgid "Switch to NVIDIA’s open kernel module"
 msgstr "Passa al modulo del kernel aperto di NVIDIA"
 
-#: src/drivers.py:614
+#: src/drivers.py:621
 msgid "NVIDIA recommends its open kernel module for this card. Only the part in the kernel changes, the rest of the driver stays the same."
 msgstr "NVIDIA consiglia il suo modulo del kernel aperto per questa scheda. Cambia solo la parte nel kernel, il resto del driver resta uguale."
 
-#: src/drivers.py:616
+#: src/drivers.py:623
 msgid "Switch to NVIDIA’s proprietary kernel module"
 msgstr "Passa al modulo del kernel proprietario di NVIDIA"
 
-#: src/drivers.py:617
+#: src/drivers.py:624
 msgid "The older kernel module that isn’t open source. Only needed if something doesn’t work with the open one."
 msgstr "Il modulo del kernel più vecchio, che non è open source. Serve solo se qualcosa non funziona con quello aperto."
 
-#: src/drivers.py:655
+#: src/drivers.py:662
 msgid "Build the kernel module"
 msgstr "Compila il modulo del kernel"
 
-#: src/drivers.py:656
+#: src/drivers.py:663
 msgid "The driver is installed, but its kernel module isn’t built for the kernel that runs now."
 msgstr "Il driver è installato, ma il suo modulo del kernel non è compilato per il kernel in esecuzione."
 
-#: src/drivers.py:687
+#: src/drivers.py:694
 msgid "Install NVIDIA’s driver"
 msgstr "Installa il driver NVIDIA"
 
-#: src/drivers.py:688
+#: src/drivers.py:695
 msgid "The driver that Ubuntu recommends for this card ({package}), with kernel modules that are signed for Secure Boot."
 msgstr "Il driver che Ubuntu consiglia per questa scheda ({package}), con moduli del kernel firmati per l’avvio protetto."
 
-#: src/drivers.py:403
+#: src/drivers.py:410
 msgid "NVIDIA’s open kernel module"
 msgstr "Modulo del kernel aperto di NVIDIA"
 
-#: src/drivers.py:403
+#: src/drivers.py:410
 msgid "NVIDIA’s proprietary kernel module"
 msgstr "Modulo del kernel proprietario di NVIDIA"
 
-#: src/drivers.py:411
+#: src/drivers.py:418
 msgid "Installed from RPM Fusion"
 msgstr "Installato da RPM Fusion"
 
-#: src/drivers.py:413
+#: src/drivers.py:420
 msgid "Installed from the repositories of {distro}"
 msgstr "Installato dai repository di {distro}"
 
-#: src/drivers.py:446
+#: src/drivers.py:453
 msgid "A newer kernel is installed. Restart into it before you install or change a driver, so that the driver is built for the kernel that runs."
 msgstr "È installato un kernel più recente. Riavvia con esso prima di installare o cambiare un driver, così il driver viene compilato per il kernel in esecuzione."
 
-#: src/drivers.py:450
+#: src/drivers.py:457
 msgid "RPM Fusion’s NVIDIA driver (akmod-nvidia) is installed next to Nobara’s. The two get in each other’s way: remove akmod-nvidia, and keep Nobara’s driver."
 msgstr "Il driver NVIDIA di RPM Fusion (akmod-nvidia) è installato accanto a quello di Nobara. I due si ostacolano: rimuovi akmod-nvidia e tieni il driver di Nobara."
 
-#: src/drivers.py:453
+#: src/drivers.py:460
 msgid "Nobara’s drivers are installed with Nobara Driver Manager, which isn’t installed. Install the package nobara-driver-manager to get it."
 msgstr "I driver di Nobara si installano con Nobara Driver Manager, che non è installato. Installa il pacchetto nobara-driver-manager per averlo."
 
-#: src/drivers.py:463
+#: src/drivers.py:470
 msgid "Control Panel shows the drivers of this distribution, but doesn’t install them. Use its own tools for that."
 msgstr "Pannello di controllo mostra i driver di questa distribuzione, ma non li installa. Usa i suoi strumenti per farlo."
 
-#: src/drivers.py:473
+#: src/drivers.py:480
 msgid "NVIDIA’s driver is in Debian’s non-free component, which isn’t switched on. Add “contrib non-free non-free-firmware” to your software sources, then reload them."
 msgstr "Il driver NVIDIA è nel componente non-free di Debian, che non è attivo. Aggiungi “contrib non-free non-free-firmware” alle tue sorgenti software, poi ricaricale."
 
-#: src/drivers.py:590
+#: src/drivers.py:597
 msgid "Install the firmware"
 msgstr "Installa il firmware"
 
-#: src/drivers.py:591
+#: src/drivers.py:598
 msgid "The card has no driver in use. Its driver is part of the kernel, but it needs firmware files."
 msgstr "La scheda non ha nessun driver in uso. Il suo driver fa parte del kernel, ma ha bisogno di file firmware."
 
-#: src/drivers.py:637
+#: src/drivers.py:644
 msgid "NVIDIA’s driver from RPM Fusion, with CUDA. Its kernel module is built for your kernel now, which takes a few minutes."
 msgstr "Il driver NVIDIA di RPM Fusion, con CUDA. Il suo modulo del kernel viene compilato ora per il tuo kernel, il che richiede qualche minuto."
 
-#: src/drivers.py:643
+#: src/drivers.py:650
 msgid "Fedora has NVIDIA’s driver in a repository of RPM Fusion that is switched off. It is switched on, then the driver is installed and its kernel module is built for your kernel, which takes a few minutes."
 msgstr "Fedora ha il driver NVIDIA in un repository di RPM Fusion che è disattivato. Viene attivato, poi il driver viene installato e il suo modulo del kernel compilato per il tuo kernel, il che richiede qualche minuto."
 
-#: src/drivers.py:647
+#: src/drivers.py:654
 msgid "NVIDIA’s driver for Fedora is in RPM Fusion, the repository that Fedora points to for it. It is added, then the driver is installed and its kernel module is built for your kernel, which takes a few minutes."
 msgstr "Il driver NVIDIA per Fedora è in RPM Fusion, il repository che Fedora indica per questo. Viene aggiunto, poi il driver viene installato e il suo modulo del kernel compilato per il tuo kernel, il che richiede qualche minuto."
 
-#: src/drivers.py:699
+#: src/drivers.py:706
 msgid "Switch to {package}"
 msgstr "Passa a {package}"
 
-#: src/drivers.py:700
+#: src/drivers.py:707
 msgid "The driver version that Ubuntu recommends for this card now."
 msgstr "La versione del driver che Ubuntu consiglia ora per questa scheda."
 
-#: src/drivers.py:720
+#: src/drivers.py:727
 msgid "NVIDIA’s driver from Debian’s non-free component. Its kernel module is built for your kernel with DKMS, which takes a few minutes."
 msgstr "Il driver NVIDIA del componente non-free di Debian. Il suo modulo del kernel viene compilato per il tuo kernel con DKMS, il che richiede qualche minuto."
 
-#: src/drivers.py:747
+#: src/drivers.py:754
 msgid "NVIDIA’s driver from Arch’s repositories. Its kernel module is built with DKMS for every installed kernel, which takes a few minutes."
 msgstr "Il driver NVIDIA dai repository di Arch. Il suo modulo del kernel viene compilato con DKMS per ogni kernel installato, il che richiede qualche minuto."
 
-#: src/drivers.py:773
+#: src/drivers.py:780
 msgid "openSUSE installs the packages of NVIDIA’s repository that fit this card."
 msgstr "openSUSE installa i pacchetti del repository NVIDIA adatti a questa scheda."
 
-#: src/drivers.py:800
+#: src/drivers.py:807
 msgid "NVIDIA’s driver from Void’s non-free repository."
 msgstr "Il driver NVIDIA dal repository non-free di Void."
 
-#: src/drivers.py:476
+#: src/drivers.py:483
 msgid "The kernel headers for the kernel that runs aren’t available, so the driver can’t be built. Update the system and restart first."
 msgstr "Gli header del kernel in esecuzione non sono disponibili, quindi il driver non può essere compilato. Aggiorna prima il sistema e riavvia."
 
-#: src/drivers.py:779
+#: src/drivers.py:786
 msgid "NVIDIA’s repository is added with openSUSE’s own package for it, then the packages of it that fit this card are installed."
 msgstr "Il repository NVIDIA viene aggiunto con il pacchetto di openSUSE apposito, poi vengono installati i suoi pacchetti adatti a questa scheda."
 
-#: src/drivers.py:804
+#: src/drivers.py:811
 msgid "Void’s non-free repository is switched on, then NVIDIA’s driver is installed from it."
 msgstr "Il repository non-free di Void viene attivato, poi il driver NVIDIA viene installato da lì."
 
@@ -322,6 +322,14 @@ msgstr "Il contenitore e tutto ciò che contiene vengono eliminati. La tua carte
 msgid "Distrobox containers. Uninstalling one deletes the container."
 msgstr "Contenitori Distrobox. Disinstallandone uno si elimina il contenitore."
 
+#: src/pm/firmware.py:11
+msgid "Firmware"
+msgstr "Firmware"
+
+#: src/pm/firmware.py:20
+msgid "Firmware runs inside your devices. Connect a laptop to its charger, and never switch the computer off meanwhile, also not during the restart. If your disk is encrypted, have your recovery key at hand."
+msgstr "Il firmware funziona all’interno dei dispositivi. Collega il portatile al caricatore e non spegnere mai il computer nel frattempo, nemmeno durante il riavvio. Se il disco è cifrato, tieni a portata di mano la chiave di ripristino."
+
 #: src/pm/flatpak.py:220
 msgid "Most installed"
 msgstr "Più installati"
@@ -374,23 +382,23 @@ msgstr "Pacchetti Slackware"
 msgid "Slackware doesn’t install the other packages this one may need."
 msgstr "Slackware non installa gli altri pacchetti di cui questo può aver bisogno."
 
-#: src/pm/rpmdb.py:184
+#: src/pm/rpmdb.py:198
 msgid "RPM apps"
 msgstr "App RPM"
 
-#: src/pm/rpmdb.py:460
+#: src/pm/rpmdb.py:484
 msgid "Layered packages are removed in a new deployment; the change applies after a reboot."
 msgstr "I pacchetti aggiunti vengono rimossi in un nuovo deployment; la modifica ha effetto dopo il riavvio."
 
-#: src/pm/rpmdb.py:461
+#: src/pm/rpmdb.py:485
 msgid "Packages layered on top of the base image. Reboot to apply changes."
 msgstr "Pacchetti aggiunti all’immagine di base. Riavvia per applicare le modifiche."
 
-#: src/pm/rpmdb.py:466
+#: src/pm/rpmdb.py:490
 msgid "The package is added to the next version of your system image. You can use it after a restart."
 msgstr "Il pacchetto viene aggiunto alla prossima versione dell’immagine di sistema. Potrai usarlo dopo un riavvio."
 
-#: src/pm/rpmdb.py:503
+#: src/pm/rpmdb.py:527
 msgid "The whole system image is updated at once, next to the running one. It is used after a restart, and the previous version stays available in the boot menu."
 msgstr "L’intera immagine di sistema viene aggiornata in una volta, accanto a quella in uso. Sarà usata dopo un riavvio e la versione precedente resta disponibile nel menu di avvio."
 
@@ -398,107 +406,115 @@ msgstr "L’intera immagine di sistema viene aggiornata in una volta, accanto a 
 msgid "Featured snaps"
 msgstr "Snap in evidenza"
 
-#: src/service.py:78
+#: src/service.py:84
 msgid "Looking for updates…"
 msgstr "Ricerca di aggiornamenti…"
 
-#: src/service.py:80
+#: src/service.py:86
 msgid "Restart your computer to finish updating."
 msgstr "Riavvia il computer per completare l’aggiornamento."
 
-#: src/service.py:85
+#: src/service.py:91
 msgid "Couldn’t check for updates"
 msgstr "Impossibile cercare aggiornamenti"
 
-#: src/service.py:86
+#: src/service.py:92
 msgid "Everything is up to date"
 msgstr "Tutto è aggiornato"
 
-#: src/service.py:86
+#: src/service.py:92
 msgid "Not checked for updates yet"
 msgstr "Aggiornamenti non ancora cercati"
 
-#: src/service.py:92
+#: src/service.py:178
+msgid "Firmware is only updated from the window. Click to see it."
+msgstr "Il firmware si aggiorna solo dalla finestra. Fai clic per vederlo."
+
+#: src/service.py:98
 msgid "Open Control Panel"
 msgstr "Apri il Pannello di controllo"
 
-#: src/service.py:101
+#: src/service.py:107
 msgid "Quit"
 msgstr "Esci"
 
-#: src/service.py:83
+#: src/service.py:89
 msgid "{n} update available"
 msgstr "{n} aggiornamento disponibile"
 
-#: src/service.py:83
+#: src/service.py:89
 msgid "{n} updates available"
 msgstr "{n} aggiornamenti disponibili"
 
-#: src/service.py:98
+#: src/service.py:104
 msgid "Check for Updates"
 msgstr "Cerca aggiornamenti"
 
-#: src/service.py:99
+#: src/service.py:105
 msgid "Update Everything"
 msgstr "Aggiorna tutto"
 
-#: src/service.py:175
+#: src/service.py:182
 msgid "Not now"
 msgstr "Non ora"
 
-#: src/service.py:175
+#: src/service.py:182
 msgid "Control Panel is installing or removing something. Try again when it is finished."
 msgstr "Il Pannello di controllo sta installando o rimuovendo qualcosa. Riprova quando ha finito."
 
-#: src/service.py:226
+#: src/service.py:235
 msgid "Open"
 msgstr "Apri"
 
-#: src/service.py:238
+#: src/service.py:247
 msgid "Installing programs"
 msgstr "Installazione di programmi"
 
-#: src/service.py:76
+#: src/service.py:82
 msgid "Updating {label}…"
 msgstr "Aggiornamento di {label}…"
 
-#: src/service.py:178
+#: src/service.py:185
 msgid "This system can’t be updated from Control Panel."
 msgstr "Questo sistema non può essere aggiornato dal Pannello di controllo."
 
-#: src/service.py:181
+#: src/service.py:188
 msgid "Some boxes couldn’t be updated"
 msgstr "Non è stato possibile aggiornare alcuni box"
 
-#: src/service.py:185
+#: src/service.py:192
 msgid "Some updates couldn’t be installed"
 msgstr "Alcuni aggiornamenti non sono stati installati"
 
-#: src/service.py:199
+#: src/service.py:208
 msgid "Click to see them, or choose “Update Everything” in the tray menu."
 msgstr "Fai clic per vederli o scegli “Aggiorna tutto” nel menu dell’icona."
 
-#: src/service.py:194
-msgid "Your boxes were updated too."
-msgstr "Anche i tuoi box sono stati aggiornati."
+#: src/service.py:201
+msgid "Firmware updates available"
+msgstr "Aggiornamenti firmware disponibili"
 
-#: src/service.py:196
+#: src/service.py:213
 msgid "No updates were found."
 msgstr "Nessun aggiornamento trovato."
 
-#: src/service.py:188
+#: src/service.py:195
 msgid "Installed {n} update"
 msgstr "{n} aggiornamento installato"
 
-#: src/service.py:188
+#: src/service.py:195
 msgid "Installed {n} updates"
 msgstr "{n} aggiornamenti installati"
 
-#: src/service.py:190
+#: src/service.py:203
+msgid "Your boxes were updated too."
+msgstr "Anche i tuoi box sono stati aggiornati."
+
+#: src/service.py:197
 msgid "{n} more needs your password. Click to see it."
 msgstr "Un altro richiede la tua password ({n}). Fai clic per vederlo."
 
-#: src/service.py:190
+#: src/service.py:197
 msgid "{n} more need your password. Click to see them."
 msgstr "Altri {n} richiedono la tua password. Fai clic per vederli."
 
@@ -517,6 +533,90 @@ msgstr "Una volta al mese"
 #: src/state.py:19
 msgid "Only when I ask"
 msgstr "Solo su richiesta"
+
+#: src/ui/autostart_ui.py:12
+msgid "Programs"
+msgstr "Programmi"
+
+#: src/ui/autostart_ui.py:12
+msgid "These start when you log in."
+msgstr "Si avviano quando accedi."
+
+#: src/ui/autostart_ui.py:12
+msgid "Add Program…"
+msgstr "Aggiungi programma…"
+
+#: src/ui/autostart_ui.py:13
+msgid "Login scripts"
+msgstr "Script di accesso"
+
+#: src/ui/autostart_ui.py:13
+msgid "These run when you log in."
+msgstr "Vengono eseguiti quando accedi."
+
+#: src/ui/autostart_ui.py:13
+msgid "Add Script…"
+msgstr "Aggiungi script…"
+
+#: src/ui/autostart_ui.py:14
+msgid "Logout scripts"
+msgstr "Script di uscita"
+
+#: src/ui/autostart_ui.py:14
+msgid "These run when you log out, restart or shut down. Your windows may be closed already, and after a minute the script is stopped."
+msgstr "Vengono eseguiti quando esci, riavvii o spegni. Le finestre potrebbero essere già chiuse e dopo un minuto lo script viene fermato."
+
+#: src/ui/autostart_ui.py:93
+msgid "Its program or file no longer exists"
+msgstr "Il programma o il file non esiste più"
+
+#: src/ui/autostart_ui.py:57
+msgid "Couldn’t read what starts at login"
+msgstr "Impossibile leggere cosa si avvia all’accesso"
+
+#: src/ui/autostart_ui.py:62
+msgid "Autostart"
+msgstr "Avvio automatico"
+
+#: src/ui/autostart_ui.py:87
+msgid "This system has no way to run something at logout (it needs systemd or elogind)."
+msgstr "Questo sistema non può eseguire nulla all’uscita (serve systemd o elogind)."
+
+#: src/ui/autostart_ui.py:136
+msgid "Search programs"
+msgstr "Cerca programmi"
+
+#: src/ui/autostart_ui.py:142
+msgid "Add Program"
+msgstr "Aggiungi programma"
+
+#: src/ui/autostart_ui.py:97
+msgid "Remove from this list"
+msgstr "Rimuovi da questo elenco"
+
+#: src/ui/autostart_ui.py:110
+msgid "Couldn’t change the autostart"
+msgstr "Impossibile modificare l’avvio automatico"
+
+#: src/ui/autostart_ui.py:124
+msgid "Choose a file on this computer."
+msgstr "Scegli un file su questo computer."
+
+#: src/ui/autostart_ui.py:134
+msgid "No programs found"
+msgstr "Nessun programma trovato"
+
+#: src/ui/autostart_ui.py:149
+msgid "Couldn’t read the installed programs"
+msgstr "Impossibile leggere i programmi installati"
+
+#: src/ui/autostart_ui.py:126
+msgid "Choose a Script"
+msgstr "Scegli uno script"
+
+#: src/ui/autostart_ui.py:82
+msgid "Nothing yet"
+msgstr "Ancora niente"
 
 #: src/ui/boxes_ui.py:394
 msgid "The box and every program installed in it are deleted. This can’t be undone."
@@ -861,6 +961,66 @@ msgstr "Copiato"
 #: src/ui/boxes_ui.py:378
 msgid "The data of {name} was deleted"
 msgstr "I dati di {name} sono stati eliminati"
+
+#: src/ui/defaults_ui.py:13
+msgid "Web browser"
+msgstr "Browser web"
+
+#: src/ui/defaults_ui.py:14
+msgid "E-mail"
+msgstr "E-mail"
+
+#: src/ui/defaults_ui.py:15
+msgid "File manager"
+msgstr "Gestore di file"
+
+#: src/ui/defaults_ui.py:16
+msgid "Pictures"
+msgstr "Immagini"
+
+#: src/ui/defaults_ui.py:17
+msgid "Videos"
+msgstr "Video"
+
+#: src/ui/defaults_ui.py:18
+msgid "Music"
+msgstr "Musica"
+
+#: src/ui/defaults_ui.py:19
+msgid "Text files"
+msgstr "File di testo"
+
+#: src/ui/defaults_ui.py:20
+msgid "PDF documents"
+msgstr "Documenti PDF"
+
+#: src/ui/defaults_ui.py:21
+msgid "Archives (.zip, .tar…)"
+msgstr "Archivi (.zip, .tar…)"
+
+#: src/ui/defaults_ui.py:44
+msgid "The change is immediate and applies to your whole desktop."
+msgstr "La modifica è immediata e vale per tutto il desktop."
+
+#: src/ui/defaults_ui.py:51
+msgid "Couldn’t read the default apps"
+msgstr "Impossibile leggere le app predefinite"
+
+#: src/ui/defaults_ui.py:55
+msgid "Default Apps"
+msgstr "App predefinite"
+
+#: src/ui/defaults_ui.py:93
+msgid "Couldn’t change the default app"
+msgstr "Impossibile cambiare l’app predefinita"
+
+#: src/ui/defaults_ui.py:75
+msgid "Not chosen"
+msgstr "Non scelta"
+
+#: src/ui/defaults_ui.py:75
+msgid "No program for this is installed"
+msgstr "Nessun programma installato per questo"
 
 #: src/ui/discover_ui.py:14
 msgid "Music and video"
@@ -1254,10 +1414,6 @@ msgstr "Impossibile esportare"
 msgid "Couldn’t read this file"
 msgstr "Impossibile leggere questo file"
 
-#: src/ui/exchange.py:181
-msgid "Choose a file on this computer."
-msgstr "Scegli un file su questo computer."
-
 #: src/ui/exchange.py:222
 msgid "Restore app data and settings"
 msgstr "Ripristina dati e impostazioni delle app"
@@ -1322,6 +1478,154 @@ msgstr "{n} programmi esportati · {size}"
 msgid "{n} files couldn’t be read and were left out"
 msgstr "{n} file non leggibili sono stati esclusi"
 
+#: src/ui/health_ui.py:12
+msgid "Disk space"
+msgstr "Spazio su disco"
+
+#: src/ui/health_ui.py:12
+msgid "There is enough free space."
+msgstr "C’è abbastanza spazio libero."
+
+#: src/ui/health_ui.py:13
+msgid "A full disk makes programs fail and updates impossible. Delete or move what you don’t need."
+msgstr "Un disco pieno fa fallire i programmi e impedisce gli aggiornamenti. Elimina o sposta ciò che non ti serve."
+
+#: src/ui/health_ui.py:14
+msgid "Nothing can be saved at the moment, which often means that the disk has errors. Back up your files."
+msgstr "Al momento non si può salvare nulla: spesso significa che il disco ha errori. Fai una copia dei tuoi file."
+
+#: src/ui/health_ui.py:15
+msgid "Condition of the drives"
+msgstr "Stato dei dischi"
+
+#: src/ui/health_ui.py:15
+msgid "Your drives report no problems."
+msgstr "I tuoi dischi non segnalano problemi."
+
+#: src/ui/health_ui.py:16
+msgid "This drive reports that it is failing. Back up your files now and replace it."
+msgstr "Questo disco segnala che si sta guastando. Copia subito i tuoi file e sostituiscilo."
+
+#: src/ui/health_ui.py:17
+msgid "System services"
+msgstr "Servizi di sistema"
+
+#: src/ui/health_ui.py:17
+msgid "All services are running."
+msgstr "Tutti i servizi funzionano."
+
+#: src/ui/health_ui.py:17
+msgid "These parts of the system stopped with an error. The details say why."
+msgstr "Queste parti del sistema si sono fermate con un errore. I dettagli dicono perché."
+
+#: src/ui/health_ui.py:18
+msgid "Restart"
+msgstr "Riavvio"
+
+#: src/ui/health_ui.py:18
+msgid "No restart is needed."
+msgstr "Non serve riavviare."
+
+#: src/ui/health_ui.py:18
+msgid "Updates only take effect after you restart your computer."
+msgstr "Gli aggiornamenti hanno effetto solo dopo il riavvio del computer."
+
+#: src/ui/health_ui.py:19
+msgid "Installed packages"
+msgstr "Pacchetti installati"
+
+#: src/ui/health_ui.py:19
+msgid "No package is incomplete."
+msgstr "Nessun pacchetto è incompleto."
+
+#: src/ui/health_ui.py:20
+msgid "These packages were left half installed or lack something they need. Installing all updates often repairs them."
+msgstr "Questi pacchetti sono rimasti installati a metà o manca loro qualcosa. Installare tutti gli aggiornamenti spesso li ripara."
+
+#: src/ui/health_ui.py:21
+msgid "Crashes"
+msgstr "Arresti anomali"
+
+#: src/ui/health_ui.py:21
+msgid "No program crashed repeatedly this week."
+msgstr "Nessun programma si è bloccato più volte questa settimana."
+
+#: src/ui/health_ui.py:22
+msgid "These programs crashed several times this week. An update of them may help."
+msgstr "Questi programmi si sono bloccati più volte questa settimana. Aggiornarli può aiutare."
+
+#: src/ui/health_ui.py:23
+msgid "Everything is up to date."
+msgstr "È tutto aggiornato."
+
+#: src/ui/health_ui.py:23
+msgid "Updates also close security holes."
+msgstr "Gli aggiornamenti correggono anche falle di sicurezza."
+
+#: src/ui/health_ui.py:101
+msgid "This only looks at your system and changes nothing. What can’t be checked on it isn’t listed."
+msgstr "Questo controllo guarda soltanto il sistema e non cambia nulla. Ciò che non si può controllare non è elencato."
+
+#: src/ui/health_ui.py:62
+msgid "Checking your system…"
+msgstr "Controllo del sistema…"
+
+#: src/ui/health_ui.py:69
+msgid "Couldn’t check the system"
+msgstr "Impossibile controllare il sistema"
+
+#: src/ui/health_ui.py:71
+msgid "Check again"
+msgstr "Controlla di nuovo"
+
+#: src/ui/health_ui.py:77
+msgid "Health Check"
+msgstr "Controllo dello stato"
+
+#: src/ui/health_ui.py:100
+msgid "Your system looks healthy"
+msgstr "Il sistema è in buono stato"
+
+#: src/ui/health_ui.py:110
+msgid "dkms.service couldn’t build drivers for the running kernel, but your system has them already. Nothing is missing."
+msgstr "dkms.service non è riuscito a compilare i driver per il kernel in uso, ma il sistema li ha già. Non manca nulla."
+
+#: src/ui/health_ui.py:129
+msgid "Free Up Space"
+msgstr "Libera spazio"
+
+#: src/ui/health_ui.py:131
+msgid "Show Updates"
+msgstr "Mostra aggiornamenti"
+
+#: src/ui/health_ui.py:134
+msgid "Details"
+msgstr "Dettagli"
+
+#: src/ui/health_ui.py:35
+msgid "{disk}: {free} free of {total}"
+msgstr "{disk}: {free} liberi di {total}"
+
+#: src/ui/health_ui.py:99
+msgid "{n} thing needs your attention"
+msgstr "{n} cosa richiede la tua attenzione"
+
+#: src/ui/health_ui.py:99
+msgid "{n} things need your attention"
+msgstr "{n} cose richiedono la tua attenzione"
+
+#: src/ui/health_ui.py:134
+msgid "What the services said"
+msgstr "Messaggi dei servizi"
+
+#: src/ui/health_ui.py:37
+msgid "{name}: {n} crash"
+msgstr "{name}: {n} arresto anomalo"
+
+#: src/ui/health_ui.py:37
+msgid "{name}: {n} crashes"
+msgstr "{name}: {n} arresti anomali"
+
 #: src/ui/install_ui.py:115
 msgid "Your system hasn’t been detected yet."
 msgstr "Il sistema non è ancora stato rilevato."
@@ -1353,10 +1657,6 @@ msgstr "Fonti…"
 #: src/ui/install_ui.py:169
 msgid "See where programs come from, and add Flatpak sources"
 msgstr "Guarda da dove provengono i programmi e aggiungi fonti Flatpak"
-
-#: src/ui/install_ui.py:178
-msgid "Details"
-msgstr "Dettagli"
 
 #: src/ui/install_ui.py:186
 msgid "Flathub, the largest source of Flatpak programs, isn’t set up."
@@ -1694,14 +1994,6 @@ msgstr "Apri i file di pacchetti con Pannello di controllo"
 msgid "A double click on an .rpm, .deb, .flatpak, .AppImage… shows what is in it and installs it."
 msgstr "Un doppio clic su .rpm, .deb, .flatpak, .AppImage… mostra cosa contiene e lo installa."
 
-#: src/ui/package_ui.py:725
-msgid "Not Now"
-msgstr "Non ora"
-
-#: src/ui/package_ui.py:726
-msgid "Use Control Panel"
-msgstr "Usa Pannello di controllo"
-
 #: src/ui/package_ui.py:179
 msgid "This file isn’t signed, so nobody can tell who made it. Only install it if you trust the place you got it from."
 msgstr "Questo file non è firmato, quindi nessuno può dire chi l’ha creato. Installalo solo se ti fidi del luogo da cui proviene."
@@ -1777,14 +2069,6 @@ msgstr "Impossibile installare gli strumenti di conversione"
 #: src/ui/package_ui.py:704
 msgid "Couldn’t change what opens package files"
 msgstr "Impossibile cambiare ciò che apre i file di pacchetti"
-
-#: src/ui/package_ui.py:722
-msgid "Open package files with Control Panel?"
-msgstr "Aprire i file di pacchetti con Pannello di controllo?"
-
-#: src/ui/package_ui.py:722
-msgid "When you open an .rpm, .deb, .flatpak, .AppImage or another package, you see here what it needs and can install it without any commands. You can change this in Preferences."
-msgstr "Quando apri un .rpm, .deb, .flatpak, .AppImage o un altro pacchetto, qui vedi di cosa ha bisogno e puoi installarlo senza alcun comando. Puoi cambiarlo nelle Preferenze."
 
 #: src/ui/package_ui.py:93
 msgid "Open Package File"
@@ -1889,6 +2173,10 @@ msgstr "Il suo script «{name}» è scritto in Lua ed è stato omesso."
 #: src/ui/package_ui.py:672
 msgid "{name} was added"
 msgstr "{name} aggiunto"
+
+#: src/ui/package_ui.py:723
+msgid "Package files now open with Control Panel. You can change this in Preferences."
+msgstr "I file dei pacchetti ora si aprono con Control Panel. Puoi cambiarlo nelle Preferenze."
 
 #: src/ui/package_ui.py:547
 msgid "Saved {name}"
@@ -2142,6 +2430,166 @@ msgstr "Impossibile rimuovere {name}"
 msgid "{name} was removed"
 msgstr "{name} rimosso"
 
+#: src/ui/space_ui.py:18
+msgid "Trash"
+msgstr "Cestino"
+
+#: src/ui/space_ui.py:18
+msgid "The files in the trash of your home folder. They can’t be brought back afterwards."
+msgstr "I file nel cestino della tua cartella personale. Dopo non potranno essere recuperati."
+
+#: src/ui/space_ui.py:19
+msgid "Crash reports"
+msgstr "Rapporti di arresto anomalo"
+
+#: src/ui/space_ui.py:19
+msgid "Copies of the memory of programs that crashed. Only developers need them, to find the fault."
+msgstr "Copie della memoria dei programmi che si sono arrestati. Servono solo agli sviluppatori, per trovare l’errore."
+
+#: src/ui/space_ui.py:20
+msgid "System log"
+msgstr "Registro di sistema"
+
+#: src/ui/space_ui.py:20
+msgid "Old messages of the system and its services. The newest 200 MB stay."
+msgstr "Vecchi messaggi del sistema e dei suoi servizi. I 200 MB più recenti restano."
+
+#: src/ui/space_ui.py:21
+msgid "Thumbnails"
+msgstr "Miniature"
+
+#: src/ui/space_ui.py:21
+msgid "Small preview copies that the file manager made. Your pictures and videos themselves are not deleted. The previews are made again when you open a folder."
+msgstr "Piccole copie di anteprima create dal gestore di file. Le tue immagini e i tuoi video non vengono eliminati. Le anteprime vengono ricreate quando apri una cartella."
+
+#: src/ui/space_ui.py:23
+msgid "Downloaded packages"
+msgstr "Pacchetti scaricati"
+
+#: src/ui/space_ui.py:23
+msgid "Packages that your package manager kept after installing them. They are downloaded again if they are needed."
+msgstr "Pacchetti che il tuo gestore di pacchetti ha conservato dopo averli installati. Vengono scaricati di nuovo se servono."
+
+#: src/ui/space_ui.py:25
+msgid "Old kernels"
+msgstr "Vecchi kernel"
+
+#: src/ui/space_ui.py:25
+msgid "Kernels that were replaced by updates. The one that runs now and the two newest stay, so you can still start an older one."
+msgstr "Kernel sostituiti da aggiornamenti. Quello in esecuzione e i due più recenti restano, così puoi ancora avviarne uno precedente."
+
+#: src/ui/space_ui.py:27
+msgid "Old versions of Snaps"
+msgstr "Vecchie versioni degli Snap"
+
+#: src/ui/space_ui.py:27
+msgid "Snap keeps the previous version of every program after an update. The versions you use stay, but you can’t go back to an older one afterwards."
+msgstr "Snap conserva la versione precedente di ogni programma dopo un aggiornamento. Le versioni in uso restano, ma poi non potrai tornare a una precedente."
+
+#: src/ui/space_ui.py:29
+msgid "Old versions of Nix"
+msgstr "Vecchie versioni di Nix"
+
+#: src/ui/space_ui.py:29
+msgid "Earlier states of your system or programs, and packages that nothing uses any more. The current one and the two newest others stay, so you can still go back."
+msgstr "Stati precedenti del sistema o dei programmi e pacchetti che nulla usa più. Quello attuale e gli altri due più recenti restano, quindi puoi ancora tornare indietro."
+
+#: src/ui/space_ui.py:43
+msgid "Back"
+msgstr "Indietro"
+
+#: src/ui/space_ui.py:54
+msgid "The files in your trash on this disk. They can’t be brought back afterwards."
+msgstr "I file nel tuo cestino su questo disco. Dopo non si possono recuperare."
+
+#: src/ui/space_ui.py:152
+msgid "No unused runtimes were found."
+msgstr "Nessun runtime inutilizzato trovato."
+
+#: src/ui/space_ui.py:152
+msgid "No unused dependencies were found."
+msgstr "Nessuna dipendenza inutilizzata trovata."
+
+#: src/ui/space_ui.py:200
+msgid "Free up space"
+msgstr "Libera spazio"
+
+#: src/ui/space_ui.py:293
+msgid "Delete"
+msgstr "Elimina"
+
+#: src/ui/space_ui.py:84
+msgid "Show the Free up space section"
+msgstr "Mostra la sezione Libera spazio"
+
+#: src/ui/space_ui.py:84
+msgid "See how much space old logs, caches, kernels and the trash take up, and delete what you don’t need."
+msgstr "Vedi quanto spazio occupano vecchi registri, cache, kernel e cestino, ed elimina ciò che non ti serve."
+
+#: src/ui/space_ui.py:108
+msgid "Delete…"
+msgstr "Elimina…"
+
+#: src/ui/space_ui.py:203
+msgid "Things that fill your disk and that nothing needs any more. Your programs, their settings and your documents are not touched."
+msgstr "Cose che riempiono il disco e che non servono più a niente. I tuoi programmi, le loro impostazioni e i tuoi documenti non vengono toccati."
+
+#: src/ui/space_ui.py:307
+msgid "Not everything could be deleted"
+msgstr "Non è stato possibile eliminare tutto"
+
+#: src/ui/space_ui.py:53
+msgid "Trash on {disk}"
+msgstr "Cestino su {disk}"
+
+#: src/ui/space_ui.py:63
+msgid "{n} file"
+msgstr "{n} file"
+
+#: src/ui/space_ui.py:63
+msgid "{n} files"
+msgstr "{n} file"
+
+#: src/ui/space_ui.py:207
+msgid "Couldn’t check the disk space"
+msgstr "Impossibile controllare lo spazio su disco"
+
+#: src/ui/space_ui.py:207
+msgid "Nothing to clean up"
+msgstr "Niente da pulire"
+
+#: src/ui/space_ui.py:281
+msgid "{size} will be freed."
+msgstr "Verranno liberati {size}."
+
+#: src/ui/space_ui.py:65
+msgid "latest: {date}"
+msgstr "più recente: {date}"
+
+#: src/ui/space_ui.py:148
+msgid "Unused Flatpak runtimes"
+msgstr "Runtime Flatpak inutilizzati"
+
+#: src/ui/space_ui.py:201
+msgid "{size} can be freed. Your programs, their settings and your documents are not touched."
+msgstr "Si possono liberare {size}. I tuoi programmi, le loro impostazioni e i tuoi documenti non vengono toccati."
+
+#: src/ui/space_ui.py:284
+msgid "Delete “{name}”?"
+msgstr "Eliminare “{name}”?"
+
+#: src/ui/space_ui.py:298
+msgid "Deleting {label}…"
+msgstr "Eliminazione: {label}…"
+
+#: src/ui/space_ui.py:247
+msgid "… and {n} more"
+msgstr "… e altri {n}"
+
+#: src/ui/space_ui.py:310
+msgid "{size} freed"
+msgstr "{size} liberati"
+
 #: src/ui/sysinfo_window.py:25
 msgid "Desktop computer"
 msgstr "Computer desktop"
@@ -2274,23 +2722,23 @@ msgstr "incluso nel kernel"
 msgid "proprietary"
 msgstr "proprietario"
 
-#: src/ui/sysinfo_window.py:270
+#: src/ui/sysinfo_window.py:278
 msgid "System Information"
 msgstr "Informazioni di sistema"
 
-#: src/ui/sysinfo_window.py:276
+#: src/ui/sysinfo_window.py:284
 msgid "Refresh"
 msgstr "Aggiorna"
 
-#: src/ui/sysinfo_window.py:279
-msgid "Copy as text, for example to ask for help"
-msgstr "Copia come testo, ad esempio per chiedere aiuto"
+#: src/ui/sysinfo_window.py:286
+msgid "Copy as text, for example to ask for help. The names of your computer and your folders are left out."
+msgstr "Copia come testo, ad esempio per chiedere aiuto. I nomi del computer e delle cartelle vengono omessi."
 
-#: src/ui/sysinfo_window.py:285
+#: src/ui/sysinfo_window.py:295
 msgid "Looking at your computer…"
 msgstr "Analisi del computer…"
 
-#: src/ui/sysinfo_window.py:287
+#: src/ui/sysinfo_window.py:297
 msgid "Couldn’t read the system information"
 msgstr "Impossibile leggere le informazioni di sistema"
 
@@ -2305,10 +2753,6 @@ msgstr "Architettura"
 #: src/ui/sysinfo_window.py:102
 msgid "Computer name"
 msgstr "Nome del computer"
-
-#: src/ui/sysinfo_window.py:103
-msgid "Firmware"
-msgstr "Firmware"
 
 #: src/ui/sysinfo_window.py:103
 msgid "Secure Boot"
@@ -2386,21 +2830,25 @@ msgstr "Salute"
 msgid "Charge cycles"
 msgstr "Cicli di carica"
 
-#: src/ui/sysinfo_window.py:176
+#: src/ui/sysinfo_window.py:184
 msgid "Display"
 msgstr "Schermo"
 
-#: src/ui/sysinfo_window.py:380
+#: src/ui/sysinfo_window.py:390
 msgid "System disk"
 msgstr "Disco di sistema"
 
-#: src/ui/sysinfo_window.py:454
+#: src/ui/sysinfo_window.py:464
 msgid "Running for {time}"
 msgstr "Acceso da {time}"
 
-#: src/ui/sysinfo_window.py:458
+#: src/ui/sysinfo_window.py:468
 msgid "{used} of {total} in use"
 msgstr "{used} di {total} in uso"
+
+#: src/ui/sysinfo_window.py:500
+msgid "System report copied. Paste it where you ask for help."
+msgstr "Rapporto di sistema copiato. Incollalo dove chiedi aiuto."
 
 #: src/ui/sysinfo_window.py:109
 msgid "Supported"
@@ -2425,6 +2873,10 @@ msgstr "{free} liberi di {total}"
 #: src/ui/sysinfo_window.py:138
 msgid "Connected"
 msgstr "Connesso"
+
+#: src/ui/sysinfo_window.py:288
+msgid "Copy System Report"
+msgstr "Copia rapporto di sistema"
 
 #: src/ui/sysinfo_window.py:121
 msgid "Module"
@@ -2502,10 +2954,6 @@ msgstr "Può richiedere un minuto."
 msgid "All updates"
 msgstr "Tutti gli aggiornamenti"
 
-#: src/ui/updates_ui.py:246
-msgid "Programs"
-msgstr "Programmi"
-
 #: src/ui/updates_ui.py:247
 msgid "Disk space used"
 msgstr "Spazio su disco usato"
@@ -2566,419 +3014,391 @@ msgstr "Premi “Cerca aggiornamenti” per cercarli."
 msgid "Couldn’t check {name} for updates"
 msgstr "Impossibile cercare aggiornamenti per {name}"
 
-#: src/ui/window.py:34
+#: src/ui/window.py:40
 msgid "Libraries and runtimes that were installed for other programs and that nothing needs anymore. Only what can really be removed is listed. Safe to remove."
 msgstr "Librerie e ambienti installati per altri programmi e di cui nulla ha più bisogno. È elencato solo ciò che si può davvero rimuovere. Si possono rimuovere in sicurezza."
 
-#: src/ui/window.py:36
+#: src/ui/window.py:42
+msgid "Runtimes and extensions that none of your Flatpak programs uses any more. Safe to remove."
+msgstr "Runtime ed estensioni che nessuno dei tuoi programmi Flatpak usa più. Si possono rimuovere senza rischi."
+
+#: src/ui/window.py:43
 msgid "Every package of your distribution, libraries included. Be careful in here."
 msgstr "Tutti i pacchetti della tua distribuzione, librerie comprese. Fai attenzione qui."
 
-#: src/ui/window.py:976
+#: src/ui/window.py:1030
 msgid "Press Enter to close this window."
 msgstr "Premi Invio per chiudere questa finestra."
 
-#: src/ui/window.py:53
+#: src/ui/window.py:61
 msgid "All programs"
 msgstr "Tutti i programmi"
 
-#: src/ui/window.py:361
-msgid "Open Package File…"
-msgstr "Apri file di pacchetto…"
-
-#: src/ui/window.py:362
-msgid "Export Programs…"
-msgstr "Esporta programmi…"
-
-#: src/ui/window.py:363
-msgid "Import Programs…"
-msgstr "Importa programmi…"
-
-#: src/ui/window.py:367
-msgid "Preferences"
-msgstr "Preferenze"
-
-#: src/ui/window.py:368
-msgid "Keyboard Shortcuts"
-msgstr "Scorciatoie da tastiera"
-
-#: src/ui/window.py:369
-msgid "About Control Panel"
-msgstr "Informazioni su Pannello di controllo"
-
-#: src/ui/window.py:585
+#: src/ui/window.py:608
 msgid "Control Panel needs Python 3.7 or newer on your system to see what is installed, and it isn’t installed."
 msgstr "Pannello di controllo richiede Python 3.7 o successivo sul tuo sistema per vedere cosa è installato, e non è installato."
 
-#: src/ui/window.py:957
+#: src/ui/window.py:1011
 msgid "Show Details"
 msgstr "Mostra dettagli"
 
-#: src/ui/window.py:958
+#: src/ui/window.py:1012
 msgid "Open Install Location"
 msgstr "Apri posizione di installazione"
 
-#: src/ui/window.py:961
+#: src/ui/window.py:1015
 msgid "Copy Package Name"
 msgstr "Copia nome pacchetto"
 
-#: src/ui/window.py:1227
-msgid "Remove Unused"
-msgstr "Rimuovi inutilizzati"
-
-#: src/ui/window.py:62
+#: src/ui/window.py:70
 msgid "Unused dependencies"
 msgstr "Dipendenze inutilizzate"
 
-#: src/ui/window.py:65
+#: src/ui/window.py:73
 msgid "System packages"
 msgstr "Pacchetti di sistema"
 
-#: src/ui/window.py:355
+#: src/ui/window.py:373
 msgid "Programs & Features"
 msgstr "Programmi e funzionalità"
 
-#: src/ui/window.py:372
+#: src/ui/window.py:387
 msgid "Main menu"
 msgstr "Menu principale"
 
-#: src/ui/window.py:386
+#: src/ui/window.py:402
 msgid "Select several (Ctrl+S)"
 msgstr "Seleziona più elementi (Ctrl+S)"
 
-#: src/ui/window.py:389
+#: src/ui/window.py:405
 msgid "Search (Ctrl+F)"
 msgstr "Cerca (Ctrl+F)"
 
-#: src/ui/window.py:393
+#: src/ui/window.py:409
 msgid "Size (largest first)"
 msgstr "Dimensione (prima la più grande)"
 
-#: src/ui/window.py:394
+#: src/ui/window.py:410
 msgid "Install date (newest first)"
 msgstr "Data di installazione (prima la più recente)"
 
-#: src/ui/window.py:397
+#: src/ui/window.py:413
 msgid "Sort by"
 msgstr "Ordina per"
 
-#: src/ui/window.py:399
+#: src/ui/window.py:415
 msgid "Rescan (Ctrl+R)"
 msgstr "Riesegui scansione (Ctrl+R)"
 
-#: src/ui/window.py:405
+#: src/ui/window.py:421
 msgid "Search by name or package…"
 msgstr "Cerca per nome o pacchetto…"
 
-#: src/ui/window.py:431
+#: src/ui/window.py:449
 msgid "Remove All Unused…"
 msgstr "Rimuovi tutti gli inutilizzati…"
 
-#: src/ui/window.py:457
+#: src/ui/window.py:475
 msgid "Scanning your system…"
 msgstr "Scansione del sistema…"
 
-#: src/ui/window.py:458
+#: src/ui/window.py:476
 msgid "Detecting your distribution and its package managers"
 msgstr "Rilevamento della distribuzione e dei suoi gestori di pacchetti"
 
-#: src/ui/window.py:461
+#: src/ui/window.py:479
 msgid "Nothing found"
 msgstr "Nessun risultato"
 
-#: src/ui/window.py:462
+#: src/ui/window.py:480
 msgid "Couldn’t scan the system"
 msgstr "Impossibile scansionare il sistema"
 
-#: src/ui/window.py:612
-msgid "Remove Unused Flatpak Runtimes"
-msgstr "Rimuovi runtime Flatpak inutilizzati"
-
-#: src/ui/window.py:843
+#: src/ui/window.py:897
 msgid "Tap"
 msgstr "Tap"
 
-#: src/ui/window.py:857
+#: src/ui/window.py:911
 msgid "Locations"
 msgstr "Posizioni"
 
-#: src/ui/window.py:956
+#: src/ui/window.py:1010
 msgid "Run"
 msgstr "Avvia"
 
-#: src/ui/window.py:960
+#: src/ui/window.py:1014
 msgid "Open Data Folder"
 msgstr "Apri cartella dei dati"
 
-#: src/ui/window.py:965
+#: src/ui/window.py:1019
 msgid "Reset App…"
 msgstr "Ripristina app…"
 
-#: src/ui/window.py:1017
+#: src/ui/window.py:1071
 msgid "You’ll be asked for your password to remove system packages."
 msgstr "Ti verrà chiesta la password per rimuovere i pacchetti di sistema."
 
-#: src/ui/window.py:1018
+#: src/ui/window.py:1072
 msgid "This removes the program from your system."
 msgstr "Il programma verrà rimosso dal sistema."
 
-#: src/ui/window.py:1217
+#: src/ui/window.py:1271
 msgid "Some programs couldn’t be uninstalled"
 msgstr "Alcuni programmi non sono stati disinstallati"
 
-#: src/ui/window.py:1223
-msgid "Remove unused runtimes?"
-msgstr "Rimuovere i runtime inutilizzati?"
+#: src/ui/window.py:1277
+msgid "Preferences"
+msgstr "Preferenze"
 
-#: src/ui/window.py:1224
-msgid "Deletes Flatpak runtimes and extensions that no installed app needs anymore. This is safe and usually frees several gigabytes."
-msgstr "Elimina i runtime e le estensioni Flatpak di cui nessuna app installata ha più bisogno. È sicuro e di solito libera diversi gigabyte."
-
-#: src/ui/window.py:1252
+#: src/ui/window.py:1278
 msgid "General"
 msgstr "Generale"
 
-#: src/ui/window.py:1256
+#: src/ui/window.py:1282
 msgid "Processor, graphics, memory, motherboard, storage and drivers"
 msgstr "Processore, grafica, memoria, scheda madre, archiviazione e driver"
 
-#: src/ui/window.py:1270
+#: src/ui/window.py:1297
 msgid "Language"
 msgstr "Lingua"
 
-#: src/ui/window.py:1271
+#: src/ui/window.py:1298
 msgid "Choose the language of this app. It changes immediately."
 msgstr "Scegli la lingua dell’app. Il cambio è immediato."
 
-#: src/ui/window.py:1281
+#: src/ui/window.py:1308
 msgid "Appearance"
 msgstr "Aspetto"
 
-#: src/ui/window.py:1283
+#: src/ui/window.py:1310
 msgid "Color scheme"
 msgstr "Schema colori"
 
-#: src/ui/window.py:142
+#: src/ui/window.py:1343
+msgid "Keyboard Shortcuts"
+msgstr "Scorciatoie da tastiera"
+
+#: src/ui/window.py:158
 msgid "Runtime"
 msgstr "Runtime"
 
-#: src/ui/window.py:142
+#: src/ui/window.py:158
 msgid "Dependency"
 msgstr "Dipendenza"
 
-#: src/ui/window.py:247
+#: src/ui/window.py:263
 msgid "Protected system package"
 msgstr "Pacchetto di sistema protetto"
 
-#: src/ui/window.py:587
+#: src/ui/window.py:379
+msgid "Open Package File…"
+msgstr "Apri file di pacchetto…"
+
+#: src/ui/window.py:379
+msgid "Export Programs…"
+msgstr "Esporta programmi…"
+
+#: src/ui/window.py:380
+msgid "Import Programs…"
+msgstr "Importa programmi…"
+
+#: src/ui/window.py:381
+msgid "About Control Panel"
+msgstr "Informazioni su Pannello di controllo"
+
+#: src/ui/window.py:610
 msgid "Install Python 3 with your package manager, then try again."
 msgstr "Installa Python 3 con il tuo gestore di pacchetti, poi riprova."
 
-#: src/ui/window.py:793
+#: src/ui/window.py:847
 msgid "{n} selected"
 msgstr "{n} selezionati"
 
-#: src/ui/window.py:840
+#: src/ui/window.py:894
 msgid "Installation"
 msgstr "Installazione"
 
-#: src/ui/window.py:840
+#: src/ui/window.py:894
 msgid "Remote"
 msgstr "Remoto"
 
-#: src/ui/window.py:842
+#: src/ui/window.py:896
 msgid "Files"
 msgstr "File"
 
-#: src/ui/window.py:865
+#: src/ui/window.py:919
 msgid "Delete its data and settings, but keep it installed"
 msgstr "Elimina dati e impostazioni, ma la lascia installata"
 
-#: src/ui/window.py:915
+#: src/ui/window.py:969
 msgid "Installed in"
 msgstr "Installato in"
 
-#: src/ui/window.py:915
+#: src/ui/window.py:969
 msgid "Your data"
 msgstr "I tuoi dati"
 
-#: src/ui/window.py:1041
+#: src/ui/window.py:1095
 msgid "Also delete app data and settings"
 msgstr "Elimina anche dati e impostazioni dell’app"
 
-#: src/ui/window.py:1041
+#: src/ui/window.py:1095
 msgid "Looking for leftover data…"
 msgstr "Ricerca di dati residui…"
 
-#: src/ui/window.py:1081
+#: src/ui/window.py:1135
 msgid "Also remove unused dependencies"
 msgstr "Rimuovi anche le dipendenze inutilizzate"
 
-#: src/ui/window.py:1082
+#: src/ui/window.py:1136
 msgid "Only what was installed for other programs and nothing needs anymore"
 msgstr "Solo ciò che è stato installato per altri programmi e di cui nulla ha più bisogno"
 
-#: src/ui/window.py:1092
+#: src/ui/window.py:1146
 msgid "Checking what else would be removed…"
 msgstr "Verifica di cos’altro verrebbe rimosso…"
 
-#: src/ui/window.py:1191
+#: src/ui/window.py:1245
 msgid "Removing unused dependencies…"
 msgstr "Rimozione delle dipendenze inutilizzate…"
 
-#: src/ui/window.py:1274
+#: src/ui/window.py:1301
 msgid "Same as the system"
 msgstr "Come il sistema"
 
-#: src/ui/window.py:56
+#: src/ui/window.py:64
 msgid "{name} apps"
 msgstr "App {name}"
 
-#: src/ui/window.py:590
+#: src/ui/window.py:613
 msgid "Install Python"
 msgstr "Installa Python"
 
-#: src/ui/window.py:771
+#: src/ui/window.py:825
 msgid "All tidy!"
 msgstr "Tutto in ordine!"
 
-#: src/ui/window.py:772
+#: src/ui/window.py:826
 msgid "Nothing installed here"
 msgstr "Nessun programma installato qui"
 
-#: src/ui/window.py:774
-msgid "No unused dependencies were found."
-msgstr "Nessuna dipendenza inutilizzata trovata."
-
-#: src/ui/window.py:884
+#: src/ui/window.py:938
 msgid "Starts the program"
 msgstr "Avvia il programma"
 
-#: src/ui/window.py:898
+#: src/ui/window.py:952
 msgid "It has no command"
 msgstr "Non ha alcun comando"
 
-#: src/ui/window.py:898
+#: src/ui/window.py:952
 msgid "Other programs use it, or it only works in the background."
 msgstr "Lo usano altri programmi, oppure funziona solo in background."
 
-#: src/ui/window.py:1074
+#: src/ui/window.py:1128
 msgid "No leftover data found"
 msgstr "Nessun dato residuo trovato"
 
-#: src/ui/window.py:1126
+#: src/ui/window.py:1180
 msgid "Couldn’t check what else would be removed."
 msgstr "Impossibile verificare cos’altro verrebbe rimosso."
 
-#: src/ui/window.py:1239
-msgid "Couldn’t remove unused runtimes"
-msgstr "Impossibile rimuovere i runtime inutilizzati"
-
-#: src/ui/window.py:1244
-msgid "Removing unused runtimes…"
-msgstr "Rimozione dei runtime inutilizzati…"
-
-#: src/ui/window.py:1284
+#: src/ui/window.py:1311
 msgid "Light"
 msgstr "Chiaro"
 
-#: src/ui/window.py:1284
+#: src/ui/window.py:1311
 msgid "Dark"
 msgstr "Scuro"
 
-#: src/ui/window.py:1314
+#: src/ui/window.py:1341
 msgid "Search"
 msgstr "Cerca"
 
-#: src/ui/window.py:1314
+#: src/ui/window.py:1341
 msgid "Select several programs"
 msgstr "Seleziona più programmi"
 
-#: src/ui/window.py:1315
+#: src/ui/window.py:1342
 msgid "Rescan"
 msgstr "Riesegui scansione"
 
-#: src/ui/window.py:244
+#: src/ui/window.py:260
 msgid "Update it in a terminal: {command}"
 msgstr "Aggiornalo in un terminale: {command}"
 
-#: src/ui/window.py:245
+#: src/ui/window.py:261
 msgid "Update {name}"
 msgstr "Aggiorna {name}"
 
-#: src/ui/window.py:248
+#: src/ui/window.py:264
 msgid "Uninstall {name}"
 msgstr "Disinstalla {name}"
 
-#: src/ui/window.py:893
+#: src/ui/window.py:947
 msgid "{n} more commands"
 msgstr "Altri {n} comandi"
 
-#: src/ui/window.py:973
+#: src/ui/window.py:1027
 msgid "Starting {name}…"
 msgstr "Avvio di {name}…"
 
-#: src/ui/window.py:981
+#: src/ui/window.py:1035
 msgid "{name} couldn’t be started"
 msgstr "Impossibile avviare {name}"
 
-#: src/ui/window.py:1013
+#: src/ui/window.py:1067
 msgid "Uninstall {n} programs?"
 msgstr "Disinstallare {n} programmi?"
 
-#: src/ui/window.py:1128
+#: src/ui/window.py:1182
 msgid "Nothing else depends on this."
 msgstr "Nient’altro dipende da questo."
 
-#: src/ui/window.py:574
+#: src/ui/window.py:597
 msgid "Couldn’t read {name} packages"
 msgstr "Impossibile leggere i pacchetti {name}"
 
-#: src/ui/window.py:931
+#: src/ui/window.py:985
 msgid "No install folder or user data found"
 msgstr "Nessuna cartella di installazione o dato utente trovato"
 
-#: src/ui/window.py:997
+#: src/ui/window.py:1051
 msgid "No install folder found"
 msgstr "Nessuna cartella di installazione trovata"
 
-#: src/ui/window.py:998
+#: src/ui/window.py:1052
 msgid "No data folder found for this program"
 msgstr "Nessuna cartella dati trovata per questo programma"
 
-#: src/ui/window.py:1068
+#: src/ui/window.py:1122
 msgid "{count} folder · {size} — turn on to choose what to delete"
 msgstr "{count} cartella · {size} — attiva per scegliere cosa eliminare"
 
-#: src/ui/window.py:1068
+#: src/ui/window.py:1122
 msgid "{count} folders · {size} — turn on to choose what to delete"
 msgstr "{count} cartelle · {size} — attiva per scegliere cosa eliminare"
 
-#: src/ui/window.py:1213
+#: src/ui/window.py:1267
 msgid "Uninstalled {n} program"
 msgstr "{n} programma disinstallato"
 
-#: src/ui/window.py:1213
+#: src/ui/window.py:1267
 msgid "Uninstalled {n} programs"
 msgstr "{n} programmi disinstallati"
 
-#: src/ui/window.py:1241
-msgid "Unused runtimes removed"
-msgstr "Runtime inutilizzati rimossi"
-
-#: src/ui/window.py:983
+#: src/ui/window.py:1037
 msgid "{name} has nothing that can be started"
 msgstr "{name} non ha nulla da avviare"
 
-#: src/ui/window.py:1142
+#: src/ui/window.py:1196
 msgid "These are programs you may use yourself: {names}"
 msgstr "Questi sono programmi che forse usi: {names}"
 
-#: src/ui/window.py:1134
+#: src/ui/window.py:1188
 msgid "{n} package(s) depend on it and will also be removed:"
 msgstr "{n} pacchetto/i dipendono da questo e verranno rimossi:"
 
-#: src/ui/window.py:1137
+#: src/ui/window.py:1191
 msgid "{n} dependency(ies) no longer needed:"
 msgstr "{n} dipendenza/e non più necessaria/e:"
 

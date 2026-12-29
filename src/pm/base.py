@@ -515,6 +515,14 @@ def ask(cmd, timeout=300):
         return -1, str(exc)
 
 
+def crashed_program(name):
+    """The program in the name of a crash report: "core.NAME.UID.BOOT.PID.TIME.zst", where systemd writes dots in NAME as
+    "\\x2e", or Apport's "_usr_bin_name.UID.crash"."""
+    if name.endswith(".crash"):
+        return name[:-len(".crash")].rsplit(".", 1)[0].replace("_", "/")
+    return re.sub(r"\\x([0-9a-f]{2})", lambda m: chr(int(m.group(1), 16)), name.split(".")[1])
+
+
 # What package managers say if a file needs something that no source has.
 _MISSING = re.compile(r"nothing provides '?(.+?)'? needed by|^ *\S+ : (?:Pre-)?Depends: (\S+(?: \([^)]*\))?) but|cannot resolve \"([^\"]+)\""
                       r"|^  (\S+) \(no such package\)|(\S+) \(missing\)|MISSING: (\S+)|unresolvable dependency '?([^\s']+)", re.M)
@@ -557,6 +565,7 @@ class Manager:
     note = ""              # shown in the uninstall confirmation
     root = False           # removal needs administrator rights
     windowed = False       # run_commands() opens a window of its own, so it needs no terminal
+    programs = True        # it has installed programs to list (False: it only finds updates)
     requires = ()          # executables of which at least one must exist (default detect())
     preview_supported = False
 
@@ -615,6 +624,7 @@ class Manager:
     update_cmd = ()        # updates the packages whose names are appended
     update_all_cmd = ()    # updates everything
     update_note = ""       # shown in the confirmation
+    by_hand = False        # only installed from the window, after its note was read; never by "Update Everything" of the tray icon
     ok_codes = (0,)        # exit codes of the update command that mean success
 
     def check_updates(self, system, fresh):

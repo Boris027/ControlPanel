@@ -8,7 +8,8 @@
 │ service.py + worker.py  (tray, no GTK)     │        │ search.py, updates.py             │
 │ backend.py ── flatpak-spawn --host ──────────────►  │ locator.py   folders + user data  │
 │ pm/ (manager plugins) + i18n.py            │        │ package managers / pkexec / rm    │
-│                                            │        │ drivers.py   graphics drivers     │
+│                                            │        │ drivers.py, space.py, health.py   │
+│                                            │        │ autostart.py                      │
 └────────────────────────────────────────────┘        └───────────────────────────────────┘
 ```
 
@@ -95,8 +96,11 @@ so it works on desktops without xdg-utils.
 
 ## Scanning
 
-`backend.scan()` builds one script (`pm/*.py` + `scanner.py`, see `backend._bundle`), pipes it into the host's
+`backend.scan()` builds one script (`pm/*.py` + `scanner.py`, see `backend.bundle()`; a module of `pm` is only compiled when it is imported), pipes it into the host's
 `python3 -` and reads one JSON document back: `{system, managers, items, errors}`.
+
+`dnf repoquery --unneeded` is by far the slowest part. Its answer is kept in the app's cache folder (`unneeded.json`) with `database_state()`, the
+times and sizes of the RPM database and DNF's own files; it is used again only if nothing of that changed. What it names is still checked with a dry run.
 
 Each manager gets its own thread that lists its programs and then its unused dependencies, so a scan takes about as
 long as the slowest manager. One that fails is reported in `errors` without hiding the others. *Apps* are packages
@@ -137,7 +141,7 @@ program would write its old settings again. Our own app is excluded: it is alway
 
 ## Updates
 
-Optional, setting `updates`. `updates_ui.py` is the part of the main window that deals with them (a mixin);
+Setting `updates` (on by default, see `DEFAULTS` in `i18n.py`). `updates_ui.py` is the part of the main window that deals with them (a mixin);
 `updates.py` runs on the host and asks every manager in parallel, like the scanner.
 
 - **Checking changes nothing and needs no root.** It follows the schedule (setting `update_interval`), not every scan. Where new package lists can only be downloaded as root, the manager
@@ -158,7 +162,7 @@ Updates are `Program` objects of kind `update`, linked to the installed program 
 
 ## Installing new programs
 
-Optional, setting `install`. `install_ui.py` is a mixin of the main window; `search.py` runs on the host for **one** manager,
+Setting `install` (on by default). `install_ui.py` is a mixin of the main window; `search.py` runs on the host for **one** manager,
 so slow sources don't hold up the others. Each manager runs one search at a time; if the words changed meanwhile it
 starts again, and outdated answers are dropped.
 
@@ -190,6 +194,16 @@ The desktop file registers the MIME types in `pm/formats.py`; the ones that shar
   .rpm is converted first (below), never forced in.
 - AppImages are moved to `~/Applications`. Launcher and icon are extracted by the AppImage itself, so only after the confirmation.
 - `filetypes.py` edits the user's `mimeapps.list` when the setting is switched, and remembers the previous programs.
+
+### Default apps
+
+`defaults_ui.py` is the dialog, `filetypes.py` (modes `apps` and `choose`) does the work on the host.
+
+- Everything follows freedesktop.org's *MIME Applications* specification, which all desktops share: the user's `[desktop-]mimeapps.list`, then
+  those of the distribution. If none has a default, `xdg-mime` is asked, because desktops have their own order for that.
+- `KINDS` says which types a program must open to be offered and which it then gets (only those it declares).
+- Only the user's files are written: `mimeapps.list`, and one for the current desktop if it exists and has the type. For the browser
+  `xdg-settings` runs too, because KDE and Xfce keep it elsewhere as well; on KDE the cache is rebuilt (`kbuildsycoca`).
 
 ### Converting .deb ↔ .rpm
 
@@ -310,6 +324,46 @@ Optional, setting `drivers` (off by default). `drivers_ui.py` is a mixin of the 
   licence. Other methods rebuild the initramfs with dracut, mkinitcpio or update-initramfs, whichever exists.
 - Enrolling a MOK needs a password typed twice, so it opens a terminal (`pm/terminals.py`) with `sudo mokutil --import <key>`.
 - Driver updates are the entries of `self.updates` whose package names belong to NVIDIA's driver or Mesa; they go through `confirm_update()`.
+
+## Autostart and health check
+
+`autostart_ui.py` / `autostart.py` (host). Login: XDG autostart files in `~/.config/autostart`. System entries are switched off with a copy marked
+`X-ControlPanel-Copy`, which is deleted when they are switched on again. Logout has no standard:
+
+- systemd: a user service with an empty `ExecStart` and the script as `ExecStop`, `PartOf=graphical-session.target` (`default.target` if the desktop doesn't
+  use that). Stopping it would run the script, so `disable_unit()` takes the `ExecStop` line out first.
+- otherwise (elogind): an autostart entry runs a shell helper that polls `loginctl` for `State=closing` and also reacts to SIGTERM/SIGHUP.
+
+`health_ui.py` / `health.py` (host). Each check returns `ok`, `warning` or `bad` with its findings, or `None` if it isn't possible there, so nobody is told
+"fine" about something that wasn't looked at. The window adds updates and the waiting restart, which it knows already.
+
+## Firmware
+
+`pm/firmware.py` is a manager that only finds updates (`programs = False`: no section below *Installed*). `by_hand = True` keeps it out of what the
+background worker installs, because its note has to be read first.
+
+## Free up space
+
+Setting `space` (on by default). `space_ui.py` is a mixin of the main window; `space.py` runs on the host and only measures
+(all parts at once in threads; one that fails doesn't hide the others). Each item brings its commands, which `backend.build_space_steps()` runs:
+those for the administrator joined in one `pkexec`, the others as the user.
+
+- What may be offered: things that are made again (caches, thumbnails), that nothing uses (old kernels), that only help to find
+  faults (journal, core dumps) or that the user threw away (trash). Never data of programs, not even of uninstalled ones.
+- Files are deleted with `find … -xdev -delete`, which doesn't follow links; a trash or thumbnail folder that is a link itself is skipped.
+  Hard-linked files count as 0 bytes, because deleting them frees nothing.
+- Old kernels come from a dry run of `dnf remove --oldinstallonly`. The item is dropped if the running kernel is in it, or any package
+  that doesn't belong to one of the removed kernel versions.
+- Each item has `entries` for the list that a click opens, grouped where there can be thousands of files: crash reports by program,
+  thumbnails by the cache folder they are in (naming the pictures' folders looked as if those were deleted). At most `ENTRIES` are sent, `more` counts the rest.
+- The user's `.Trash-UID` or `.Trash/UID` at the top of each other mounted partition becomes an item `trash:MOUNTPOINT` if it isn't
+  empty. Network folders are left out.
+- Snap: revisions that `snap list --all` calls disabled, if the Snap also has one in use. Nix: `nix_generations()` keeps the current (and booted)
+  generation and the two newest others; the size is what only the deleted ones refer to plus what is dead already.
+- Unused dependencies come from the normal scan, not from `space.py`. While the section is on, `_split_unused()` makes two
+  categories of `unused` (Flatpak's runtimes are `unused-flatpak`) that have no sidebar row; the page opens them with `show_category()`,
+  so they keep the search, selection and removal of every list.
+- The page measures again before each confirmation, so the dialog shows what is there at that moment.
 
 ## Export / import
 

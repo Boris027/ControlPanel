@@ -13,19 +13,24 @@
     <ul>
       <li>Detects your distribution and its package managers: APT, DNF/RPM, Pacman, AUR, Zypper, rpm-ostree, Flatpak, Snap, AppImage, Nix, Homebrew, Cargo, NPM and more</li>
       <li>Export your programs (with or without their data) and import them on another machine</li>
-      <li>Optional Updates section for your system and programs</li>
-      <li>Optional Install section: search and install programs from all package managers of your system</li>
+      <li>Updates for your system and programs</li>
+      <li>Search and install programs from all package managers of your system</li>
       <li>Open package files such as .rpm, .deb, .flatpak and .AppImage: see what they need and install them</li>
       <li>Optional Distrobox section: use other Linux distributions inside yours</li>
       <li>System information: hardware, drivers, live load and temperatures</li>
       <li>Right-click to open a program's install folder or data folder</li>
       <li>Optionally delete a program's leftover data and settings when uninstalling</li>
-      <li>Finds unused dependencies and runtimes you can safely remove</li>
+      <li>Free up space: crash reports, old logs, thumbnails, the trash, old kernels, unused dependencies and runtimes</li>
+      <li>Autostart: choose the programs and scripts that run at login and logout</li>
+      <li>Health check: disks, services, packages and crashes</li>
       <li>Available in English, Spanish, French, German, Italian, Portuguese (Brazil) and Russian</li>
     </ul>
   </description>
   <launchable type="desktop-id">dev.controlpanel.Programs.desktop</launchable>
   <releases>
+    <release version="2.1.0" date="2026-12-29">
+      <description><p>Free up space: trash, crash reports, old logs, caches, old kernels, old Snap and Nix versions and unused dependencies. Default Apps, Autostart (with login and logout scripts) and a Health Check in the main menu. Firmware updates through fwupd. A button that copies a system report without personal names. Faster on systems with DNF.</p></description>
+    </release>
     <release version="2.0.0" date="2026-12-20">
       <description><p>A new Drivers section, switched on in Preferences, shows your NVIDIA, AMD and Intel graphics cards, which driver each one uses and whether it works. Install, update, switch or uninstall NVIDIA's driver with your distribution's own packages, after a dry run shows what will change and the kernel and Secure Boot are checked. On Nobara, its own Driver Manager is used.</p></description>
     </release>

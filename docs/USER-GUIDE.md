@@ -2,7 +2,7 @@
 
 ## The window
 
-- **Sidebar**: *All programs*, one section per package manager found on your system (APT, Pacman, RPM, Flatpak, Snap, AppImage, Homebrew, Nix, Cargo, NPM, Distrobox…), *Unused dependencies* and *System packages*. Managers that aren't installed are not shown.
+- **Sidebar**: *All programs*, one section per package manager found on your system (APT, Pacman, RPM, Flatpak, Snap, AppImage, Homebrew, Nix, Cargo, NPM, Distrobox…), and *System packages*, with *New*, *Updates* and *Disk space* around them (and *Hardware* and *Distrobox* if you switch them on). Managers that aren't installed are not shown.
   The number is how many items are in each. AppImage only appears if you have any.
 - **Top cards**: how many programs are shown, how much disk space they use, and the biggest one.
 - **List**: icon, name, version and description, where it came from (colored badge), size, and a trash button.
@@ -64,8 +64,38 @@ caches and anything else the program saved there. The program stays installed an
 - **System packages**: dependencies nothing needs any more (RPM, Zypper, APT, Pacman/AUR, XBPS, Homebrew).
 - **Flatpak**: runtimes and extensions that no installed app uses.
 
-Select what you want, or press **Remove All Unused…**. The main menu also has *Remove Unused Flatpak Runtimes*
-which runs `flatpak uninstall --unused`.
+Select what you want, or press **Remove All Unused…**.
+
+While the [Free up space](#free-up-space) section is switched on, it has two rows there instead of a section of its
+own: *Unused dependencies* for the packages of your system and *Unused Flatpak runtimes*.
+
+## Free up space
+
+On by default, below *Installed* under the heading *Disk space*. **Preferences → Show the Free up space section** switches it off. It shows only what
+is really there, the biggest first. Opening it changes nothing; **Delete…** measures again, shows what will go and asks first.
+
+Everything in this section is on your main disk, with one exception: if your trash on another disk has files in it, it gets a row of its own
+(*Trash on /mnt/…*). Other files on those disks are never offered.
+
+**Click a row to see what is in it**: the unused dependencies and runtimes, the programs that crashed with the number and size of their reports, the
+files in the trash and where they were, the log files, the folders of the previews, the packages or the kernels. The arrow at
+the top leads back. Of very long lists, the first 300 lines are shown.
+
+| Row | What is deleted | Password |
+|---|---|---|
+| **Trash** | The files in the trash of your home folder, and those in your trash on other disks. They can't be brought back. | no |
+| **Crash reports** | Memory copies of crashed programs in `/var/lib/systemd/coredump` and `/var/crash`. | yes |
+| **System log** | Old messages of systemd's journal. The newest 200 MB stay. | yes |
+| **Thumbnails** | Preview copies in `~/.cache/thumbnails`, never the pictures and videos themselves. They are made again when needed. | no |
+| **Downloaded packages** | The package cache of DNF, Zypper, APT, XBPS, eopkg or Pacman (with Pacman, only packages that aren't installed in that version). | yes |
+| **Old kernels** | With DNF: all but the running kernel and the two newest of each kind, with the driver modules built for them. Elsewhere, *Unused dependencies* or the system itself takes care of them. | yes |
+| **Old versions of Snaps** | The previous version that Snap keeps of each program after an update. Snaps that you switched off stay. | yes |
+| **Old versions of Nix** | On NixOS old versions of the system, elsewhere those of your Nix profile, and packages that nothing uses. The current version and the two newest others stay. | on NixOS |
+| **Unused dependencies** | Libraries that nothing needs any more: see [Unused dependencies](#unused-dependencies). In the list you can also select only some of them. | if needed |
+| **Unused Flatpak runtimes** | Runtimes and extensions that none of your Flatpak programs uses, also in a list to choose from. | your desktop may ask |
+
+Folders of uninstalled programs are not offered, because they may hold passwords, mail or saved games. Delete those together with a program
+when you uninstall it.
 
 ## Export and import
 
@@ -103,8 +133,8 @@ Good to know:
 
 ## Updates
 
-Off by default. Switch on **Preferences → Show the Updates section**. If the switch is greyed out, the app can't update
-your operating system (for example NixOS, Guix System, Slackware or SteamOS): use its own tools. The sidebar then also
+On by default; **Preferences → Show the Updates section** switches it off. If the switch is greyed out, the app can't update
+your operating system (for example NixOS, Guix System, Slackware or SteamOS): use its own tools. The sidebar
 has the part *Updates*: *All updates*, plus one entry per package manager that has some.
 
 - **Look for updates** (below the switch): once a day, once a week, once a month, or only when you ask. This needs no password. It
@@ -139,6 +169,12 @@ everything that needs no password, without asking: usually Flatpaks, Homebrew an
 - [Distrobox boxes](#distrobox) have a switch of their own.
 - Control Panel itself isn't updated this way if you installed it from a `.flatpak` file: install the newer file.
 
+### Firmware
+
+If `fwupd` is installed, as on most distributions, firmware updates of your mainboard, disks, docks or mice are listed too, as far as their makers
+publish them on the Linux Vendor Firmware Service. They are never installed automatically or by *Update Everything* in the tray menu. Connect a laptop to its
+charger, don't switch the computer off meanwhile, and restart when you are asked to: some firmware is written during the restart.
+
 ## Tray icon
 
 Off by default. Switch on **Preferences → Show an icon in the system tray**. A small helper then keeps running when the window is closed,
@@ -159,7 +195,7 @@ stays behind; it does nothing any more and can be deleted.
 
 ## Install programs
 
-Off by default. Switch on **Preferences → Show the Install section**; below the switch you see which sources your system
+On by default; **Preferences → Show the Install section** switches it off. Below the switch you see which sources your system
 has. *Install programs* then appears in the sidebar.
 
 **Discover**: without a search you see the most installed, trending, new and recently updated programs. *See all* or the buttons at the top
@@ -289,8 +325,8 @@ Also in the main menu and at the top of *Preferences*. It shows:
 - **Drivers**: the driver each device uses and its version. *Included in the kernel* means it is updated together
   with the kernel. *No driver in use* on a graphics or network device usually means something needs installing.
 
-The copy button puts everything on the clipboard as text, handy when asking for help. The computer name is left out,
-and serial numbers, MAC and IP addresses are never read. Anything your hardware doesn't report is simply not shown.
+**Copy System Report** puts everything on the clipboard as text, handy when asking for help. The computer's name and the names of the folders
+where your disks are mounted are left out, and serial numbers, MAC and IP addresses are never read. Anything your hardware doesn't report is simply not shown.
 
 ## Preferences (Ctrl+,)
 
@@ -298,16 +334,55 @@ and serial numbers, MAC and IP addresses are never read. Anything your hardware 
 - **Show the Updates section**: see [Updates](#updates).
 - **Look for updates**: daily, weekly, monthly or only when you ask.
 - **Install updates automatically**: see [Automatic updates](#automatic-updates).
+- **Show the Free up space section**: see [Free up space](#free-up-space).
 - **Show the Drivers section**: see [Drivers](#drivers).
 - **Show the Distrobox section**, **Update boxes automatically**: see [Distrobox](#distrobox).
 - **Show an icon in the system tray**: see [Tray icon](#tray-icon).
 - **Show the Install section**: see [Install programs](#install-programs).
+- **Open package files with Control Panel**: see [Opening package files](#opening-package-files).
 - **Language**: *Same as the system* or any bundled language. The change is immediate.
   (Sizes and dates still follow your system locale.)
 - **Color scheme**: system, light or dark.
 
 Settings are stored in `~/.var/app/dev.controlpanel.Programs/config/controlpanel/settings.json`
 (Flatpak) or `~/.config/controlpanel/settings.json` (from source).
+
+## Default apps
+
+Main menu → *Default Apps*: choose which program opens websites, e-mail, folders, pictures, videos, music, text files, PDF documents and
+archives. Only programs that say they can open them are listed; a row is greyed out if there is nothing else to choose. The change is
+immediate and for your user only. A program gets all the types of its kind that it can open; the others stay with the previous one.
+
+## Autostart
+
+Main menu → *Autostart* shows what starts when you log in. Every change is immediate and for your user only.
+
+- **Programs**: *Add Program…* lists the programs of your menu. The switch turns an entry off without removing it; the trash button removes it from the
+  list, never the program. Entries of your distribution can only be switched off. Parts of the desktop itself aren't listed, and Control Panel's
+  own tray icon has its switch in *Preferences*.
+- **Login scripts**: *Add Script…* and choose a file. It doesn't need permission to be executed; without a first line such as `#!/bin/bash` it runs with `sh`.
+- **Logout scripts** run when you log out, restart or shut down. They can't show windows reliably, because the desktop may be gone already, and are
+  stopped after a minute. With systemd each is a small service of your user (`controlpanel-logout-….service`). Without systemd, a helper waits for the end
+  of the session, which needs elogind; it starts with your next login, and the system may give the script less time. Where neither is there, the button is greyed out.
+
+The script stays where it is: if you move or delete the file, the list says so.
+
+## Health check
+
+Main menu → *Health Check* looks at your system without changing anything and without a password. Problems come first, with advice and, where there is
+one, a button to the section that helps.
+
+| Check | Reports |
+|---|---|
+| Disk space | less than 10 % free, unless that is still 50 GB or more (not on sticks) |
+| Condition of the drives | a drive that says it is failing (through UDisks) |
+| System services | services that stopped with an error; *Details* shows their last messages (systemd or OpenRC). A failed `dkms.service` doesn't count if your system has the drivers for the running kernel anyway |
+| Restart | an update that needs one, or a running kernel that was replaced |
+| Installed packages | half installed packages or missing dependencies (Debian, Ubuntu, Arch and their relatives) |
+| Crashes | programs that crashed three times or more in the last seven days |
+| Updates | updates that the *Updates* section found |
+
+What can't be checked on your system isn't listed.
 
 ## Keyboard shortcuts
 
@@ -371,8 +446,8 @@ See the README for exactly which commands it runs.
 ## Opening package files
 
 Double-click a package file, or choose *Open Package File…* in the main menu (Ctrl+O). You see what it is, what else will be
-installed, and what is missing. To let Control Panel open these files, switch on *Open package files with Control Panel* in
-Preferences; switching it off brings back the previous program.
+installed, and what is missing. Control Panel becomes the program that opens these files when it is started for the first time, and tells you
+so. Switch off *Open package files with Control Panel* in Preferences to bring back the previous program.
 
 A package for another distribution (a .deb on Fedora, for example) isn't installed, because it could damage your system.
 *Search for…* looks for the same program in your own sources.

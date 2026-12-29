@@ -50,6 +50,7 @@ listview.programs > row:active { background: alpha(currentColor, .09); }
 .chip-apk, .chip-xbps, .chip-portage, .chip-eopkg, .chip-slackware { background: alpha(#9141ac, .22); }
 .chip-pipx, .chip-uv, .chip-cargo, .chip-npm { background: alpha(#00b8d4, .22); }
 .chip-distrobox { background: alpha(#e66100, .24); }
+.chip-fwupd     { background: alpha(#2190a4, .28); }
 .chip-package  { background: alpha(currentColor, .10); }
 
 button.uninstall-btn { opacity: .55; }

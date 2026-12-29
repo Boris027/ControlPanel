@@ -40,6 +40,29 @@ def entry(source, pkg, **extra):
     return backend.Entry(0, source, pkg, pkg, "1", extra, [], 0, [], "install")
 
 
+class RememberedAnswer(unittest.TestCase):
+    """DNF's slowest answer is only asked for again if packages changed."""
+    def names(self, state, known, answer=("a.x86_64",)):
+        m, asked = rpmdb.Dnf(), []
+
+        def query(cmd, **_k):
+            asked.append(cmd)
+            if answer is None:
+                raise RuntimeError("no")
+            return "\n".join(answer)
+        m.known = known
+        with mock.patch.multiple(rpmdb, database_state=lambda: state, query=query):
+            return m._unneeded(), len(asked), m.known
+
+    def test_all(self):
+        old = {"state": [["db", 1, 2]], "names": ["b.noarch"]}
+        self.assertEqual(self.names([["db", 1, 2]], old), (["b.noarch"], 0, old))
+        new = {"state": [["db", 9, 2]], "names": ["a.x86_64"]}
+        self.assertEqual(self.names([["db", 9, 2]], old), (["a.x86_64"], 1, new))
+        self.assertEqual(self.names(None, old), (["a.x86_64"], 1, None))
+        self.assertEqual(self.names([["db", 9, 2]], old, None), ([], 1, None))  # a failure isn't remembered
+
+
 class Parsers(unittest.TestCase):
     def scan(self, module, manager, outputs, which=None):
         patches = [mock.patch.object(module, "run", fake_run(outputs))]
@@ -209,7 +232,7 @@ class Commands(unittest.TestCase):
         self.assertEqual(len(registry.BY_ID), len(registry.MANAGERS))
         for m in registry.MANAGERS:
             self.assertTrue(m.label and m.icon, m.id)
-            self.assertTrue(m.remove_cmd or type(m).steps is not base.Manager.steps, m.id)
+            self.assertTrue(not m.programs or m.remove_cmd or type(m).steps is not base.Manager.steps, m.id)
 
     def test_uninstall(self):
         self.assertEqual(self.remove(prog("apt", "foo"), prog("rpm", "a.x86_64", package="a"), prog("rpm", "b.noarch")),
@@ -349,7 +372,7 @@ class HomeFolder(unittest.TestCase):
 
     def test_scanner_runs(self):
         data = self.run_script(self.home("h"), "scanner.py")
-        self.assertEqual(set(data), {"system", "managers", "items", "errors"})
+        self.assertEqual(set(data), {"system", "managers", "items", "errors", "unneeded"})
         self.assertEqual(data["errors"], {})
 
     def test_locator_uses_the_package_name_and_spares_shared_folders(self):

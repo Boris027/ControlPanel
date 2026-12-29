@@ -19,6 +19,12 @@ import state
 from i18n import _, ngettext
 from tray import Tray
 
+try:
+    from gi.repository import GLibUnix
+    add_signal = GLibUnix.signal_add
+except (ImportError, AttributeError):  # GLib before 2.80
+    add_signal = GLib.unix_signal_add
+
 _HERE = os.path.dirname(os.path.abspath(__file__))
 APP_PATH = "/" + launcher.APP_ID.replace(".", "/")
 FIRST_CHECK = 90   # seconds after login: the network may not be ready
@@ -169,6 +175,7 @@ class Service:
         """Tell the user – about a scheduled check only if there is something to update."""
         n = result.get("count", 0)
         automatic = mode in ("auto", "boxes")
+        waiting = _("Firmware is only updated from the window. Click to see it.") if result.get("by_hand") and not automatic else ""
         if automatic and (result.get("busy") or result.get("unsupported")):
             pass  # it is tried again later
         elif result.get("busy"):
@@ -189,7 +196,9 @@ class Service:
                             _("Restart your computer to finish updating.") if result.get("restart") else
                             ngettext("{n} more needs your password. Click to see it.",
                                      "{n} more need your password. Click to see them.", n).format(n=n)
-                            if automatic and n else "", "--updates")
+                            if automatic and n else waiting, "--updates")
+            elif waiting:
+                self.notify(_("Firmware updates available"), waiting, "--updates")
             elif result.get("boxes"):
                 self.notify(_("Everything is up to date"), _("Your boxes were updated too."))
             else:
@@ -266,7 +275,10 @@ class Service:
         self.stop()
 
     def stop(self):
-        self.bus.flush_sync(None)
+        try:
+            self.bus.flush_sync(None)
+        except GLib.Error:
+            pass  # when logging out, the bus may be gone first
         self.loop.quit()
 
 
@@ -282,7 +294,7 @@ def main():
         return 0  # switched off since the autostart entry was written
     service = Service(loop)
     for number in (signal.SIGTERM, signal.SIGINT):
-        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, number, lambda: service.stop() or GLib.SOURCE_REMOVE)
+        add_signal(GLib.PRIORITY_DEFAULT, number, lambda: service.stop() or GLib.SOURCE_REMOVE)
     loop.run()
     return 0
 

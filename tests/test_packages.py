@@ -365,6 +365,66 @@ class FileTypes(unittest.TestCase):
             self.assertEqual(filetypes.choices(base.read_text(path)), {"text/plain": "kate.desktop", "application/x-rpm": "old.desktop"})
 
 
+class DefaultApps(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.config, self.data, self.system = (os.path.join(tmp.name, d) for d in ("config", "data", "system"))
+        for patch in (mock.patch.dict(os.environ, XDG_CONFIG_HOME=self.config, XDG_DATA_HOME=self.data, XDG_DATA_DIRS=self.system,
+                                      XDG_CONFIG_DIRS="/nonexistent", XDG_CURRENT_DESKTOP="ubuntu:GNOME"),
+                      mock.patch.object(filetypes, "data_folders", return_value=[self.data, self.system]),
+                      mock.patch.object(filetypes, "which", return_value=None)):
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.launcher(self.system, "viewer.desktop", "Viewer", "image/png;image/jpeg;image/svg+xml;application/pdf;")
+        self.launcher(self.system, "paint.desktop", "Paint", "image/png;")
+        self.launcher(self.system, "kde4/web.desktop", "Web", "x-scheme-handler/https;x-scheme-handler/http;text/html;image/png;")
+        self.launcher(self.system, "helper.desktop", "Helper", "image/png;", "NoDisplay=true\n")
+        self.launcher(self.system, "gone.desktop", "Gone", "image/png;")
+        self.launcher(self.data, "gone.desktop", "Gone", "image/png;", "Hidden=true\n")
+
+    @staticmethod
+    def write(path, text):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+
+    def launcher(self, folder, name, title, types, more=""):
+        self.write(f"{folder}/applications/{name}", f"[Desktop Entry]\nType=Application\nName={title}\nExec=x %U\nMimeType={types}\n{more}")
+
+    def test_offered(self):
+        kinds = filetypes.default_apps()["kinds"]
+        self.assertEqual([a["id"] for a in kinds["images"]["apps"]], ["paint.desktop", "viewer.desktop", "kde4-web.desktop"])
+        self.assertEqual((kinds["images"]["current"], kinds["mail"]), ("", {"current": "", "apps": []}))
+
+    def test_current_is_the_first_that_is_installed(self):
+        self.write(f"{self.system}/applications/mimeapps.list", "[Default Applications]\nimage/jpeg=removed.desktop;viewer.desktop;\n")
+        self.assertEqual(filetypes.default_apps()["kinds"]["images"]["current"], "viewer.desktop")
+        self.write(f"{self.system}/applications/gnome-mimeapps.list", "[Default Applications]\nimage/jpeg=paint.desktop\n")
+        self.assertEqual(filetypes.default_apps()["kinds"]["images"]["current"], "paint.desktop")
+        self.write(f"{self.config}/mimeapps.list", "[Default Applications]\nimage/jpeg=helper.desktop\n")
+        images = filetypes.default_apps()["kinds"]["images"]  # not in the menu, but it is the one in use
+        self.assertEqual(images["current"], "helper.desktop")
+        self.assertIn("helper.desktop", [a["id"] for a in images["apps"]])
+
+    def test_choose(self):
+        self.write(f"{self.config}/mimeapps.list", "[Default Applications]\nimage/gif=other.desktop\napplication/pdf=other.desktop\n")
+        self.write(f"{self.config}/gnome-mimeapps.list", "[Default Applications]\nimage/png=paint.desktop\n")
+        self.assertEqual(filetypes.choose("images", "viewer.desktop")["kinds"]["images"]["current"], "viewer.desktop")
+        self.assertEqual(filetypes.choices(base.read_text(f"{self.config}/mimeapps.list")), {
+            "image/gif": "other.desktop", "application/pdf": "other.desktop",  # it can't open the first, and wasn't chosen for the second
+            "image/png": "viewer.desktop", "image/jpeg": "viewer.desktop", "image/svg+xml": "viewer.desktop"})
+        self.assertEqual(filetypes.choices(base.read_text(f"{self.config}/gnome-mimeapps.list")), {"image/png": "viewer.desktop"})
+        web = filetypes.choose("browser", "kde4-web.desktop")["kinds"]["browser"]
+        self.assertEqual(web["current"], "kde4-web.desktop")
+
+    def test_every_kind_has_a_title(self):
+        with open(os.path.join(os.path.dirname(filetypes.__file__), "ui", "defaults_ui.py"), encoding="utf-8") as f:
+            text = f.read()
+        for kind in filetypes.KINDS:
+            self.assertIn(f'("{kind}", N_(', text)
+
+
 class Repair(unittest.TestCase):
     def test_only_on_nobara(self):
         for available, system, expected in ((["rpm"], {"nobara_repair": True}, True), (["rpm"], {}, False),

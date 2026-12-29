@@ -79,7 +79,7 @@ class InstallMixin(discover_ui.DiscoverMixin):
     """Part of ControlPanelWindow. Each package manager is searched on its own; results show up as they arrive."""
 
     def _init_install(self):
-        self.install_wanted = bool(load_settings().get("install", False))  # the setting
+        self.install_wanted = bool(load_settings()["install"])  # the setting
         self._install_row = None
         self._query = []           # the words that were searched for
         self._found = {}           # {manager id: [Program of kind "available"]} for self._query

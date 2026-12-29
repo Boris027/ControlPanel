@@ -23,7 +23,7 @@ class UpdatesMixin:
     """Part of ControlPanelWindow. `self.updates` are Program objects of kind "update", stored after the programs."""
 
     def _init_updates(self):
-        self.updates_wanted = bool(load_settings().get("updates", False))  # the setting
+        self.updates_wanted = bool(load_settings()["updates"])  # the setting
         self._updates_row = self._interval_row = self._auto_row = self._tray_row = None
         self.updates = []
         self.update_errors = {}

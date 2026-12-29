@@ -120,33 +120,67 @@ def _read_bundle(entry):
         if mod != "__init__":
             with open(path, encoding="utf-8") as f:
                 sources[mod] = f.read()
-    order = ["base"] + [m for m in sources if m not in ("base", "registry")] + ["registry"]
     with open(os.path.join(_HERE, entry), encoding="utf-8") as f:
         main = f.read()
-    return _LOADER.format(sources=json.dumps(sources), order=json.dumps(order)), main
+    return _LOADER.format(sources=json.dumps(sources)), main
 
 
+# A module of the package is only compiled when something imports it: most scripts need nothing but pm.base.
 _LOADER = """\
-import json as _json, sys as _sys, types as _types
+import json as _json, sys as _sys
+from importlib.machinery import ModuleSpec as _Spec
 _src = _json.loads({sources!r})
-_pkg = _types.ModuleType("pm"); _pkg.__path__ = []; _sys.modules["pm"] = _pkg
-for _n in {order}:
-    _m = _types.ModuleType("pm." + _n); _m.__package__ = "pm"; _sys.modules["pm." + _n] = _m
-    setattr(_pkg, _n, _m)
-    exec(compile(_src[_n], "pm/" + _n + ".py", "exec"), _m.__dict__)
+class _Loader:
+    def find_spec(self, name, path=None, target=None):
+        if name == "pm" or (name[:3] == "pm." and name[3:] in _src):
+            return _Spec(name, self, is_package=name == "pm")
+    def create_module(self, spec):
+        return None
+    def exec_module(self, module):
+        if module.__name__ != "pm":
+            name = module.__name__[3:]
+            exec(compile(_src[name], "pm/" + name + ".py", "exec"), module.__dict__)
+_sys.meta_path.insert(0, _Loader())
 """
 
 
 # ------------------------------------------------------------------ scanning
+def _unneeded_file():
+    return os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache"), "controlpanel", "unneeded.json")
+
+
+def _load_unneeded():
+    """What DNF said last time, which is by far its slowest answer. The scanner knows if that still holds (rpmdb.py)."""
+    try:
+        with open(_unneeded_file(), encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _save_unneeded(data):
+    path = _unneeded_file()
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(f"{path}.{os.getpid()}", "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        os.replace(f"{path}.{os.getpid()}", path)
+    except OSError:
+        pass  # then it is asked again next time
+
+
 def scan():
     """Detect the system and its package managers and list what is installed.
 
     Returns {"items", "system", "managers", "errors"} (see scanner.py) and fills in SYSTEM / AVAILABLE.
     """
-    proc = run_on_host([host_python(), "-"], timeout=600, input=bundle("scanner.py"))
+    known = _load_unneeded()
+    proc = run_on_host([host_python(), "-"], timeout=600, input=bundle("scanner.py", {"unneeded": known}))
     if proc.returncode != 0 or not proc.stdout:
         raise RuntimeError(proc.stderr.strip() or "The system scan failed.")
     data = json.loads(proc.stdout)
+    if data.get("unneeded") and data["unneeded"] != known:
+        _save_unneeded(data["unneeded"])
     SYSTEM.clear()
     SYSTEM.update(data["system"])
     AVAILABLE[:] = data["managers"]
@@ -583,11 +617,6 @@ def run_step(step, on_line=None):
     return StepResult(step, ok, out, done)
 
 
-def remove_unused_flatpak_runtimes():
-    argv = ["flatpak", "uninstall", "--unused", "-y"]  # the desktop may ask for the password
-    return run_step(Step("Unused Flatpak runtimes", argv, root_retry=_admin_retry(argv)))
-
-
 # ------------------------------------------------------------- package files
 def inspect_file(path):
     """What a package file is and what installing it would change: {"path", "format", "manager", "info"…} (see package.py)."""
@@ -666,9 +695,41 @@ def build_tool_steps(convert_info):
 
 def file_types(mode, previous=None):
     """Ask if package files are opened with this app ("status"), or change it ("on", "off"). See filetypes.py."""
-    payload = {"mode": mode, "app": "dev.controlpanel.Programs.desktop", "types": formats.mime_types(AVAILABLE),
-               "previous": previous or {}}
-    proc = run_on_host([host_python(), "-"], timeout=30, input=bundle("filetypes.py", payload))
+    return _file_types({"mode": mode, "app": "dev.controlpanel.Programs.desktop", "types": formats.mime_types(AVAILABLE),
+                        "previous": previous or {}})
+
+
+def default_apps():
+    """{kind: {"current", "apps"}}: what opens websites, pictures… and what else could. See filetypes.py."""
+    return _file_types({"mode": "apps"})["kinds"]
+
+
+def set_default_app(kind, app):
+    """Returns the same as default_apps(), after the change."""
+    return _file_types({"mode": "choose", "kind": kind, "app": app})["kinds"]
+
+
+def autostart(mode, **request):
+    """What starts at login and runs at logout, or a change of it (see autostart.py)."""
+    proc = run_on_host([host_python(), "-"], timeout=180, input=bundle("autostart.py", dict(request, mode=mode, desktop=os.environ.get("XDG_CURRENT_DESKTOP", ""))))
+    if proc.returncode != 0 or not proc.stdout:
+        raise RuntimeError(proc.stderr.strip()[-1500:] or "The autostart programs couldn't be read.")
+    data = json.loads(proc.stdout)
+    if data.get("error"):
+        raise RuntimeError(data["error"])
+    return data
+
+
+def check_health():
+    """[{"id", "level", "items"}] (see health.py)."""
+    proc = run_on_host([host_python(), "-"], timeout=180, input=bundle("health.py"))
+    if proc.returncode != 0 or not proc.stdout:
+        raise RuntimeError(proc.stderr.strip()[-1500:] or "The system couldn't be checked.")
+    return json.loads(proc.stdout)["checks"]
+
+
+def _file_types(payload):
+    proc = run_on_host([host_python(), "-"], timeout=120, input=bundle("filetypes.py", payload))
     if proc.returncode != 0 or not proc.stdout:
         raise RuntimeError(proc.stderr.strip() or "The file types couldn't be changed.")
     return json.loads(proc.stdout)
@@ -736,6 +797,23 @@ def build_driver_step(action, label):
 
 def driver_needs_restart(result):
     return result.ok
+
+
+# ------------------------------------------------------------------ disk space
+def scan_space():
+    """What can be deleted to free up disk space: {"items", "errors"}. See space.py."""
+    proc = run_on_host([host_python(), "-"], timeout=600, input=bundle("space.py"))
+    if proc.returncode != 0 or not proc.stdout:
+        raise RuntimeError(proc.stderr.strip()[-1500:] or "The disk space couldn't be checked.")
+    return json.loads(proc.stdout)
+
+
+def build_space_steps(item, label):
+    """The commands of one item. Those for the administrator are joined, so that the password is asked for once."""
+    if item["root"]:
+        script = " && ".join(shlex.join(argv) for argv in item["commands"])
+        return [Step(label, elevate(["sh", "-c", script], True))]
+    return [Step(label, argv, root_retry=_admin_retry(argv)) for argv in item["commands"]]
 
 
 # ------------------------------------------------------------- export / import

@@ -3,6 +3,7 @@
 import base64
 import locale
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import gi
 
@@ -14,12 +15,16 @@ from gi.repository import Adw, Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk  # noqa: 
 import backend  # noqa: E402
 import boxes_ui  # noqa: E402
 import exchange  # noqa: E402
+import health_ui  # noqa: E402
 import install_ui  # noqa: E402
 import package_ui  # noqa: E402
 import repair_ui  # noqa: E402
 import reset_ui  # noqa: E402
 import updates_ui  # noqa: E402
 import drivers_ui  # noqa: E402
+import space_ui  # noqa: E402
+import autostart_ui  # noqa: E402
+import defaults_ui  # noqa: E402
 import sysinfo_window  # noqa: E402
 from boxes_ui import is_boxes  # noqa: E402
 from drivers_ui import is_drivers  # noqa: E402
@@ -27,12 +32,14 @@ from install_ui import is_install  # noqa: E402
 from pm import registry  # noqa: E402
 from pm.base import Manager  # noqa: E402
 from repair_ui import is_repair  # noqa: E402
+from space_ui import UNUSED_FLATPAK, back_button, is_space, is_unused  # noqa: E402
 from updates_ui import is_updates  # noqa: E402
 from i18n import LANGUAGES, N_, _, ngettext, save_settings, load_settings  # noqa: E402
 
 CATEGORY_BLURB = {
     "unused": N_("Libraries and runtimes that were installed for other programs and that nothing needs anymore. Only what can "
                  "really be removed is listed. Safe to remove."),
+    UNUSED_FLATPAK: N_("Runtimes and extensions that none of your Flatpak programs uses any more. Safe to remove."),
     "packages": N_("Every package of your distribution, libraries included. Be careful in here."),
 }
 
@@ -44,12 +51,13 @@ def has_list(category):
 
 def is_page(category):
     """A section with a page of its own, without anything that can be searched?"""
-    return is_repair(category) or is_boxes(category) or is_drivers(category)
+    return is_repair(category) or is_boxes(category) or is_drivers(category) or is_space(category)
 
 
 def build_categories():
     """Sidebar sections as (id, title, icon, predicate): only for package managers found on this system."""
-    managers = [registry.BY_ID[i] for i in backend.AVAILABLE if i in registry.BY_ID]
+    registry.BY_ID["fwupd"].label = _(type(registry.BY_ID["fwupd"]).label)  # the only one whose name is no product
+    managers = [registry.BY_ID[i] for i in backend.AVAILABLE if i in registry.BY_ID and registry.BY_ID[i].programs]
     cats = [("apps", _("All programs"), "view-app-grid-symbolic", lambda p: p.kind == "app")]
     for m in managers:
         if m.system and m.app_detect:
@@ -91,6 +99,14 @@ def make_texture(icon):
             return None
 
 
+def load_icons(items):
+    """Decode the icons of a scan, in the thread that scanned: in the window it would hold up the list."""
+    with_icon = [d for d in items if d.get("icon")]
+    with ThreadPoolExecutor(4) as pool:
+        for d, texture in zip(with_icon, pool.map(lambda d: make_texture(d["icon"]), with_icon)):
+            d["icon"], d["texture"] = None, texture
+
+
 class Program(GObject.Object):
     selected = GObject.Property(type=bool, default=False)
 
@@ -108,8 +124,8 @@ class Program(GObject.Object):
         self.protected = d.get("protected", False)
         self.extra = d.get("extra", {})
         self._icon = d.get("icon")
-        self._texture = None
-        self._texture_loaded = False
+        self._texture = d.get("texture")  # load_icons() did it already
+        self._texture_loaded = self._texture is not None
         self.installed = None  # updates and search results: the installed Program it belongs to
         self._prepare()
 
@@ -296,7 +312,7 @@ class StatCard(Gtk.Box):
 
 
 class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, package_ui.PackageMixin, repair_ui.RepairMixin,
-                         boxes_ui.BoxesMixin, drivers_ui.DriversMixin, Adw.ApplicationWindow):
+                         boxes_ui.BoxesMixin, drivers_ui.DriversMixin, space_ui.SpaceMixin, Adw.ApplicationWindow):
     def __init__(self, app, replaces=None, open_at=None):
         """`replaces`: a window in another language whose scan results are taken over instead of scanning again."""
         super().__init__(application=app, title=_("Control Panel"), default_width=1060, default_height=700,
@@ -319,6 +335,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self._init_packages()
         self._init_boxes()
         self._init_drivers()
+        self._init_space()
+        self._stay_in_unused = False  # while the sidebar is rebuilt
 
         self.store = Gio.ListStore.new(Program)
         self.filter = Gtk.CustomFilter.new(self._match)
@@ -355,19 +373,16 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self.side_title = Adw.WindowTitle(title=_("Control Panel"), subtitle=_("Programs & Features"))
         side_header.set_title_widget(self.side_title)
         menu = Gio.Menu()
-        self.tools_menu = Gio.Menu()  # filled after the scan: only tools that exist on this system
-        menu.append_section(None, self.tools_menu)
-        sec_x = Gio.Menu()
-        sec_x.append(_("Open Package File…"), "win.open-package")
-        sec_x.append(_("Export Programs…"), "win.export")
-        sec_x.append(_("Import Programs…"), "win.import")
-        menu.append_section(None, sec_x)
-        sec2 = Gio.Menu()
-        sec2.append(_("System Information"), "win.system-info")
-        sec2.append(_("Preferences"), "win.preferences")
-        sec2.append(_("Keyboard Shortcuts"), "win.shortcuts")
-        sec2.append(_("About Control Panel"), "app.about")
-        menu.append_section(None, sec2)
+        for section in (((_("Preferences"), "win.preferences"), (_("Default Apps"), "win.default-apps"),
+                         (_("Autostart"), "win.autostart"), (_("Health Check"), "win.health-check"),
+                         (_("System Information"), "win.system-info")),
+                        ((_("Open Package File…"), "win.open-package"), (_("Export Programs…"), "win.export"),
+                         (_("Import Programs…"), "win.import")),
+                        ((_("Keyboard Shortcuts"), "win.shortcuts"), (_("About Control Panel"), "app.about"))):
+            part = Gio.Menu()
+            for label, action in section:
+                part.append(label, action)
+            menu.append_section(None, part)
         menu_btn = Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True,
                                   tooltip_text=_("Main menu"))
         side_header.pack_end(menu_btn)
@@ -375,6 +390,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self.cat_list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
         self.cat_list.add_css_class("navigation-sidebar")
         self.cat_list.connect("row-selected", self._on_category_selected)
+        self.cat_list.connect("row-activated", self._on_category_activated)
         self.cat_list.set_header_func(self._sidebar_header)
         side_scroll = Gtk.ScrolledWindow(child=self.cat_list, hscrollbar_policy=Gtk.PolicyType.NEVER)
         side_view.set_content(side_scroll)
@@ -415,7 +431,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self.hero = hero = Adw.Clamp(maximum_size=940, tightening_threshold=700)
         hero_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_top=8, margin_bottom=8,
                            margin_start=12, margin_end=12)
-        self.hero_title = Gtk.Label(xalign=0, wrap=True)
+        self.hero_title = Gtk.Label(xalign=0, wrap=True, wrap_mode=2)  # WORD_CHAR: long words in narrow windows
         self.hero_title.add_css_class("hero-title")
         self.hero_blurb = Gtk.Label(xalign=0, wrap=True, visible=False)
         self.hero_blurb.add_css_class("hero-sub")
@@ -427,6 +443,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
             stats.append(s)
         title_row = Gtk.Box(spacing=12)
         self.hero_title.set_hexpand(True)
+        self.unused_back = back_button(lambda: self.show_category("space"))
+        title_row.append(self.unused_back)
         title_row.append(self.hero_title)
         self.clean_btn = Gtk.Button(label=_("Remove All Unused…"), visible=False, valign=Gtk.Align.CENTER)
         self.clean_btn.add_css_class("destructive-action")
@@ -473,6 +491,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         self._build_repair_page()
         self._build_boxes_page()
         self._build_drivers_page()
+        self._build_space_page()
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         body.append(hero)
@@ -518,15 +537,18 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
             return act
 
         add("refresh", lambda *_: (self._reload_catalogue(), self.load(), is_boxes(self.category) and self.reload_boxes(),
-                                    is_drivers(self.category) and self.load_drivers()))
+                                    is_drivers(self.category) and self.load_drivers(),
+                                    is_space(self.category) and self.load_space()))
         self.sort_action = add("sort", self._on_sort, "s", GLib.Variant.new_string("name"))
-        add("clean-flatpak", lambda *_: self.clean_flatpak())
         add("open-package", lambda *_: self.choose_package())
         add("export", lambda *_: exchange.open_export(self))
         add("import", lambda *_: exchange.open_import(self))
         add("shortcuts", lambda *_: self._show_shortcuts())
         add("system-info", lambda *_: sysinfo_window.open_window(self))
         add("preferences", lambda *_: self.show_preferences())
+        add("default-apps", lambda *_: defaults_ui.DefaultApps(self))
+        add("autostart", lambda *_: autostart_ui.Autostart(self))
+        add("health-check", lambda *_: health_ui.HealthCheck(self))
         add("search", lambda *_: self.find_entry.grab_focus() if is_install(self.category)
             else has_list(self.category) and self.search_btn.set_active(not self.search_btn.get_active()))
         add("select", lambda *_: has_list(self.category) and self.select_btn.set_active(not self.select_btn.get_active()))
@@ -552,6 +574,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         def worker():
             try:
                 data, err = backend.scan(), None
+                load_icons(data["items"])
             except backend.HostPythonMissing as exc:
                 exc.steps = backend.python_install_steps()
                 data, err = None, exc
@@ -575,7 +598,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
                 name=registry.BY_ID[mid].label)))
         self._show(data["system"], [Program(d) for d in data["items"]])
         self.check_if_due()
-        self.offer_file_types()
+        self.use_file_types_once()
         return False
 
     def _show_scan_error(self, err):
@@ -603,20 +626,18 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
 
     def _show(self, system, programs):
         self.system = system
+        programs.sort(key=lambda p: p.sort_name)  # GTK sorts a list that is in order already with far fewer comparisons
         self.programs = programs
         self.side_title.set_subtitle(system["pretty"])
         self._refresh_updates_row()
         self._refresh_install_row()
-        self.tools_menu.remove_all()
-        if "flatpak" in backend.AVAILABLE:
-            self.tools_menu.append(_("Remove Unused Flatpak Runtimes"), "win.clean-flatpak")
         self.categories = self._all_categories()
         self.sel_count = 0
         self._selected_handlers = [h for h in self._selected_handlers if h[0].kind == "update"] + [
             (p, p.connect("notify::selected", self._on_program_selected)) for p in programs]
-        self.store.remove_all()
         self._filling = True  # the list is still empty: showing it now would flash "Nothing installed here"
         try:
+            self.store.remove_all()
             self._rebuild_sidebar()  # before filling the list, so it is filtered only once
         finally:
             self._filling = False
@@ -626,7 +647,10 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
 
     def _all_categories(self):
         installed = [c for c in build_categories() if c[0] != "distrobox" or not self.boxes_enabled]  # that has a section of its own
-        return self._install_categories() + self._update_categories() + self._repair_categories() + installed + self._driver_categories() + self._box_categories()
+        if self.space_enabled:
+            installed = self._split_unused(installed)
+        return (self._install_categories() + self._update_categories() + self._repair_categories() + installed + self._space_categories()
+                + self._driver_categories() + self._box_categories())
 
     def _refresh_categories(self):
         """After a section was switched on or off: rebuild the sidebar without navigating anywhere."""
@@ -640,15 +664,16 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
             self._quiet = False
 
     def _sidebar_header(self, row, before):
-        """Headings "New", "Updates", "Installed", "Hardware" and "Distrobox" – only if there is more than the first."""
+        """Headings "New", "Updates", "Installed", "Disk space", "Hardware" and "Distrobox" – only if there is more than the first."""
         if (not self.updates_enabled and not self.install_enabled and not self.boxes_enabled and not self.drivers_enabled
-                and not backend.can_repair()):
+                and not self.space_enabled and not backend.can_repair()):
             row.set_header(None)
             return
 
         def part(r):
             return _("New") if is_install(r.cat_id) else _("Updates") if is_updates(r.cat_id) or is_repair(r.cat_id) \
-                else "Distrobox" if is_boxes(r.cat_id) else _("Hardware") if is_drivers(r.cat_id) else _("Installed")
+                else "Distrobox" if is_boxes(r.cat_id) else _("Hardware") if is_drivers(r.cat_id) \
+                else _("Disk space") if is_space(r.cat_id) else _("Installed")
         if before is not None and part(before) == part(row):
             row.set_header(None)
             return
@@ -661,6 +686,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
             self.cat_list.remove(row)
         target = default = None
         for cid, title, icon, pred in self.categories:
+            if is_unused(cid) and self.space_enabled:
+                continue  # opened from "Free up space"
             count = sum(1 for p in (self.updates if is_updates(cid) else self.programs) if pred(p))
             row = Gtk.ListBoxRow()
             row.cat_id = cid
@@ -676,11 +703,16 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
             box.append(cnt)
             row.set_child(box)
             self.cat_list.append(row)
-            if cid == self.category or (cid == "updates" and is_updates(self.category)):
+            if (cid == self.category or (cid == "updates" and is_updates(self.category))
+                    or (is_space(cid) and is_unused(self.category))):
                 target = row  # the second case: nothing left to update for that package manager
             if cid == "apps":
                 default = row
-        self.cat_list.select_row(target or default)
+        self._stay_in_unused = self.space_enabled and is_unused(self.category) and any(c[0] == self.category for c in self.categories)
+        try:
+            self.cat_list.select_row(target or default)
+        finally:
+            self._stay_in_unused = False
 
     def open_section(self, cid):
         """Show a sidebar section (asked for by the background service)."""
@@ -695,9 +727,21 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
     def _on_category_selected(self, _lb, row):
         if row is None:
             return
-        if self.select_mode and (is_updates(row.cat_id) != is_updates(self.category) or not has_list(row.cat_id)):
+        if not self._stay_in_unused:
+            self.space_shown = None
+        self.show_category(self.category if self._stay_in_unused else row.cat_id)
+
+    def _on_category_activated(self, _lb, row):
+        """A click on the section that is selected already leads back from what was opened inside it."""
+        if is_space(row.cat_id) and (is_unused(self.category) or self.space_shown):
+            self.space_shown = None
+            self.show_category(row.cat_id)
+
+    def show_category(self, cid):
+        """Show a section. Unused dependencies have no row in the sidebar while they are a part of "Free up space"."""
+        if self.select_mode and (is_updates(cid) != is_updates(self.category) or not has_list(cid)):
             self.set_select_mode(False)  # programs to remove and programs to update don't mix
-        self.category = row.cat_id
+        self.category = cid
         _cid, title, _icon, self._predicate = next(c for c in self.categories if c[0] == self.category)
         self.content_title.set_title(title)
         self.hero_title.set_label(title)
@@ -705,7 +749,8 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         blurb = self._updates_blurb() if is_updates(self.category) else _(blurb) if blurb else ""
         self.hero_blurb.set_label(blurb)
         self.hero_blurb.set_visible(bool(blurb))
-        self.clean_btn.set_visible(self.category == "unused")
+        self.clean_btn.set_visible(is_unused(self.category))
+        self.unused_back.set_visible(is_unused(self.category) and self.space_enabled)
         self._set_updates_mode(is_updates(self.category))
         self._set_install_mode(is_install(self.category))
         if is_page(self.category):
@@ -752,6 +797,9 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
         if is_drivers(self.category):
             self._update_drivers_view()
             return
+        if is_space(self.category):
+            self._update_space_view()
+            return
         if is_repair(self.category):
             if self.system is not None:
                 self.stack.set_visible_child_name(self.category)
@@ -773,11 +821,11 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
             return  # keep showing the spinner (or the error)
         if n == 0:
             searching = bool(self._words)
-            unused = self.category == "unused" and not searching
+            unused = is_unused(self.category) and not searching
             self.empty.set_title(_("No results") if searching else _("All tidy!") if unused
                                  else _("Nothing installed here"))
             self.empty.set_description(_("Try a different search.") if searching else
-                                       _("No unused dependencies were found.") if unused else
+                                       self.no_unused() if unused else
                                        _("No programs of this kind were found."))
             self.stack.set_visible_child_name("empty")
         else:
@@ -1225,34 +1273,6 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
                                          "(the password prompt may have been cancelled).") for r in failed] + ([err] if err else [])))
         self.load()
 
-    def clean_flatpak(self):
-        dlg = Adw.AlertDialog(heading=_("Remove unused runtimes?"),
-                              body=_("Deletes Flatpak runtimes and extensions that no installed app needs anymore. "
-                                     "This is safe and usually frees several gigabytes."))
-        dlg.add_response("cancel", _("Cancel"))
-        dlg.add_response("go", _("Remove Unused"))
-        dlg.set_response_appearance("go", Adw.ResponseAppearance.DESTRUCTIVE)
-        dlg.set_close_response("cancel")
-
-        def on_response(_d, r):
-            lock = self.begin_work() if r == "go" else None
-            if lock is None:
-                return
-
-            def done(res, err):
-                self.end_work(lock)
-                if err or not res.ok:
-                    exchange.show_problems(self, _("Couldn’t remove unused runtimes"), "", err or res.output)
-                else:
-                    self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Unused runtimes removed")))
-                self.load()
-
-            self.toasts.add_toast(Adw.Toast(use_markup=False, title=_("Removing unused runtimes…")))
-            exchange.in_background(backend.remove_unused_flatpak_runtimes, done)
-
-        dlg.connect("response", on_response)
-        dlg.present(self)
-
     def show_preferences(self):
         dlg = Adw.PreferencesDialog(title=_("Preferences"))
         page = Adw.PreferencesPage(title=_("General"), icon_name="preferences-system-symbolic")
@@ -1268,6 +1288,7 @@ class ControlPanelWindow(install_ui.InstallMixin, updates_ui.UpdatesMixin, packa
 
         page.add(self._updates_preferences())
         page.add(self._install_preferences(dlg))
+        page.add(self._space_preferences())
         page.add(self._drivers_preferences())
         page.add(self._boxes_preferences())
         page.add(self._file_type_preferences())

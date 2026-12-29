@@ -16,9 +16,11 @@ from pm import registry
 from pm.base import distro_info
 
 
-def main():
+def main(request):
     system = distro_info()
     managers = registry.detect(system)
+    dnf = registry.BY_ID["rpm"]
+    dnf.known = request.get("unneeded")
     errors = {}
 
     def inventory(m):
@@ -39,9 +41,9 @@ def main():
     # The threads mostly wait for external commands, so every manager gets one: a scan takes as long as the slowest.
     with ThreadPoolExecutor(max_workers=max(1, len(managers))) as pool:
         items = [i for batch in pool.map(inventory, managers) for i in batch]
-    json.dump({"system": system, "managers": [m.id for m in managers], "items": items, "errors": errors},
+    json.dump({"system": system, "managers": [m.id for m in managers], "items": items, "errors": errors, "unneeded": dnf.known},
               sys.stdout)
 
 
 if __name__ == "__main__":
-    main()
+    main(json.loads(globals().get("PAYLOAD_JSON") or "{}"))
